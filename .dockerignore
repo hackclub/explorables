@@ -1,0 +1,13 @@
+# Only what the image build needs: sources, config and the lockfile.
+/.git/
+/.gitignore
+/.github
+/.vscode
+/.env*
+/node_modules/
+/.svelte-kit/
+/build/
+/test-results/
+.DS_Store
+/.dockerignore
+/Dockerfile*

@@ -1,0 +1,159 @@
+/* Intentionally unstyled until the real design lands: browser defaults, Times,
+   black on white. Only layout lives here. Brand tokens wait in tokens.css. */
+
+/* Josh Comeau's CSS reset (joshwcomeau.com/css/custom-css-reset), minus the
+   margin reset: default spacing is what keeps this unstyled page readable. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+body {
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+img,
+picture,
+video,
+canvas,
+svg {
+	display: block;
+	max-width: 100%;
+}
+input,
+button,
+textarea,
+select {
+	font: inherit;
+}
+p,
+h1,
+h2,
+h3 {
+	overflow-wrap: break-word;
+}
+
+body {
+	margin: 0;
+	font-family: "Times New Roman", Times, serif;
+	color: #000;
+	background: #fff;
+	color-scheme: light;
+}
+li {
+	overflow-wrap: anywhere;
+}
+
+/* One centered column with a 1rem gutter on small screens. */
+header,
+main,
+footer {
+	width: min(40rem, 100% - 2rem);
+	margin-inline: auto;
+}
+/* Wide pages widen header, main and footer together so they stay aligned. */
+.site.wide :is(header, main, footer) {
+	width: min(72rem, 100% - 2rem);
+}
+
+/* Header and footer link rows */
+header nav {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	padding-block: 1rem;
+}
+header ul,
+footer ul,
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+header form,
+form.login {
+	margin: 0;
+}
+footer {
+	margin-top: 3rem;
+	padding-block: 1.5rem;
+	border-top: 1px solid;
+}
+
+/* Forms: one field per row, hints and errors on their own line. */
+label {
+	display: block;
+	margin-bottom: 0.25rem;
+}
+input[type="text"],
+input[type="email"] {
+	display: block;
+	width: 100%;
+}
+input[type="checkbox"] {
+	vertical-align: middle;
+}
+input[type="checkbox"] + label {
+	display: inline;
+	margin-left: 0.375rem;
+}
+form span[id$="_hint"],
+form span[id$="_error"] {
+	display: block;
+	margin-top: 0.25rem;
+}
+form span[id$="_error"] {
+	font-weight: bold;
+}
+
+/* Messages */
+[role="alert"],
+[role="status"] {
+	padding: 0.75rem 1rem;
+	border: 1px solid;
+}
+[role="alert"] > :first-child {
+	margin-top: 0;
+}
+[role="alert"] > :last-child {
+	margin-bottom: 0;
+}
+
+/* Admin table */
+.table-scroll {
+	overflow-x: auto;
+}
+table {
+	width: 100%;
+	border-collapse: collapse;
+}
+th,
+td {
+	padding: 0.5rem;
+	border: 1px solid;
+	text-align: left;
+	vertical-align: top;
+}
+th {
+	white-space: nowrap;
+}
+td form {
+	margin: 0;
+}
+td form.inline {
+	display: inline;
+}
+td button {
+	white-space: nowrap;
+}
+.filters {
+	margin-block: 1rem;
+}
+.filters [aria-current="page"] {
+	font-weight: bold;
+}

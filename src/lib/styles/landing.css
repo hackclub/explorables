@@ -1,0 +1,616 @@
+/* Landing page, from the design drawn at 1920x1239.
+   --u is one design pixel. It scales the design down to fit both the window's width and its height (so the RSVP stays
+   above the fold on short screens), and stops at 1px, so a 1920x1239 window shows the design exactly as drawn.
+   Narrow and portrait screens stack instead (see the end of the file). */
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+body:has(.landing) {
+	background: #fff;
+}
+
+.landing {
+	--u: min(1px, 100vw / 1920, 100svh / 1239);
+	position: relative;
+	/* At least the design's height, and at least the window's, so the foliage sits at the bottom of the screen. */
+	min-height: max(calc(1239 * var(--u)), 100svh);
+	display: flex;
+	flex-direction: column;
+	overflow: clip;
+	font-family: var(--font-body);
+	color: #000;
+	/* Sky as designed: solid light blue down to y 713, fading to white at y 2002, with the painted clouds over it at 58%. */
+	background: linear-gradient(var(--light-blue) calc(713 * var(--u)), #fff calc(2002 * var(--u)));
+}
+.landing::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: url("../assets/images/landing/clouds.webp") center calc(-64 * var(--u)) / 100% auto no-repeat;
+	opacity: 0.58;
+	pointer-events: none;
+}
+
+/* The site's one-column width (application.css) doesn't apply here: the landing spans the window. */
+.landing :is(.landing-header, .landing-hero) {
+	width: auto;
+	margin-inline: 0;
+}
+
+/* Header: logo top left, partners top right. Stacked above the hero (z-index), whose box spans the whole top of the
+   page, so the logos stay clickable and draggable. */
+.landing-header {
+	position: relative;
+	z-index: 2;
+}
+.landing-logo {
+	position: absolute;
+	top: calc(64 * var(--u));
+	left: calc(64.5 * var(--u));
+	width: calc(539 * var(--u));
+}
+.landing-logo img {
+	width: 100%;
+	height: auto;
+}
+/* The "Hack Club" banner in the logo (pixels 30-378 x 198-297 of the 1078x328 image, white edge included). */
+.landing-logo-flag {
+	position: absolute;
+	left: calc(30 / 1078 * 100%);
+	top: calc(198 / 328 * 100%);
+	width: calc(348 / 1078 * 100%);
+	height: calc(99 / 328 * 100%);
+	border-radius: 0.5em;
+}
+/* "in partnership with" is text; each partner logo is its own linked image, from the partners' own logo files, with
+   CodeAI and OpenAI tinted from black to #191726 as designed. */
+.landing-partners {
+	position: absolute;
+	top: calc(90 * var(--u));
+	right: calc(64 * var(--u));
+	text-align: right;
+}
+.landing-partners p {
+	margin: 0;
+	font-size: calc(36 * var(--u));
+	font-weight: 400;
+	line-height: 1.22;
+	color: #191726;
+}
+.landing-partners ul {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: flex-end;
+	justify-content: flex-end;
+	gap: calc(42.5 * var(--u));
+	margin: calc(6 * var(--u)) 0 0;
+	padding: 0;
+	list-style: none;
+}
+.landing-partners img {
+	height: auto;
+}
+.landing-partners li:nth-child(1) img {
+	width: calc(234.89 * var(--u));
+}
+.landing-partners li:nth-child(2) img {
+	width: calc(219.63 * var(--u));
+}
+.landing-partners li:nth-child(3) img {
+	width: calc(187.56 * var(--u));
+}
+/* Bottoms line up. The Hour of AI and OpenAI files run below their boxes (Hour of AI by 0.8px, OpenAI by 11px: its
+   wordmark keeps room under the "p"), so they hang that far below. */
+.landing-partners li {
+	display: flex;
+}
+.landing-partners li:nth-child(1) img {
+	margin-bottom: calc(-0.79 * var(--u));
+}
+.landing-partners li:nth-child(3) img {
+	margin-bottom: calc(-11.09 * var(--u));
+}
+
+/* Hero: one centered column, laid out from the top like the design. */
+.landing-hero {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: calc(310 * var(--u)) 1rem calc(209 * var(--u));
+	text-align: center;
+}
+.landing-hero > * {
+	margin: 0;
+}
+.landing-flag img {
+	width: calc(190.5 * var(--u));
+	height: auto;
+}
+.landing-kicker {
+	margin-top: calc(23.36 * var(--u));
+	font-size: max(calc(36 * var(--u)), 1.125rem);
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+/* Headline: Tilt Warp at 120px, two lines 102px apart. Everything inside is in em (1em = 120 design px), so it all
+   scales with the headline. "explorable" is blue; each letter sits at its own designed position and tilt. */
+.landing-headline {
+	margin: calc(-9 * var(--u)) 0 0;
+	font-family: var(--font-heading);
+	font-size: calc(120 * var(--u));
+	font-weight: 400;
+	line-height: 1;
+}
+.landing-line {
+	display: block;
+}
+.landing-line + .landing-line {
+	margin-top: -0.15em;
+}
+.landing-line--first {
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+}
+/* "Make an" gets a 483px box, so "explorable" starts exactly where it's drawn. */
+.landing-line--first > span:first-child {
+	flex: none;
+	width: 4.025em;
+	text-align: left;
+}
+/* "explorable" and its comma never split. */
+.landing-word {
+	display: flex;
+	margin-left: 0.05em;
+}
+.landing-explorable {
+	position: relative;
+	width: 4.7667em;
+	height: 1em;
+	color: var(--logo-blue);
+}
+.landing-explorable > span {
+	position: absolute;
+	height: 1em;
+	text-align: center;
+}
+/* Each letter's box: position (x, y from the word's top left), width (each letter is centered in its box), and tilt,
+   all in em. Letters tilt around their centers, which is also how explorable.ts turns them. */
+.landing-explorable > span:nth-child(1) {
+	left: 0.0705em;
+	top: -0.0501em;
+	width: 0.715em;
+	rotate: -5.31deg;
+}
+.landing-explorable > span:nth-child(2) {
+	left: 0.5916em;
+	top: 0.032em;
+	width: 0.6746em;
+	rotate: 3.12deg;
+}
+.landing-explorable > span:nth-child(3) {
+	left: 1.105em;
+	top: 0.0106em;
+	width: 0.7782em;
+	rotate: 3.51deg;
+}
+.landing-explorable > span:nth-child(4) {
+	left: 1.6739em;
+	top: -0.034em;
+	width: 0.3628em;
+	rotate: -4.7deg;
+}
+.landing-explorable > span:nth-child(5) {
+	left: 1.8742em;
+	top: -0.0684em;
+	width: 0.75em;
+}
+.landing-explorable > span:nth-child(6) {
+	left: 2.4593em;
+	top: 0.034em;
+	width: 0.4971em;
+	rotate: 5.89deg;
+}
+.landing-explorable > span:nth-child(7) {
+	left: 2.8101em;
+	top: -0.0047em;
+	width: 0.7786em;
+	rotate: -2.57deg;
+}
+.landing-explorable > span:nth-child(8) {
+	left: 3.3533em;
+	top: -0.0625em;
+	width: 0.7833em;
+}
+.landing-explorable > span:nth-child(9) {
+	left: 3.9595em;
+	top: 0.0183em;
+	width: 0.363em;
+	rotate: 4.22deg;
+}
+.landing-explorable > span:nth-child(10) {
+	left: 4.1493em;
+	top: -0.0421em;
+	width: 0.7156em;
+	rotate: -4.33deg;
+}
+/* explorable.ts makes the word float and lets people push and drag it. Up-and-down swipes on it still scroll the page;
+   sideways ones are left to the script. */
+.landing-explorable {
+	touch-action: pan-y;
+}
+.landing-explorable.is-alive > span {
+	cursor: grab;
+}
+.landing-explorable.dragging,
+.landing-explorable.dragging > span {
+	cursor: grabbing;
+	user-select: none;
+}
+/* While the word is picked up or on its way home, it floats above everything else on the page: the hero above the
+   header, and the word above the rest of the hero. The cursor art stays on top of the letters (it comes after them). */
+.landing-hero:has(.landing-explorable.lifted) {
+	z-index: 3;
+	/* Its box covers the header too, so let clicks through its empty space to the logo and partner links. */
+	pointer-events: none;
+}
+.landing-hero:has(.landing-explorable.lifted) :is(.landing-explorable, a, input, button) {
+	pointer-events: auto;
+}
+.landing-explorable.lifted {
+	z-index: 3;
+}
+/* On touchscreens, holding a letter grabs it, so it doesn't also bring up text selection. */
+@media (pointer: coarse) {
+	.landing-explorable.is-alive > span {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+}
+.landing-explorable::before {
+	/* Dashed underline, 8px thick, dashes every 31.5px, behind the letters (it disappears behind the "e"
+	   and the "p"). */
+	content: "";
+	position: absolute;
+	left: 0.2358em;
+	top: 0.8858em;
+	width: 4.5083em;
+	height: 0.0667em;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31.5 8'%3E%3Cline x1='4' y1='4' x2='19.5' y2='4' stroke='%230099f3' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
+		-0.0688em center / 0.2625em 100% repeat-x;
+}
+/* The underline's dashes flow too, left to right (toward the cursor), at the same slow pace (one dash period, 0.2625em,
+   per loop). Its left end has a tiny fade, just enough to soften the flat edge new dashes slide in from. The cursor's
+   trail flows down and to the right, out of the arrow: it starts inside the arrow's stem (cursor.svg), so each dash
+   slides out from under it (16 on, 16 off). */
+.landing-explorable::before {
+	animation: landing-underline-flow 5s linear infinite;
+	-webkit-mask-image: linear-gradient(to right, transparent, #000 0.05em);
+	mask-image: linear-gradient(to right, transparent, #000 0.05em);
+}
+.landing-cursor-trail {
+	animation: landing-cursor-flow 5s linear infinite;
+}
+@keyframes landing-cursor-flow {
+	from {
+		stroke-dashoffset: 3.6;
+	}
+	to {
+		stroke-dashoffset: -28.4;
+	}
+}
+@keyframes landing-underline-flow {
+	to {
+		background-position-x: calc(-0.0688em + 0.2625em);
+	}
+}
+.landing-cursor {
+	position: absolute;
+	left: 4.4167em;
+	top: 0.525em;
+	width: 1.9208em;
+	max-width: none;
+	height: auto;
+	pointer-events: none;
+}
+
+.landing-copy {
+	max-width: calc(1099 * var(--u));
+	font-size: max(calc(36 * var(--u)), 1.0625rem);
+	line-height: 1.2;
+}
+.landing-headline + .landing-copy {
+	margin-top: calc(34 * var(--u));
+}
+.landing-copy + .landing-copy {
+	margin-top: 1.2em;
+}
+
+/* RSVP form: a white field and a blue button, each with a hard navy shadow; dashed trails curl out from both sides. */
+.landing-form {
+	position: relative;
+	display: flex;
+	gap: calc(12 * var(--u));
+	margin-top: calc(38.2 * var(--u));
+}
+/* Both sit on the same hard shadow, and react alike: hovering either lifts it a little off its shadow, and pressing the
+   button pushes it down into its shadow. --lift moves the face up and left and grows the shadow by as much, so the
+   shadow's far edge stays put; --ring is the focus ring (below). Settling back uses the spring (tokens.css); the press
+   itself is near instant. */
+.landing-form :is(input[type="email"], button) {
+	--depth: calc(8 * var(--u));
+	--lift: 0px;
+	--ring: inset 0 0 0 0 transparent;
+	/* Above the trails, which start underneath them. */
+	position: relative;
+	z-index: 1;
+	height: max(calc(74 * var(--u)), 2.75rem);
+	border: 0;
+	border-radius: calc(12 * var(--u));
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	box-shadow:
+		var(--ring),
+		calc(var(--depth) + var(--lift)) calc(var(--depth) + var(--lift)) 0 var(--dark-purple);
+	font-size: max(calc(36 * var(--u)), 1.0625rem);
+	font-weight: 700;
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+@media (hover: hover) {
+	.landing-form :is(input[type="email"], button):hover {
+		--lift: max(calc(3 * var(--u)), 2px);
+	}
+}
+.landing-form input[type="email"] {
+	display: block;
+	width: calc(532 * var(--u));
+	padding-inline: calc(46 * var(--u)) calc(25 * var(--u));
+	background: #fff;
+	color: #000;
+}
+.landing-form input::placeholder {
+	color: #000;
+	opacity: 0.45;
+}
+.landing-form button {
+	width: calc(224 * var(--u));
+	background: var(--logo-blue);
+	color: #fff;
+	cursor: pointer;
+}
+.landing-form button:active,
+.landing-form button:hover:active {
+	/* (outranks the hover lift) */
+	--lift: calc(-4 * var(--u));
+	transition-duration: 40ms;
+	transition-timing-function: ease-out;
+}
+/* Focus: a ring inside the shape, so the hard shadow stays the only thing outside it. Blue on the white field, white
+   on the blue button. */
+.landing-form input[type="email"]:focus {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--logo-blue);
+}
+.landing-form button:focus-visible {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) #fff;
+}
+/* Reduced motion: the same lift and press, without the bounce. */
+@media (prefers-reduced-motion: reduce) {
+	.landing-form :is(input[type="email"], button) {
+		transition-duration: 100ms;
+		transition-timing-function: ease-out;
+	}
+}
+/* Trails: SVGs placed in design pixels from the form's top left. Each path runs on past its drawn end in its final
+   direction for 2600px, and the page clips it, so it
+   always reaches the bottom of the page. */
+.landing-trail {
+	--tu: var(--u);
+	position: absolute;
+	z-index: 0;
+	max-width: none;
+	height: auto;
+	pointer-events: none;
+}
+/* The dashes flow slowly along the trails (down, away from the form), the lines and their colors staying put: each
+   trail is dashed 16 on, 16 off, so moving the dashes 32 along is one seamless loop. */
+.landing-trail path {
+	animation: landing-dash-flow 5s linear infinite;
+}
+@keyframes landing-dash-flow {
+	to {
+		stroke-dashoffset: -32;
+	}
+}
+/* Reduced motion: no flowing dashes (here, after both animations, so it wins). */
+@media (prefers-reduced-motion: reduce) {
+	.landing-trail path,
+	.landing-cursor-trail,
+	.landing-explorable::before {
+		animation: none;
+	}
+}
+.landing-trail--left {
+	left: calc(-195 * var(--tu));
+	top: calc(49.5 * var(--tu));
+	width: calc(249.5 * var(--tu));
+}
+.landing-trail--right {
+	left: calc(693.5 * var(--tu));
+	top: calc(47 * var(--tu));
+	width: calc(202.88 * var(--tu));
+}
+.landing-fine {
+	margin-top: calc(26 * var(--u));
+	font-size: max(calc(24 * var(--u)), 0.875rem);
+	line-height: 1.2;
+}
+
+/* Foliage in the bottom corners, behind the content */
+.landing-foliage {
+	position: absolute;
+	height: auto;
+	pointer-events: none;
+}
+.landing-foliage--left {
+	left: 0;
+	bottom: calc(-4 * var(--u));
+	width: calc(391 * var(--u));
+}
+.landing-foliage--right {
+	right: calc(-1 * var(--u));
+	bottom: calc(-10 * var(--u));
+	width: calc(708 * var(--u));
+}
+
+/* Narrow and portrait screens: everything stacks in one centered column, with the header laid out like the Partner
+   lockup component. */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+	.landing {
+		/* The header is the partner lockup: --lw is the logo's width, and the partners sit
+		   under it at 0.714 scale, 7px in from the logo's left and 5px up into its box (in 540-wide lockup units). */
+		--lw: min(33.75rem, 100vw - 2.5rem);
+		--p: calc(var(--lw) / 540 * 0.714);
+		min-height: 100svh;
+		padding-bottom: 34vw;
+		background: linear-gradient(var(--light-blue) 40%, #fff);
+	}
+	.landing::before {
+		background-position: center top;
+		background-size: 200% auto;
+	}
+	.landing .landing-header {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		width: var(--lw);
+		margin-inline: auto;
+		padding-top: 1.5rem;
+	}
+	.landing-logo,
+	.landing-partners {
+		position: static;
+	}
+	/* Relative only to hold the flag link; inset: auto drops the wide layout's top/left offsets. */
+	.landing-logo {
+		position: relative;
+		inset: auto;
+		width: 100%;
+	}
+	/* The logo image is trimmed to its ink (164 of the lockup's 165 units), so 4 units up lands at the lockup's 160. */
+	.landing-partners {
+		margin: calc(var(--lw) / 540 * -4) 0 0 calc(var(--lw) / 540 * 7);
+		text-align: left;
+	}
+	/* The lockup draws this at Medium (the wide header's frame draws it at Regular). */
+	.landing-partners p {
+		font-size: calc(36 * var(--p));
+		font-weight: 500;
+	}
+	/* min-height keeps the row where the lockup puts Hour of AI and CodeAI, now that OpenAI hangs to their baseline. */
+	.landing-partners ul {
+		justify-content: flex-start;
+		gap: calc(42.5 * var(--p));
+		min-height: calc(45.74 * var(--p));
+		margin-top: calc(6 * var(--p));
+	}
+	.landing-partners li:nth-child(1) img {
+		width: calc(234.89 * var(--p));
+	}
+	.landing-partners li:nth-child(2) img {
+		width: calc(219.63 * var(--p));
+	}
+	.landing-partners li:nth-child(3) img {
+		width: calc(187.56 * var(--p));
+	}
+	/* The same baseline drops as the wide header, at this scale. */
+	.landing-partners li:nth-child(1) img {
+		margin-bottom: calc(-0.79 * var(--p));
+	}
+	.landing-partners li:nth-child(3) img {
+		margin-bottom: calc(-11.09 * var(--p));
+	}
+	.landing-hero {
+		margin-top: 0;
+		padding: 2rem 1.25rem 0;
+	}
+	.landing-flag img {
+		width: 7rem;
+	}
+	.landing-kicker {
+		margin-top: 0.75rem;
+	}
+	/* Sized so "Make an explorable," stays on one line, as in the design. */
+	.landing-headline {
+		margin-top: -0.1em;
+		font-size: min(9.4vw, 4.5rem);
+	}
+	.landing-headline + .landing-copy {
+		margin-top: 1.25rem;
+	}
+	.landing-copy {
+		max-width: 32rem;
+		line-height: 1.35;
+	}
+	.landing-form {
+		width: min(100%, 26rem);
+		gap: 0.625rem;
+		margin-top: 1.5rem;
+	}
+	.landing-form :is(input[type="email"], button) {
+		--depth: 5px;
+		border-radius: 0.625rem;
+	}
+	.landing-form input[type="email"] {
+		flex: 1;
+		min-width: 0;
+		width: auto;
+		padding-inline: 0.875rem;
+	}
+	.landing-form button {
+		flex: none;
+		width: auto;
+		padding-inline: 1.25rem;
+	}
+	.landing-form button:active,
+	.landing-form button:hover:active {
+		/* (outranks the hover lift) */
+		--lift: -3px;
+	}
+	.landing-form input[type="email"]:focus {
+		--ring: inset 0 0 0 3px var(--logo-blue);
+	}
+	.landing-form button:focus-visible {
+		--ring: inset 0 0 0 3px #fff;
+	}
+	/* The trails come along, scaled to the form (768 design pixels wide), still starting under the field and button. */
+	.landing-trail {
+		--tu: calc(min(100vw - 2.5rem, 26rem) / 768);
+	}
+	.landing-fine {
+		margin-top: 1rem;
+	}
+	.landing-foliage--left {
+		width: 26vw;
+	}
+	.landing-foliage--right {
+		width: 44vw;
+	}
+}

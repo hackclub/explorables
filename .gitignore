@@ -1,0 +1,13 @@
+node_modules
+
+# Build output
+/.svelte-kit
+/build
+vite.config.ts.timestamp-*
+
+# Environment variables (secrets). .env.example is the template.
+/.env*
+!/.env.example
+
+/test-results
+.DS_Store

@@ -1,0 +1,44 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { ATTRIBUTION_COOKIE, parseAttributionCookie, readAttribution, submittedAttribution } from '#lib/attribution.ts';
+import { createSignup, DuplicateEmail } from '#lib/server/signups.ts';
+import { MAX_LENGTH, readSignupForm, validateSignup, wantsStickers } from '#lib/signup-form.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+// Signing up for the waitlist. The landing page (/) asks for an email, which a plain GET carries here for the rest.
+// Works without JavaScript: errors re-render the form, success redirects (303) to /thanks.
+
+export const load: PageServerLoad = ({ locals, url }) => ({
+	email: locals.user?.email ?? (url.searchParams.get('email') ?? '').trim().slice(0, MAX_LENGTH.email),
+	firstName: locals.user?.givenName ?? null,
+	// ref/utm from the URL ride along in hidden fields (works with cookies blocked); the cookie is the fallback.
+	attribution: readAttribution(url.searchParams)
+});
+
+export const actions: Actions = {
+	default: async ({ request, locals, cookies, getClientAddress }) => {
+		const form = await request.formData();
+		const input = readSignupForm(form);
+		// Logged in: the signup always uses the login email, so /status can find it.
+		if (locals.user) input.email = locals.user.email;
+		const attribution = readAttribution(form);
+
+		const { values, errors } = validateSignup(input, { create: true });
+		if (Object.keys(errors).length) return fail(422, { input, errors, attribution });
+
+		try {
+			await createSignup(values, {
+				attribution: submittedAttribution(attribution, parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE))),
+				ip: getClientAddress(),
+				userAgent: request.headers.get('user-agent')
+			});
+		} catch (error) {
+			// A repeat email is rejected, not updated: the public form isn't verified. Changes go through /status.
+			if (error instanceof DuplicateEmail) {
+				return fail(409, { input, errors: {}, attribution, duplicate: true });
+			}
+			throw error;
+		}
+		// Only a non-identifying flag goes in the URL; nothing about the signup is echoed back.
+		redirect(303, wantsStickers(values) ? '/thanks?stickers=1' : '/thanks');
+	}
+};
