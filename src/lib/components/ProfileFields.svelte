@@ -3,8 +3,6 @@
 	import TextField from './TextField.svelte';
 	import { ADDRESS_FIELDS, type AddressField, type Errors, MAX_LENGTH } from '#lib/signup-form.ts';
 
-	// Fields shared by the signup form (/signup) and the edit form (/status): the project link and the optional sticker
-	// address. The signup form adds the email before the project link and the age box after it.
 	type Props = {
 		values: { project_link: string } & Partial<Record<AddressField, string | null>>;
 		errors: Errors;

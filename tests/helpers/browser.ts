@@ -1,31 +1,23 @@
 import { parseHTML } from 'linkedom';
 
-// A tiny no-JavaScript browser for the integration tests: plain HTTP requests to the built app, a cookie jar, no
-// automatic redirects (so tests can check each one), and the page's HTML parsed for CSS-selector checks.
-
 export const PORTS = { app: 4501, bare: 4502, hca: 4503 };
-export const APP = `http://localhost:${PORTS.app}`;
+const APP = `http://localhost:${PORTS.app}`;
 export const BARE = `http://localhost:${PORTS.bare}`;
 
 export class Page {
 	readonly status: number;
 	readonly headers: Headers;
-	readonly body: Uint8Array;
+	readonly text: string;
 	readonly url: URL;
 	#document: Document | null = null;
 
-	constructor(response: Response, body: Uint8Array, url: URL) {
+	constructor(response: Response, text: string, url: URL) {
 		this.status = response.status;
 		this.headers = response.headers;
-		this.body = body;
+		this.text = text;
 		this.url = url;
 	}
 
-	get text() {
-		return new TextDecoder().decode(this.body);
-	}
-
-	/** Where a redirect goes: a path for this site, else the full URL. */
 	get location(): string | null {
 		const location = this.headers.get('location');
 		if (!location) return null;
@@ -42,7 +34,6 @@ export class Page {
 		return [...this.document.querySelectorAll(selector)];
 	}
 
-	/** The trimmed text of every element matching `selector` (whitespace collapsed). */
 	texts(selector: string): string[] {
 		return this.all(selector).map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim());
 	}
@@ -61,7 +52,7 @@ export class Browser {
 		}: { method?: string; form?: Record<string, string>; headers?: Record<string, string> } = {}
 	): Promise<Page> {
 		const url = new URL(path, this.base);
-		// A browser asks for HTML (SvelteKit answers a form post that doesn't with JSON, for use:enhance).
+		// SvelteKit answers a form post that doesn't accept text/html with JSON
 		const init: RequestInit & { headers: Record<string, string> } = {
 			method,
 			redirect: 'manual',
@@ -73,7 +64,7 @@ export class Browser {
 		if (form) {
 			init.body = new URLSearchParams(form);
 			init.headers['content-type'] = 'application/x-www-form-urlencoded';
-			// A form on this site, as a browser sends it (SvelteKit rejects form posts from other sites).
+			// SvelteKit rejects form posts from other origins
 			init.headers.origin ??= url.origin;
 		}
 		const response = await fetch(url, init);
@@ -84,7 +75,7 @@ export class Browser {
 			if (expired) this.cookies.delete(name.trim());
 			else this.cookies.set(name.trim(), value.join('='));
 		}
-		return new Page(response, new Uint8Array(await response.arrayBuffer()), url);
+		return new Page(response, await response.text(), url);
 	}
 
 	get(path: string, headers?: Record<string, string>) {
@@ -95,16 +86,12 @@ export class Browser {
 		return this.request(path, { method: 'POST', form, headers });
 	}
 
-	/** Follows a redirect on this site. */
 	follow(page: Page) {
 		if (!page.location) throw new Error(`not a redirect: ${page.status}`);
 		return this.get(page.location);
 	}
 
-	/**
-	 * Logs in through the real routes: the login button's POST, the mock Hack Club Auth (as this account), and back to
-	 * /auth/callback. Returns the callback's response (a redirect to `origin`).
-	 */
+	// returns /auth/callback's response, a redirect to `origin`
 	async logIn({
 		email = 'ada@example.com',
 		sub = `hca-${email}`,
@@ -129,8 +116,6 @@ export class Browser {
 	}
 
 	logInAsAdmin() {
-		return this.logIn({ email: 'admin@hackclub.com', givenName: 'Admin', slackId: ADMIN_SLACK_ID });
+		return this.logIn({ email: 'admin@hackclub.com', givenName: 'Admin', slackId: 'UADMIN1' });
 	}
 }
-
-export const ADMIN_SLACK_ID = 'UADMIN1';

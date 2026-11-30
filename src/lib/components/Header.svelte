@@ -1,5 +1,4 @@
 <script lang="ts">
-	// The plain pages' header: the logo home, then the account links.
 	import { page } from '$app/state';
 	import Logo from '#lib/components/Logo.svelte';
 </script>

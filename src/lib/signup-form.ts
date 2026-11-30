@@ -1,9 +1,5 @@
 import { parseProjectLink } from './project-link.ts';
 
-// The signup form's fields and checks, shared by the public forms (/signup, which adds email and the age box, and
-// the stickers star at /stickers, which asks only for the email and the project link) and the edit form on /status.
-// Pure: no database, so it runs anywhere and is easy to test.
-
 export const ADDRESS_FIELDS = ['address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country'] as const;
 const REQUIRED_ADDRESS_FIELDS = ADDRESS_FIELDS.filter((field) => field !== 'address_line2');
 export type AddressField = (typeof ADDRESS_FIELDS)[number];
@@ -21,16 +17,15 @@ export const MAX_LENGTH = {
 } as const;
 
 export type Field = 'first_name' | 'email' | 'project_link' | 'age_confirmed' | AddressField;
-/** One message per field (its first problem), in the order the checks ran. */
+// each field's first problem, in check order
 export type Errors = Partial<Record<Field, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** What was typed, normalized: trimmed, empty optional parts as null, email lowercased. */
 export type SignupInput = {
 	first_name: string | null;
 	email: string;
-	project_link: string; // as typed (trimmed), for re-showing the form
+	project_link: string;
 	age_confirmed: boolean;
 } & Record<AddressField, string | null>;
 
@@ -40,7 +35,7 @@ export type SignupValues = SignupInput & {
 	project_id: string | null;
 };
 
-const text = (value: FormDataEntryValue | null | undefined) => (typeof value === 'string' ? value : '');
+const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value : '');
 const presence = (value: string) => value.trim() || null;
 
 export function readSignupForm(form: FormData): SignupInput {
@@ -52,23 +47,13 @@ export function readSignupForm(form: FormData): SignupInput {
 		first_name: presence(text(form.get('first_name'))),
 		email: text(form.get('email')).trim().toLowerCase(),
 		project_link: text(form.get('project_link')).trim(),
-		// A checkbox sends "1" (or "on") only when ticked.
 		age_confirmed: ['1', 'on', 'true'].includes(text(form.get('age_confirmed'))),
 		...address
 	};
 }
 
-/**
- * Which form a signup comes from: 'signup' (the full public form), 'stickers' (the public stickers form: just the email
- * and the Hour of AI project link), 'rsvp' (the landing page's email boxes, the RSVP and the hackathon trip's: just the
- * email) or 'status' (edits after logging in, which don't change the email or the age box).
- */
 export type SignupForm = 'signup' | 'stickers' | 'rsvp' | 'status';
 
-/**
- * Checks a signup from one of the forms. Returns the values with the project link parsed, and the errors (empty when
- * it's valid).
- */
 export function validateSignup(
 	input: SignupInput,
 	{ form }: { form: SignupForm }
@@ -100,7 +85,6 @@ export function validateSignup(
 		if (!values.project_link) add('project_link', 'Paste your project link.');
 		else if (!values.project_url) add('project_link', 'Not an AI Makerspace link. Use the Share button.');
 	}
-	// No address is fine (no stickers). Any part of one means the rest is needed too.
 	if (ADDRESS_FIELDS.some((field) => values[field])) {
 		for (const field of REQUIRED_ADDRESS_FIELDS) {
 			if (!values[field]) add(field, 'Needed for stickers.');
@@ -109,5 +93,4 @@ export function validateSignup(
 	return { values, errors };
 }
 
-export const wantsStickers = (signup: { address_line1?: string | null; addressLine1?: string | null }) =>
-	Boolean(signup.address_line1 ?? signup.addressLine1);
+export const wantsStickers = (values: SignupValues) => Boolean(values.address_line1);

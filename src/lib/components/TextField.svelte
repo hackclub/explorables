@@ -3,8 +3,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import type { Field } from '#lib/signup-form.ts';
 
-	// A labelled form field that shows its own problem: aria-invalid, aria-describedby, and the error (or hint) line
-	// under the input. Ids follow signup_<field>, which the error summary links to.
+	// ErrorSummary links to the signup_<field> ids
 	type Props = {
 		field: Field;
 		label: string;

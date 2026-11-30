@@ -1,5 +1,3 @@
-// Applies pending Drizzle migrations from ./drizzle, then exits. Runs at container start (see Dockerfile), before the
-// server, and from `pnpm db:migrate`. A Postgres advisory lock keeps two replicas from migrating at once.
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
@@ -10,7 +8,7 @@ if (!url) {
 	process.exit(1);
 }
 
-const LOCK_ID = 727_000_001; // arbitrary, unique to this app
+const LOCK_ID = 727_000_001; // advisory lock so two replicas never migrate at once
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 
 try {

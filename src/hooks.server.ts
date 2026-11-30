@@ -6,13 +6,12 @@ import {
 	readAttribution,
 	serializeAttribution
 } from '#lib/attribution.ts';
-import { findSession, SESSION_COOKIE } from '#lib/server/sessions.ts';
+import { authCookies } from '#lib/server/cookies.ts';
+import { findSession } from '#lib/server/sessions.ts';
 import { dev } from '$app/env';
 import { ADMIN_SLACK_IDS, EXTRA_HOSTS } from '$app/env/private';
 
-// Only answer for our own domains: hackclub.com subdomains, the generated *.k.hackclub.dev ones, and any
-// EXTRA_HOSTS (a preview). That's also what makes absolute URLs (link previews, the login redirect URI) safe to build
-// from the request's host. The health check (/up) answers on any host.
+// only our hosts, since absolute URLs (link previews, the OIDC redirect URI) use the request host
 const allowedHost = (host: string) =>
 	host.endsWith('.hackclub.com') || host.endsWith('.k.hackclub.dev') || EXTRA_HOSTS.includes(host);
 
@@ -22,7 +21,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return new Response('Blocked host', { status: 403 });
 	}
 
-	// Any page visited with ?ref= or ?utm_* remembers them, so a later signup without them still counts.
 	if (request.method === 'GET') {
 		const attribution = readAttribution(url.searchParams);
 		if (hasAttribution(attribution)) {
@@ -35,9 +33,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	// Who's logged in (Hack Club Auth). Only touches the database when there's a session cookie.
 	event.locals.user = null;
-	const token = cookies.get(SESSION_COOKIE);
+	const { session: sessionCookie, secure } = authCookies(url);
+	const token = cookies.get(sessionCookie);
 	if (token) {
 		try {
 			const session = await findSession(token);
@@ -45,15 +43,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 				const { hcaSub: sub, email, givenName, slackId } = session;
 				event.locals.user = { sub, email, givenName, slackId };
 			} else {
-				cookies.delete(SESSION_COOKIE, { path: '/' });
+				cookies.delete(sessionCookie, { path: '/', secure });
 			}
 		} catch (error) {
-			// A database hiccup shouldn't log everyone out.
+			// keeps the cookie, so a database error doesn't log anyone out
 			console.error('session lookup failed', error);
 		}
 	}
-	// Admins: logged in with a Slack ID listed in ADMIN_SLACK_IDS. Matching on Slack ID avoids mismatches between
-	// Slack and login emails.
 	const slackId = event.locals.user?.slackId?.toUpperCase();
 	event.locals.isAdmin = Boolean(slackId && ADMIN_SLACK_IDS.has(slackId));
 

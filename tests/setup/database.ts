@@ -2,7 +2,6 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 
-// Before any test: the test database, rebuilt from the migrations (so the tests also prove the migrations work).
 export default async function setup() {
 	const url = process.env.DATABASE_URL ?? '';
 	if (!/test/.test(new URL(url).pathname)) {

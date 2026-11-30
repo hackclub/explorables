@@ -1,16 +1,14 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, DrizzleQueryError, eq, isNull, sql } from 'drizzle-orm';
+import postgres from 'postgres';
 import type { Attribution } from '#lib/attribution.ts';
 import type { SignupValues } from '#lib/signup-form.ts';
 import { db } from './db/index.ts';
 import { type Signup, signups } from './db/schema.ts';
 
-// Signups. The public form creates one (signup-form.ts checks it); /status edits the rest after
-// logging in with Hack Club Auth.
-
 export class DuplicateEmail extends Error {}
 
 const isUniqueViolation = (error: unknown) =>
-	typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+	error instanceof DrizzleQueryError && error.cause instanceof postgres.PostgresError && error.cause.code === '23505';
 
 const address = (values: SignupValues) => ({
 	addressLine1: values.address_line1,
@@ -21,11 +19,7 @@ const address = (values: SignupValues) => ({
 	country: values.country
 });
 
-/**
- * Saves a checked signup. A repeat email (any case) throws DuplicateEmail: the public forms never change a signup,
- * with one exception: one with just an email (from the landing page's email boxes: no project yet) is filled in by a
- * later /signup or /stickers with the same email, since that's the same as signing up then. (Its first ref/utm stay.)
- */
+// a repeat email throws DuplicateEmail, except that a project fills in an email-only signup (keeping its ref and utm)
 export async function createSignup(
 	values: SignupValues,
 	extra: { attribution: Attribution; ip: string | null; userAgent: string | null }
@@ -56,7 +50,7 @@ export async function createSignup(
 			.returning();
 		return signup;
 	} catch (error) {
-		if (!isUniqueViolation(error) && !isUniqueViolation((error as { cause?: unknown }).cause)) throw error;
+		if (!isUniqueViolation(error)) throw error;
 	}
 	if (values.project_url) {
 		const [filled] = await db
@@ -78,7 +72,6 @@ export async function createSignup(
 	throw new DuplicateEmail();
 }
 
-/** Edits from /status: project and sticker address (the stored first name stays: the form doesn't ask for it). */
 export async function updateSignup(id: string, values: SignupValues): Promise<void> {
 	await db
 		.update(signups)
@@ -92,10 +85,7 @@ export async function updateSignup(id: string, values: SignupValues): Promise<vo
 		.where(eq(signups.id, id));
 }
 
-/**
- * The signup belonging to a Hack Club Auth account: the one already linked to its sub, or else the unlinked signup
- * with the account's (verified) email, which gets linked now. Null if neither exists.
- */
+// the signup linked to `sub`, else the unlinked one with this verified email, which gets linked
 export async function signupForLogin({ sub, email }: { sub: string; email: string }): Promise<Signup | null> {
 	const [linked] = await db.select().from(signups).where(eq(signups.hcaSub, sub)).limit(1);
 	if (linked) return linked;

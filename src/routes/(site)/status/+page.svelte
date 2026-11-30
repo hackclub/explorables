@@ -27,9 +27,13 @@
 
 	<h2>You're signed up</h2>
 	<p>We'll email <strong>{data.signup.email}</strong> when the {Program.NAME} launches on {Program.LAUNCH_DATE}.</p>
-	<!-- The saved values, even while showing an edit that didn't validate. -->
+	<!-- the saved values, even while an invalid edit is showing -->
 	<ul>
-		<li>Project: <a href={data.signup.project_url}>{data.signup.project_url}</a></li>
+		{#if data.signup.project_link}
+			<li>
+				Project: <a href={data.signup.project_link} target="_blank" rel="noopener">{data.signup.project_link}</a>
+			</li>
+		{/if}
 		<li>Stickers: {data.signup.stickers ? 'requested' : 'not requested'}</li>
 	</ul>
 

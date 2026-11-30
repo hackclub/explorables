@@ -1,10 +1,12 @@
 import { redirect } from '@sveltejs/kit';
-import { deleteSession, SESSION_COOKIE } from '#lib/server/sessions.ts';
+import { authCookies } from '#lib/server/cookies.ts';
+import { deleteSession } from '#lib/server/sessions.ts';
 import type { RequestHandler } from './$types';
 
-// POST only (a form button), so a link or image can't log someone out.
-export const POST: RequestHandler = async ({ cookies }) => {
-	await deleteSession(cookies.get(SESSION_COOKIE));
-	cookies.delete(SESSION_COOKIE, { path: '/' });
+// post only, so a link or image can't log someone out
+export const POST: RequestHandler = async ({ url, cookies }) => {
+	const { session, secure } = authCookies(url);
+	await deleteSession(cookies.get(session));
+	cookies.delete(session, { path: '/', secure });
 	redirect(303, '/');
 };

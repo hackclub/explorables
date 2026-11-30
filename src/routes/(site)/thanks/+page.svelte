@@ -3,7 +3,6 @@
 	import Head from '#lib/components/Head.svelte';
 	import { Program } from '#lib/program.ts';
 
-	// Only a non-identifying flag comes through the URL; nothing about the signup is echoed back.
 	const stickers = $derived(page.url.searchParams.get('stickers') === '1');
 </script>
 

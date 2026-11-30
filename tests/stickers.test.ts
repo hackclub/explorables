@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
 import { allSignups, createSignup, PROJECT } from './helpers/db.ts';
 
-const stickersForm = (overrides: Record<string, string> = {}) => ({
+const stickersForm = (overrides?: Record<string, string>) => ({
 	email: 'ada@example.com',
 	project_link: `${PROJECT}/edit`,
 	...overrides

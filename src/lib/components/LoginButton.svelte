@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
-	// "Log in with Hack Club": a POST to /auth/hackclub, which sends the browser to Hack Club Auth and back to
-	// `returnTo`. A POST (not a link) so another site can't start a login in your browser.
-	let { label = 'Log in with Hack Club', returnTo = page.url.pathname }: { label?: string; returnTo?: string } =
-		$props();
+	let { label = 'Log in with Hack Club', returnTo }: { label?: string; returnTo: string } = $props();
 </script>
 
 {#if page.data.hcaConfigured}

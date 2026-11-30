@@ -1,14 +1,9 @@
-/** Only same-site paths (a full URL on this site becomes its path), so ?next= and origin can't send someone to
- * another site after logging in. */
+// a path or full URL on this origin becomes an encoded path (so redirect() accepts it), anything else null
 export function safeNextPath(value: unknown, siteOrigin: string): string | null {
-	let path = typeof value === 'string' ? value : '';
-	if (path.startsWith(siteOrigin)) {
-		try {
-			const url = new URL(path);
-			path = url.pathname + url.search;
-		} catch {
-			return null;
-		}
-	}
-	return path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : null;
+	if (typeof value !== 'string' || /\p{Cc}/u.test(value)) return null;
+	if (!value.startsWith('/') && !value.startsWith(siteOrigin)) return null;
+	const site = new URL(siteOrigin);
+	const url = URL.parse(value, site);
+	if (url?.protocol !== site.protocol || url.host !== site.host || url.pathname.startsWith('//')) return null;
+	return url.pathname + url.search + url.hash;
 }

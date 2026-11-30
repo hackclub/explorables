@@ -4,8 +4,6 @@ import { db } from '#lib/server/db/index.ts';
 import { signups } from '#lib/server/db/schema.ts';
 import type { PageServerLoad } from './$types';
 
-// Basic admin: the signups, newest first. Access: Slack IDs in ADMIN_SLACK_IDS (hooks.server.ts).
-
 const LIMIT = 500;
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -25,7 +23,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			id: signup.id,
 			at: signup.createdAt.toISOString(),
 			email: signup.email,
-			// (RSVPs have no project: just the email.)
 			project: signup.projectUrl
 				? { url: signup.projectUrl, label: `${signup.projectLab}/${signup.projectId.slice(0, 8)}...` }
 				: null,

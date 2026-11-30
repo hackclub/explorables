@@ -1,13 +1,3 @@
-// A local stand-in for Hack Club Auth, for trying the login flow without real credentials, and for the tests. Dev only:
-// the Docker image doesn't include it.
-//
-//   pnpm mock-hca          # listens on http://localhost:4400
-//   HACK_CLUB_AUTH_ISSUER=http://localhost:4400 HACK_CLUB_AUTH_CLIENT_ID=mock HACK_CLUB_AUTH_CLIENT_SECRET=mock-secret pnpm dev
-//
-// /oauth/authorize shows a one-field form ("log in as <email>"); add &login_as=<email> to skip it. Optional extras for
-// the account: &slack_id=U... (else one is made from the email), &given_name=... (else the email's name part) and
-// &sub=... (else a stable random one per email). Like the real one (Doorkeeper), it checks client_secret_post /
-// basic, redirect_uri, and the PKCE S256 challenge.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -16,15 +6,12 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 export const MOCK_CLIENT_ID = 'mock';
 export const MOCK_CLIENT_SECRET = 'mock-secret';
 
-/** Starts the mock on `port`; resolves to { issuer, close }. */
-export async function startMockHca({ port = 4400 } = {}) {
+export async function startMockHca(port) {
 	const issuer = `http://localhost:${port}`;
 	const { privateKey, publicKey } = await generateKeyPair('RS256');
 	const jwk = { ...(await exportJWK(publicKey)), kid: 'mock', alg: 'RS256', use: 'sig' };
 
-	/** code -> the account and the request it was issued for */
 	const codes = new Map();
-	/** email -> stable sub, so logging in twice as the same email is the same account */
 	const subs = new Map();
 
 	const json = (res, status, body) => {
@@ -171,6 +158,6 @@ export async function startMockHca({ port = 4400 } = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const { issuer } = await startMockHca({ port: Number(process.env.MOCK_HCA_PORT ?? 4400) });
+	const { issuer } = await startMockHca(Number(process.env.MOCK_HCA_PORT ?? 4400));
 	console.log(`mock Hack Club Auth on ${issuer} (client ${MOCK_CLIENT_ID}, secret ${MOCK_CLIENT_SECRET})`);
 }

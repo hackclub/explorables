@@ -1,8 +1,6 @@
 <script lang="ts">
 	import type { Errors } from '#lib/signup-form.ts';
 
-	// One line per distinct message (one "Needed for stickers." for several address fields), linking to the first
-	// field that has it.
 	let { errors }: { errors: Errors } = $props();
 
 	const messages = $derived.by(() => {

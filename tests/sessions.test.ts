@@ -5,7 +5,7 @@ describe('logging in', () => {
 	test('logging in returns to the page it started from, and logging out ends it', async () => {
 		const browser = new Browser();
 		expect((await browser.logIn({ origin: '/admin' })).location).toBe('/admin');
-		// The landing page (/) has no account links yet, so check on /signup.
+		// the landing page has no account links
 		expect((await browser.get('/signup')).texts('button')).toContain('Log out');
 
 		expect((await browser.post('/logout')).location).toBe('/');
@@ -13,7 +13,13 @@ describe('logging in', () => {
 	});
 
 	test("won't send you off-site after login", async () => {
-		for (const origin of ['https://evil.example/', '//evil.example/', '/\\evil.example']) {
+		for (const origin of [
+			'https://evil.example/',
+			'//evil.example/',
+			'/\\evil.example',
+			'/\t/evil.example',
+			'/.//evil.example'
+		]) {
 			expect((await new Browser().logIn({ origin })).location, origin).toBe('/status');
 		}
 	});
@@ -24,6 +30,15 @@ describe('logging in', () => {
 		expect(page.all("form[action='/auth/hackclub'] input[name=origin][value='/admin']")).toHaveLength(1);
 		await browser.logIn();
 		expect((await browser.get('/login?next=/admin')).location).toBe('/admin');
+	});
+
+	test('/login ignores a next path that redirect() would read as off-site', async () => {
+		const browser = new Browser();
+		const page = await browser.get('/login?next=/%09/evil.example');
+		expect(page.all("form[action='/auth/hackclub'] input[name=origin][value='/status']")).toHaveLength(1);
+		await browser.logIn();
+		expect((await browser.get('/login?next=/%09/evil.example')).location).toBe('/status');
+		expect((await browser.get('/login?next=/.//evil.example')).location).toBe('/status');
 	});
 
 	test('cancelling on Hack Club Auth, or a failed login, says so', async () => {

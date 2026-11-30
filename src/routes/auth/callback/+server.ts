@@ -1,34 +1,31 @@
 import { redirect } from '@sveltejs/kit';
-import { finishLogin, type HcaIdentity, LOGIN_COOKIE, parsePendingLogin } from '#lib/server/hca.ts';
-import { createSession, deleteSession, SESSION_COOKIE, SESSION_MAX_AGE } from '#lib/server/sessions.ts';
+import { authCookies } from '#lib/server/cookies.ts';
+import { finishLogin, parsePendingLogin } from '#lib/server/hca.ts';
+import { safeNextPath } from '#lib/server/paths.ts';
+import { createSession, deleteSession, SESSION_MAX_AGE } from '#lib/server/sessions.ts';
 import type { RequestHandler } from './$types';
 
-const failure: (message: string) => never = (message) => redirect(303, `/auth/failure?message=${message}`);
-
-// Hack Club Auth sends the browser back here (a GET, with ?code&state, or ?error when someone cancels). The pending
-// login cookie from /auth/hackclub proves this browser started it.
 export const GET: RequestHandler = async ({ url, cookies }) => {
-	const pending = parsePendingLogin(cookies.get(LOGIN_COOKIE));
-	cookies.delete(LOGIN_COOKIE, { path: '/auth' });
+	const { session, login, secure } = authCookies(url);
+	const pending = parsePendingLogin(cookies.get(login));
+	cookies.delete(login, { path: '/', secure });
 
-	if (url.searchParams.get('error') === 'access_denied') failure('access_denied');
-	if (!pending || url.searchParams.get('state') !== pending.state) failure('invalid_state');
+	if (url.searchParams.get('error') === 'access_denied') redirect(303, '/auth/failure?message=access_denied');
+	if (!pending || url.searchParams.get('state') !== pending.state) redirect(303, '/auth/failure?message=invalid_state');
 
-	let identity: HcaIdentity;
-	try {
-		identity = await finishLogin(url, pending);
-	} catch (problem) {
+	const identity = await finishLogin(url, pending).catch((problem) => {
 		console.error('finishing a Hack Club Auth login failed', problem);
-		failure('failed');
-	}
+		redirect(303, '/auth/failure?message=failed');
+	});
 
-	// A fresh session on every login.
-	await deleteSession(cookies.get(SESSION_COOKIE));
-	cookies.set(SESSION_COOKIE, await createSession(identity), {
+	// a fresh session on every login, against session fixation
+	await deleteSession(cookies.get(session));
+	cookies.set(session, await createSession(identity), {
 		path: '/',
 		maxAge: SESSION_MAX_AGE,
 		httpOnly: true,
+		secure,
 		sameSite: 'lax'
 	});
-	redirect(303, pending.next);
+	redirect(303, safeNextPath(pending.next, url.origin) ?? '/status');
 };

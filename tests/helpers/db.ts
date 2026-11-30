@@ -1,19 +1,16 @@
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import * as schema from '../../src/lib/server/db/schema.ts';
+import { signups } from '../../src/lib/server/db/schema.ts';
 
-// The test database, straight (tests/setup/database.ts built it). For setting up and checking rows.
 const sql = postgres(process.env.DATABASE_URL ?? '', { max: 2, onnotice: () => {} });
-export const db = drizzle(sql, { schema });
-export const { signups, sessions } = schema;
+const db = drizzle(sql);
 
 export const resetDatabase = () => sql`truncate signups, sessions cascade`;
 
 export const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
-/** A saved signup (Ada, ada@example.com, a weblab2 project), with any column overridden. */
-export async function createSignup(overrides: Partial<typeof signups.$inferInsert> = {}) {
+export async function createSignup(overrides?: Partial<typeof signups.$inferInsert>) {
 	const [signup] = await db
 		.insert(signups)
 		.values({

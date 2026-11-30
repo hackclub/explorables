@@ -30,12 +30,11 @@ describe('/status', () => {
 		const browser = new Browser();
 		await browser.logIn();
 		let page = await browser.post('/status', { project_link: PROJECT, city: 'Shelburne' });
-		expect(page.status).toBe(422); // (a city, but no rest of the address)
+		expect(page.status).toBe(422);
 		expect((await findSignup(signup.id)).city).toBeNull();
 
 		page = await browser.post('/status', { project_link: PROJECT, city: '' });
 		expect(page.location).toBe('/status?saved=1');
-		// The form doesn't ask for a first name, so the stored one stays.
 		expect((await findSignup(signup.id)).firstName).toBe('Ada');
 	});
 

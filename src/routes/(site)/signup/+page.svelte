@@ -9,7 +9,6 @@
 
 	let { data, form }: PageProps = $props();
 
-	// What to show in the fields: what was just submitted (after a problem), else the starting values.
 	const values: Pick<SignupInput, 'email' | 'project_link' | 'age_confirmed'> = $derived(
 		form?.input ?? { email: data.email, project_link: '', age_confirmed: false }
 	);
@@ -61,7 +60,7 @@
 					aria-invalid={errors.age_confirmed ? 'true' : undefined}
 					aria-describedby={errors.age_confirmed ? 'signup_age_confirmed_error' : undefined}
 				/>
-				<label for="signup_age_confirmed">I'm 13&ndash;18</label>
+				<label for="signup_age_confirmed">I'm 13-18</label>
 				{#if errors.age_confirmed}<span id="signup_age_confirmed_error">{errors.age_confirmed}</span>{/if}
 			</p>
 		{/snippet}

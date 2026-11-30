@@ -25,10 +25,9 @@ describe('signups', () => {
 	test('a signup with just an email (from the landing page) is filled in by a later one, but only that once', async () => {
 		const rsvp = validateSignup(readSignupForm(formOf({ email: 'ada@example.com' })), { form: 'rsvp' }).values;
 		const first = await createSignup(rsvp, { ...extra, attribution: { ref: 'hourofai' } });
-		// Another email-only one adds nothing: still a repeat.
 		await expect(createSignup(rsvp, extra)).rejects.toBeInstanceOf(DuplicateEmail);
 
-		const filled = await createSignup({ ...values('ADA@example.com') }, { ...extra, attribution: { ref: 'other' } });
+		const filled = await createSignup(values('ADA@example.com'), { ...extra, attribution: { ref: 'other' } });
 		expect(filled.id).toBe(first.id);
 		expect([filled.firstName, filled.projectUrl, filled.ageConfirmed, filled.ref]).toEqual([
 			'Ada',
@@ -37,7 +36,6 @@ describe('signups', () => {
 			'hourofai'
 		]);
 
-		// Now it's a whole signup, which the public forms never change.
 		await expect(createSignup(values('ada@example.com'), extra)).rejects.toBeInstanceOf(DuplicateEmail);
 	});
 
@@ -48,7 +46,6 @@ describe('signups', () => {
 		expect(linked.hcaSub).toBe('hca-1');
 		expect(linked.emailVerifiedAt).toBeInstanceOf(Date);
 
-		// Linked by sub from then on, even if that account's email changes; another account can't take it over.
 		expect((await signupForLogin({ sub: 'hca-1', email: 'new@example.com' }))?.id).toBe(signup.id);
 		expect(await signupForLogin({ sub: 'hca-2', email: 'ada@example.com' })).toBeNull();
 	});

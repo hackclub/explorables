@@ -5,7 +5,7 @@
 
 	let { data }: PageProps = $props();
 
-	// When each signed up, in the viewer's own time zone once the page is running here (the server only knows UTC).
+	// UTC on the server, then the viewer's time zone once hydrated
 	let local = $state(false);
 	onMount(() => (local = true));
 	const when = (at: string) =>
@@ -32,7 +32,7 @@
 						<td>{row.email}</td>
 						<td>
 							{#if row.project}
-								<a href={row.project.url} target="_blank" rel="noopener noreferrer">{row.project.label}</a>
+								<a href={row.project.url} target="_blank" rel="noopener">{row.project.label}</a>
 							{:else}-{/if}
 						</td>
 						<td>{row.stickers ?? '-'}</td>

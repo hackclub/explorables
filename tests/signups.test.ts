@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
 import { allSignups, createSignup, PROJECT } from './helpers/db.ts';
 
-const signupForm = (overrides: Record<string, string> = {}) => ({
+const signupForm = (overrides?: Record<string, string>) => ({
 	first_name: 'Ada',
 	email: 'ada@example.com',
 	project_link: `${PROJECT}/edit`,
@@ -15,7 +15,7 @@ describe('signing up', () => {
 		const browser = new Browser();
 		const page = await browser.get('/?ref=hourofai');
 		const forms = page.all("form[action='?/rsvp'][method=post]");
-		expect(forms.length).toBe(3); // the RSVP, the hackathon trip's "Count me in!" and "What will you explore?"'s
+		expect(forms.length).toBe(3); // the RSVP, the hackathon trip and What will you explore?
 		for (const form of forms) {
 			expect(form.querySelectorAll('input[type=email][name=email]')).toHaveLength(1);
 			expect(form.querySelectorAll('input[type=hidden][name=ref][value=hourofai]')).toHaveLength(1);
@@ -31,15 +31,12 @@ describe('signing up', () => {
 			''
 		]);
 
-		// Again with the same email: still done, still one signup.
 		expect((await browser.post('/?/rsvp', { email: 'ada@example.com' })).status).toBe(200);
 		expect(await allSignups()).toHaveLength(1);
 
-		// Not an email: refused, nothing saved.
 		expect((await browser.post('/?/rsvp', { email: 'ada' })).status).toBe(422);
 		expect(await allSignups()).toHaveLength(1);
 
-		// Then the stickers form with the same email fills that signup in (rather than calling it a repeat).
 		const stickers = await browser.post('/stickers?/stickers', {
 			email: 'ada@example.com',
 			project_link: `${PROJECT}/edit`
@@ -85,7 +82,7 @@ describe('signing up', () => {
 			signupForm({ first_name: '', project_link: 'https://scratch.mit.edu/x', city: 'Shelburne' })
 		);
 		expect(page.status).toBe(422);
-		expect(page.all('[role=alert] li')).toHaveLength(2); // the link, and one "Needed for stickers." for the address
+		expect(page.all('[role=alert] li')).toHaveLength(2); // the link, and one message for the whole address
 		const link = page.document.querySelector('#signup_project_link[aria-invalid=true]');
 		expect(link?.getAttribute('value')).toBe('https://scratch.mit.edu/x');
 		expect(page.texts('#signup_project_link_error')).toEqual(['Not an AI Makerspace link. Use the Share button.']);
@@ -107,12 +104,11 @@ describe('signing up', () => {
 		expect(page.all('input[type=hidden][name=ref][value=hourofai]')).toHaveLength(1);
 		expect(page.all('input[name=utm_bogus]')).toHaveLength(0);
 
-		// Later, without them in the URL: the cookie (most recent campaign link) fills in.
 		await browser.post('/signup', signupForm());
 		const [first] = await allSignups();
 		expect([first.ref, first.utmSource]).toEqual(['hourofai', 'codeai']);
 
-		// The form's values win as a set, never mixed with the cookie's.
+		// the form's values win as a set, never mixed with the cookie's
 		await browser.post('/signup', { ...signupForm({ email: 'b@example.com' }), utm_campaign: 'fall' });
 		const second = (await allSignups()).find((s) => s.email === 'b@example.com')!;
 		expect([second.ref, second.utmSource, second.utmCampaign]).toEqual([null, null, 'fall']);

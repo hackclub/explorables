@@ -4,13 +4,10 @@ import { db } from './db/index.ts';
 import { type Session, sessions } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
 
-// Who's logged in: a random token in an httpOnly cookie, looked up by its hash. 30 days, like before.
-export const SESSION_COOKIE = 'rh_session';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
 const hash = (token: string) => createHash('sha256').update(token).digest('base64url');
 
-/** Returns the raw token for the cookie; only its hash is stored. */
 export async function createSession(identity: HcaIdentity): Promise<string> {
 	const token = randomBytes(32).toString('base64url');
 	await db.insert(sessions).values({

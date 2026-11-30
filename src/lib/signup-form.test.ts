@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type Field, readSignupForm, type SignupForm, validateSignup, wantsStickers } from './signup-form.ts';
+import { readSignupForm, type SignupForm, validateSignup, wantsStickers } from './signup-form.ts';
 
 const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
@@ -77,13 +77,7 @@ describe('validateSignup', () => {
 
 	test("edits from /status don't need the email or age box, but still check the rest", () => {
 		const { errors } = check({ first_name: '', project_link: 'nope', city: 'Shelburne' }, 'status');
-		expect(Object.keys(errors) as Field[]).toEqual([
-			'project_link',
-			'address_line1',
-			'state',
-			'postal_code',
-			'country'
-		]);
+		expect(Object.keys(errors)).toEqual(['project_link', 'address_line1', 'state', 'postal_code', 'country']);
 	});
 
 	test("the landing page's email boxes need only the email", () => {

@@ -1,27 +1,22 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { signupForLogin, updateSignup } from '#lib/server/signups.ts';
-import { readSignupForm, validateSignup, wantsStickers } from '#lib/signup-form.ts';
+import { readSignupForm, validateSignup } from '#lib/signup-form.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-// /status ("Your signup"): log in with Hack Club Auth to see your signup, and edit your project and stickers.
-
-const findSignup = (user: App.Locals['user']) => (user ? signupForLogin(user) : null);
-
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const signup = await findSignup(locals.user);
+	const signup = locals.user && (await signupForLogin(locals.user));
 	return {
 		saved: url.searchParams.get('saved') === '1',
 		signup: signup && {
 			email: signup.email,
 			project_link: signup.projectUrl,
-			project_url: signup.projectUrl,
 			address_line1: signup.addressLine1,
 			address_line2: signup.addressLine2,
 			city: signup.city,
 			state: signup.state,
 			postal_code: signup.postalCode,
 			country: signup.country,
-			stickers: wantsStickers(signup)
+			stickers: Boolean(signup.addressLine1)
 		}
 	};
 };
@@ -29,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
 		if (!locals.user) error(401, 'Log in again to save changes.');
-		const signup = await findSignup(locals.user);
+		const signup = await signupForLogin(locals.user);
 		if (!signup) redirect(303, '/status');
 
 		const input = readSignupForm(await request.formData());
