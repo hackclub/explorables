@@ -64,7 +64,7 @@
 		</ul>
 		<p class="at below-copy examples-more" style:--x="414" style:--y="668" style:--width="1092">
 			You can find more examples from <a href="https://explorabl.es" target="_blank" rel="noopener">explorabl.es</a>,
-			where thousands of creators on the internet have made many playful explanations!
+			where there are over a hundred playful explanations made by creators on the internet!
 		</p>
 	</div>
 	<div class="below-dashes below-dashes--bottom examples-dashes-bottom" style:--y="817" style:--color="#fff"></div>

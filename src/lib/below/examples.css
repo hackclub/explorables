@@ -11,6 +11,7 @@
 .examples-intro,
 .examples-more {
 	text-align: center;
+	text-wrap: pretty; /* (no last word alone on its line) */
 }
 .examples-more a {
 	color: inherit;
