@@ -51,7 +51,7 @@
 			<span class="at trip-heading-big" style:--x="95" style:--y="445" style:--width="1731">HACKATHON TRIP?</span>
 		</h2>
 		<p class="at below-copy trip-copy" style:--x="519" style:--y="716" style:--width="846">
-			The top 50* participants will be invited to an all-expenses-paid hackathon in <strong>San Francisco</strong> in
+			The top 50 participants* will be invited to an all-expenses-paid hackathon in <strong>San Francisco</strong> in
 			<strong>March 2027</strong> &mdash; flights, food, lodging covered.<br /><br />
 			Sign up to learn more.
 		</p>

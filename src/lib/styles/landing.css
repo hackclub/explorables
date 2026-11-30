@@ -115,17 +115,18 @@ body:has(.landing) {
 	border-radius: 0.5em;
 }
 /* "in partnership with" is text; each partner logo is its own linked image, from the partners' own logo files, with
-   CodeAI and OpenAI tinted from black to #191726 as designed. */
+   CodeAI and OpenAI tinted from black to #191726 as designed. Smaller than the design draws them (the label 22 instead
+   of 36, the logos at 0.8), centered on the same line as before. */
 .landing-partners {
-	--partner-unit: var(--u); /* (the logos: PartnerLogos) */
+	--partner-unit: calc(0.8 * var(--u)); /* (the logos: PartnerLogos) */
 	position: absolute;
-	top: calc(50 * var(--u));
+	top: calc(64 * var(--u));
 	right: calc(64 * var(--u));
 	text-align: right;
 }
 .landing-partners p {
 	margin: 0;
-	font-size: calc(36 * var(--u));
+	font-size: calc(22 * var(--u));
 	font-weight: 400;
 	line-height: 1.22;
 	color: #191726;
