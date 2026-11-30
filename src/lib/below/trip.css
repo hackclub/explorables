@@ -2,7 +2,7 @@
 
 /* The sky carries on above the dashed line; under it, black (from 241). */
 .trip {
-	background: linear-gradient(#d5efff calc(241 * var(--w)), #000 0);
+	background: linear-gradient(var(--light-blue) calc(241 * var(--w)), #000 0);
 	color: #fff;
 }
 .trip-wait {
@@ -77,7 +77,7 @@
 	/* The sky down to just under "Did someone say...", black from there, and its dashed line just above that edge. */
 	.trip {
 		--sky: 9.25rem;
-		background: linear-gradient(#d5efff var(--sky), #000 0);
+		background: linear-gradient(var(--light-blue) var(--sky), #000 0);
 		padding-top: 2.5rem;
 		padding-bottom: 0;
 	}

@@ -4,7 +4,7 @@
    above (behind the questions' magenta), of which only the section's own part shows. (Drawn in the section's box
    rather than clipped, so the section needn't clip "explore" when it's dragged out.) */
 .explore {
-	background: #d5efff;
+	background: var(--light-blue);
 }
 .explore::before {
 	content: "";

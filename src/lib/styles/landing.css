@@ -21,6 +21,13 @@
 body:has(.landing) {
 	background: var(--light-blue);
 }
+/* Whatever reaches past the window's sides (edge decorations, a thrown sticker or word) is cut off there, by the box
+   around the whole page (+layout.svelte's .site). Safari also cuts off the tops and bottoms of boxes clipped this way,
+   so it's done around everything at once: on the hero or the sections below, it hid what reaches over a section's top
+   edge, like "What's an explorable?". */
+.site:has(> .landing) {
+	overflow-x: clip;
+}
 
 .landing {
 	--peek: calc(72 * min(1px, 100vw / 1920));
@@ -30,10 +37,9 @@ body:has(.landing) {
 	min-height: max(calc(1239 * var(--u)), 100svh - var(--peek));
 	display: flex;
 	flex-direction: column;
-	/* Clipped at the window's sides only, and no layer of its own (see the page's layers below), so the floating word,
-	   stickers and the grown star can go down the page. What runs on below it (the trails' tails, the foliage's edge)
-	   is under the sections that follow, which are opaque. */
-	overflow-x: clip;
+	/* No clipping and no layer of its own (see the page's layers below), so the floating word, stickers and the grown
+	   star can go down the page (.site clips the sides: above). What runs on below it (the foliage's edge) is under
+	   the sections that follow, which are opaque. */
 	font-family: var(--font-body);
 	color: #000;
 }
@@ -129,7 +135,7 @@ body:has(.landing) {
 	font-size: calc(22 * var(--u));
 	font-weight: 400;
 	line-height: 1.22;
-	color: #191726;
+	color: var(--ink);
 }
 .landing-partners .partner-logos {
 	justify-content: flex-end;
@@ -183,7 +189,7 @@ body:has(.landing) {
 	position: relative;
 	width: 4.7667em;
 	height: 1em;
-	color: var(--logo-blue);
+	color: var(--blue);
 }
 .landing-explorable > span {
 	position: absolute;
@@ -328,6 +334,16 @@ body:has(.landing) {
 .landing-headline + .landing-copy {
 	margin-top: calc(34 * var(--u));
 }
+/* "all-expenses-paid hackathon trip" goes to its section (#hackathon): a blue link, its underline thicker on hover. */
+.landing-copy a {
+	color: var(--blue);
+	text-underline-position: from-font;
+}
+@media (hover: hover) {
+	.landing-copy a:hover {
+		text-decoration-thickness: 0.1em;
+	}
+}
 .landing-copy + .landing-copy {
 	margin-top: 1.2em;
 }
@@ -355,7 +371,7 @@ body:has(.landing) {
 	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
 	box-shadow:
 		var(--ring),
-		calc(var(--depth) + var(--lift)) calc(var(--depth) + var(--lift)) 0 var(--dark-purple);
+		calc(var(--depth) + var(--lift)) calc(var(--depth) + var(--lift)) 0 var(--navy);
 	font-size: max(calc(36 * var(--u)), 1.0625rem);
 	font-weight: 700;
 	transition:
@@ -380,7 +396,7 @@ body:has(.landing) {
 }
 .landing-form button {
 	width: calc(224 * var(--u));
-	background: var(--logo-blue);
+	background: var(--blue);
 	color: #fff;
 	cursor: pointer;
 }
@@ -395,7 +411,7 @@ body:has(.landing) {
    on the blue button. */
 .landing-form input[type="email"]:focus {
 	outline: none;
-	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--logo-blue);
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--blue);
 }
 .landing-form button:focus-visible {
 	outline: none;
@@ -418,7 +434,7 @@ body:has(.landing) {
 	height: max(calc(74 * var(--u)), 2.75rem);
 	margin: 0;
 	border-radius: calc(12 * var(--u));
-	background: var(--logo-blue);
+	background: var(--blue);
 	/* (Lifted a little, so it looks centered: it's mostly lowercase letters, which sit low in the line.) */
 	padding-bottom: 0.14em;
 	color: #fff;
@@ -438,9 +454,8 @@ body:has(.landing) {
 		animation: none;
 	}
 }
-/* Trails: SVGs placed in design pixels from the form's top left, under the hero's content. Each path runs on past its
-   drawn end in its final direction for 2600px, under the sections below (or clipped, on /stickers), so it always
-   reaches the bottom of the hero. */
+/* Trails: SVGs placed in design pixels from the form's top left, under the hero's content. Only their drawn wiggles
+   (about 330 down), fading out just after, rather than running on in a straight line. */
 .landing-trail {
 	--tu: var(--u);
 	position: absolute;
@@ -448,6 +463,8 @@ body:has(.landing) {
 	max-width: none;
 	height: auto;
 	pointer-events: none;
+	-webkit-mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
+	mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
 }
 /* The dashes flow slowly along the trails (down, away from the form), the lines and their colors staying put: each
    trail is dashed 16 on, 16 off, so moving the dashes 32 along is one seamless loop. */
@@ -504,14 +521,14 @@ body:has(.landing) {
 .landing-fine p + p {
 	margin-top: calc(7 * var(--u));
 }
-/* For teachers, under the fine print: the guide's link, magenta. */
+/* For teachers, a little under the fine print: the guide's link, magenta. */
 .landing-teacher {
-	margin-top: calc(7 * var(--u));
+	margin-top: calc(20 * var(--u));
 	font-size: max(calc(24 * var(--u)), 0.875rem);
 	line-height: 1.2;
 }
 .landing-teacher a {
-	color: var(--magenta, #e11970);
+	color: var(--magenta);
 	text-underline-position: from-font;
 }
 
@@ -537,7 +554,6 @@ body:has(.landing) {
    it is placed in design pixels from the box's top left, which is the frame's (0, 680), and the box sits on the page's
    bottom. It's above the hero (the trails run under it) but lets clicks through its empty corners. */
 .landing-stickers {
-	--magenta: #e11970;
 	position: absolute;
 	left: 0;
 	bottom: 0;
@@ -1068,7 +1084,7 @@ body:has(.landing) {
 		--lift: -3px;
 	}
 	.landing-form input[type="email"]:focus {
-		--ring: inset 0 0 0 3px var(--logo-blue);
+		--ring: inset 0 0 0 3px var(--blue);
 	}
 	.landing-form button:focus-visible {
 		--ring: inset 0 0 0 3px #fff;
@@ -1081,10 +1097,6 @@ body:has(.landing) {
 	/* The trails come along, scaled to the form (768 design pixels wide), still starting under the field and button. */
 	.landing-trail {
 		--tu: calc(min(100vw - 2.5rem, 26rem) / 768);
-		/* Only their drawn wiggles (about 330 down): there's no room here for the long run down to the bottom of the
-		   hero, so they fade out just after. */
-		-webkit-mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
-		mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
 	}
 	/* (Narrow enough to stay between the trails, which run out sideways under the form here.) */
 	.landing-fine {
@@ -1094,9 +1106,11 @@ body:has(.landing) {
 	.landing-fine p {
 		text-wrap: balance;
 	}
-	.landing-fine p + p,
-	.landing-teacher {
+	.landing-fine p + p {
 		margin-top: 0.25rem;
+	}
+	.landing-teacher {
+		margin-top: 0.75rem;
 	}
 	.landing-foliage--left {
 		width: 26vw;

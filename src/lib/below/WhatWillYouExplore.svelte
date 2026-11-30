@@ -19,7 +19,7 @@
 	const LETTERS = [...'explore'];
 </script>
 
-<section class="below-section explore" aria-labelledby="explore-heading" style:--h="1104">
+<section id="what-will-you-explore" class="below-section explore" aria-labelledby="explore-heading" style:--h="1104">
 	<div class="below-frame">
 		<h2 id="explore-heading" class="explore-heading">
 			<span class="at" style:--x="539" style:--y="264.3" style:--width="502">What will you</span>

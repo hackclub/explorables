@@ -11,7 +11,7 @@
 	import Leaves from './Leaves.svelte';
 </script>
 
-<section class="below-section what" aria-labelledby="what-heading" style:--h="1250">
+<section id="what-is-an-explorable" class="below-section what" aria-labelledby="what-heading" style:--h="1250">
 	<div class="below-dashes what-dashes-top" style:--y="-9" style:--color="var(--green)"></div>
 	<div class="below-frame">
 		<h2

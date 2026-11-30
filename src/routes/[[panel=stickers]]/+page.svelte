@@ -186,7 +186,7 @@
 		</h1>
 		<p class="landing-copy">
 			Build an interactive website that explains <em>anything</em>, and earn free prizes like stickers, thermal
-			printers, and an all-expenses-paid hackathon trip.
+			printers, and an <a href="#hackathon">all-expenses-paid hackathon trip</a>.
 		</p>
 
 		<!-- Signs up with just the email (+page.server.ts, the same as the hackathon trip's box); works without

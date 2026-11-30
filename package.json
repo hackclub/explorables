@@ -28,7 +28,7 @@
 		"og-image": "node scripts/og-image.js"
 	},
 	"dependencies": {
-		"@plausible-analytics/tracker": "^0.4.7",
+		"@plausible-analytics/tracker": "0.4.7",
 		"drizzle-orm": "0.45.4",
 		"openid-client": "6.9.1",
 		"postgres": "4.1.1"

@@ -34,7 +34,7 @@
 	];
 </script>
 
-<section class="below-section examples" aria-labelledby="examples-heading" style:--h="834">
+<section id="examples" class="below-section examples" aria-labelledby="examples-heading" style:--h="834">
 	<div class="below-frame">
 		<h2
 			id="examples-heading"

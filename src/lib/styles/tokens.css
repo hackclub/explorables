@@ -63,13 +63,14 @@
 }
 
 :root {
-	/* Palette */
-	--dark-purple: #1f1976;
-	--blue: #0099f3;
-	--light-blue: #d5efff;
-	--pink: #e11970;
-	--logo-blue: #2b70c9;
-	--logo-green: #8fc55c;
+	/* Palette: the whole site's colors, used by name everywhere (none redefined further down). */
+	--blue: #2b70c9; /* the logo's blue: buttons, links, "explorable" */
+	--sky-blue: #0099f3; /* brighter: dashes and accents */
+	--light-blue: #d5efff; /* the sky */
+	--navy: #1f1976; /* hard shadows and dark text on light */
+	--magenta: #e11970;
+	--green: #8fc55c;
+	--ink: #191726; /* near-black text, as in the partners' logos */
 
 	--font-heading: "Tilt Warp", system-ui, sans-serif;
 	--font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

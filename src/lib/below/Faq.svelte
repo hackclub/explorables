@@ -43,7 +43,7 @@
 	];
 </script>
 
-<section class="below-section faq" aria-labelledby="faq-heading">
+<section id="faq" class="below-section faq" aria-labelledby="faq-heading">
 	<div class="below-dashes" style:--y="-17" style:--color="var(--magenta)"></div>
 	<h2 id="faq-heading" class="below-heading below-heading--outlined faq-heading">More questions?</h2>
 	<ol class="faq-list">

@@ -248,7 +248,7 @@
 	const LETTERS = [...'exploring!'];
 </script>
 
-<section class="below-section start" aria-labelledby="start-heading" style:--h="4377">
+<section id="start-exploring" class="below-section start" aria-labelledby="start-heading" style:--h="4377">
 	<div class="below-frame">
 		<!-- The voters a vote brings: first in the section, so under everything in it but its sky. -->
 		<div class="start-crowd" aria-hidden="true" {@attach hopOnClick}>

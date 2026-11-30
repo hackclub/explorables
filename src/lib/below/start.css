@@ -4,7 +4,7 @@
    under the rest of it). */
 .start {
 	position: relative;
-	background: #d5efff;
+	background: var(--light-blue);
 }
 .start::before {
 	content: "";
@@ -259,7 +259,7 @@
 	top: calc(61 * var(--w));
 	width: calc(135.1 * var(--w));
 	height: calc(156 * var(--w));
-	fill: #d5efff;
+	fill: var(--light-blue);
 	rotate: -30deg;
 }
 .start-card-art {
@@ -484,7 +484,7 @@
 	opacity: 0;
 }
 .guitar-board {
-	fill: #d5efff;
+	fill: var(--light-blue);
 	cursor: pointer;
 }
 .guitar-dot {

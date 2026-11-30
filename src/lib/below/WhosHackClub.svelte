@@ -40,7 +40,7 @@
 	];
 </script>
 
-<section class="below-section who" aria-labelledby="who-heading" style:--h="2536">
+<section id="hack-club" class="below-section who" aria-labelledby="who-heading" style:--h="2536">
 	{@html inlineSvg(trailLeft, 'edge edge--left below-trail who-trail--left')}
 	{@html inlineSvg(trailRight, 'edge edge--right below-trail who-trail--right')}
 	<div class="below-frame">

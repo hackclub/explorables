@@ -39,7 +39,7 @@
 	];
 </script>
 
-<section class="below-section trip" aria-labelledby="trip-heading" style:--h="1429">
+<section id="hackathon" class="below-section trip" aria-labelledby="trip-heading" style:--h="1429">
 	<div class="below-dashes" style:--y="227" style:--color="#000"></div>
 	<div class="below-frame">
 		<p class="at trip-wait" style:--x="0" style:--y="62" style:--width="1920">

@@ -7,14 +7,7 @@
 
 .below {
 	--w: min(1px, 100vw / 1920);
-	--green: #8fc55c;
-	--blue: #2b70c9;
-	--sky-blue: #0099f3;
-	--navy: #1f1976;
-	--ink: #191726;
-	--magenta: #e11970;
 	position: relative;
-	overflow-x: clip;
 	font-family: var(--font-body);
 	color: #000;
 }

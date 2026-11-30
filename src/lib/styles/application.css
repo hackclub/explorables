@@ -197,7 +197,7 @@ td button {
 	flex-direction: column;
 	min-height: 100svh;
 	background: var(--light-blue);
-	color: #191726;
+	color: var(--ink);
 	line-height: 1.5;
 }
 body:has(.plain) {
@@ -226,7 +226,7 @@ body:has(.plain) {
 	padding: clamp(1.5rem, 5vw, 2.5rem);
 	border-radius: 1rem;
 	background: #fff;
-	box-shadow: 6px 6px 0 var(--dark-purple);
+	box-shadow: 6px 6px 0 var(--navy);
 }
 .plain main > :first-child {
 	margin-top: 0;
@@ -247,7 +247,7 @@ body:has(.plain) {
 	font-size: 1.5rem;
 }
 .plain a {
-	color: var(--logo-blue);
+	color: var(--blue);
 	text-decoration-thickness: 0.08em;
 	text-underline-offset: 0.15em;
 }
@@ -260,7 +260,7 @@ body:has(.plain) {
 	font-size: 0.9375rem;
 }
 .plain > footer a {
-	color: var(--dark-purple);
+	color: var(--navy);
 }
 
 /* Buttons: magenta, on a hard purple shadow; they lift on hover and press down when clicked, like the RSVP. In the
@@ -270,8 +270,8 @@ body:has(.plain) {
 	padding: 0.6rem 1.25rem;
 	border: 0;
 	border-radius: 0.625rem;
-	background: var(--pink);
-	box-shadow: calc(4px + var(--lift)) calc(4px + var(--lift)) 0 var(--dark-purple);
+	background: var(--magenta);
+	box-shadow: calc(4px + var(--lift)) calc(4px + var(--lift)) 0 var(--navy);
 	color: #fff;
 	font-weight: 700;
 	cursor: pointer;
@@ -292,12 +292,12 @@ body:has(.plain) {
 .plain > header button {
 	padding: 0.35rem 0.85rem;
 	background: #fff;
-	box-shadow: inset 0 0 0 2px var(--dark-purple);
-	color: var(--dark-purple);
+	box-shadow: inset 0 0 0 2px var(--navy);
+	color: var(--navy);
 	translate: none;
 }
 .plain :is(button, input, summary, a):focus-visible {
-	outline: 3px solid var(--logo-blue);
+	outline: 3px solid var(--blue);
 	outline-offset: 2px;
 }
 
@@ -307,7 +307,7 @@ body:has(.plain) {
 }
 .plain :is(input[type="text"], input[type="email"], input[type="url"]) {
 	padding: 0.6rem 0.85rem;
-	border: 2px solid var(--dark-purple);
+	border: 2px solid var(--navy);
 	border-radius: 0.625rem;
 	background: #fff;
 	color: inherit;
@@ -316,10 +316,10 @@ body:has(.plain) {
 	color: rgb(0 0 0 / 45%);
 }
 .plain input[aria-invalid="true"] {
-	border-color: var(--pink);
+	border-color: var(--magenta);
 }
 .plain input[type="checkbox"] {
-	accent-color: var(--pink);
+	accent-color: var(--magenta);
 	width: 1.125rem;
 	height: 1.125rem;
 }
@@ -330,12 +330,12 @@ body:has(.plain) {
 
 /* Messages: problems in pink, news in blue. */
 .plain :is([role="alert"], [role="status"]) {
-	border: 2px solid var(--logo-blue);
+	border: 2px solid var(--blue);
 	border-radius: 0.625rem;
 	background: #eaf6ff;
 }
 .plain [role="alert"] {
-	border-color: var(--pink);
+	border-color: var(--magenta);
 	background: #fdeaf2;
 }
 
@@ -347,5 +347,5 @@ body:has(.plain) {
 	background: var(--light-blue);
 }
 .plain form span[id$="_error"] {
-	color: var(--pink);
+	color: var(--magenta);
 }

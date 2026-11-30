@@ -3,9 +3,8 @@ export const Program = {
 	NAME: 'Explorables Challenge',
 	LAUNCH_DATE: 'December 7',
 	CONTACT_EMAIL: 'explorables@hackclub.com',
-	// The guide for teachers (a PDF in static/), linked under each sign-up once there is one: until then, null, and the
-	// link doesn't show.
-	TEACHER_GUIDE: null as string | null,
+	// The guide for teachers (a PDF in static/), linked under each sign-up (a placeholder for now; null hides the link).
+	TEACHER_GUIDE: '/teacher-guide.pdf' as string | null,
 	// For search results and link previews: the landing page's own copy, word for word.
 	DESCRIPTION:
 		'Build an interactive website that explains anything, and earn free prizes like stickers, thermal printers, and an all-expenses-paid hackathon trip.',
