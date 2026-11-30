@@ -143,27 +143,15 @@ body:has(.landing) {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: calc(220 * var(--u)) 1rem calc(209 * var(--u));
+	padding: calc(317 * var(--u)) 1rem calc(209 * var(--u));
 	text-align: center;
 }
 .landing-hero > * {
 	margin: 0;
 }
-.landing-flag img {
-	width: calc(190.5 * var(--u));
-	height: auto;
-}
-.landing-kicker {
-	margin-top: calc(16.36 * var(--u));
-	font-size: max(calc(36 * var(--u)), 1.125rem);
-	font-weight: 700;
-	line-height: 1.2;
-}
-
 /* Headline: Tilt Warp at 120px, two lines 102px apart. Everything inside is in em (1em = 120 design px), so it all
    scales with the headline. "explorable" is blue; each letter sits at its own designed position and tilt. */
 .landing-headline {
-	margin: calc(18 * var(--u)) 0 0;
 	font-family: var(--font-heading);
 	font-size: calc(120 * var(--u));
 	font-weight: 400;
@@ -508,6 +496,13 @@ body:has(.landing) {
 	margin-top: calc(37 * var(--u));
 	font-size: max(calc(24 * var(--u)), 0.875rem);
 	line-height: 1.2;
+}
+/* (When it launches, then who it's for: the teacher line's spacing.) */
+.landing-fine p {
+	margin: 0;
+}
+.landing-fine p + p {
+	margin-top: calc(7 * var(--u));
 }
 /* For teachers, under the fine print: the guide's link, magenta. */
 .landing-teacher {
@@ -1031,12 +1026,6 @@ body:has(.landing) {
 		margin-top: 0;
 		padding: 2rem 1.25rem 0;
 	}
-	.landing-flag img {
-		width: 5.5rem;
-	}
-	.landing-kicker {
-		margin-top: 0.75rem;
-	}
 	/* Sized so "Make an explorable," stays on one line, as in the design. */
 	.landing-headline {
 		margin-top: -0.1em;
@@ -1097,9 +1086,15 @@ body:has(.landing) {
 		-webkit-mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
 		mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
 	}
+	/* (Narrow enough to stay between the trails, which run out sideways under the form here.) */
 	.landing-fine {
+		max-width: 17rem;
 		margin-top: 1rem;
 	}
+	.landing-fine p {
+		text-wrap: balance;
+	}
+	.landing-fine p + p,
 	.landing-teacher {
 		margin-top: 0.25rem;
 	}

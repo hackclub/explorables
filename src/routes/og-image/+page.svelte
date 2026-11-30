@@ -7,7 +7,6 @@
 	import cursorSvg from '#lib/assets/images/landing/cursor.svg?raw';
 	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
 	import foliageRight from '#lib/assets/images/landing/foliage-right.webp';
-	import hackClubFlag from '#lib/assets/images/landing/hack-club-flag.svg';
 	import flagGuy from '#lib/assets/images/stickers/flag-guy.webp';
 	import hackClubJapanese from '#lib/assets/images/stickers/hack-club-japanese.webp';
 	import logOn from '#lib/assets/images/stickers/log-on.webp';
@@ -27,8 +26,6 @@
 <div class="landing og-image">
 	<LandingHeader />
 	<main class="landing-hero">
-		<span class="landing-flag"><img src={hackClubFlag} alt="Hack Club" width="191" height="67" /></span>
-		<p class="landing-kicker">For teens (13&ndash;18):</p>
 		<h1 class="landing-headline">
 			<span class="landing-line landing-line--first">
 				<span>Make an</span>

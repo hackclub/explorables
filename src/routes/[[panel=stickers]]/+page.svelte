@@ -11,7 +11,6 @@
 	import cursorSvg from '#lib/assets/images/landing/cursor.svg?raw';
 	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
 	import foliageRight from '#lib/assets/images/landing/foliage-right.webp';
-	import hackClubFlag from '#lib/assets/images/landing/hack-club-flag.svg';
 	import flagGuy from '#lib/assets/images/stickers/flag-guy.webp';
 	import hackClubJapanese from '#lib/assets/images/stickers/hack-club-japanese.webp';
 	import logOn from '#lib/assets/images/stickers/log-on.webp';
@@ -175,10 +174,6 @@
 
 	<!-- Under the grown star, the page waits (inert) until the stickers panel closes. -->
 	<main class="landing-hero" inert={open}>
-		<a href="https://hackclub.com" target="_blank" rel="noopener" class="landing-flag">
-			<img src={hackClubFlag} alt="Hack Club" width="191" height="67" />
-		</a>
-		<p class="landing-kicker">For teens (13&ndash;18):</p>
 		<!-- Each letter of "explorable" is placed and tilted as designed (landing.css); floating-word.ts makes them
 		     float. The letters must touch: no whitespace between the spans. -->
 		<h1 class="landing-headline">
@@ -193,7 +188,6 @@
 			Build an interactive website that explains <em>anything</em>, and earn free prizes like stickers, thermal
 			printers, and an all-expenses-paid hackathon trip.
 		</p>
-		<p class="landing-copy">RSVP to get notified when we launch on <strong>December 7.</strong></p>
 
 		<!-- Signs up with just the email (+page.server.ts, the same as the hackathon trip's box); works without
 		     JavaScript too. ref/utm ride along. Done, the field and button become one blue box that says so; a problem
@@ -222,9 +216,15 @@
 			{/if}
 			{@html inlineSvg(trailRightSvg, 'landing-trail landing-trail--right')}
 		</form>
-		<p class="landing-fine" id="landing-fine" aria-live="polite">
-			{rsvp.error ?? 'For all teens aged 13\u201318, worldwide.'}
-		</p>
+		<!-- The fine print: when it launches, and who it's for; a problem shows in its place. -->
+		<div class="landing-fine" id="landing-fine" aria-live="polite">
+			{#if rsvp.error}
+				<p>{rsvp.error}</p>
+			{:else}
+				<p>RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
+				<p>For all teens aged 13&ndash;18, worldwide.</p>
+			{/if}
+		</div>
 		{#if Program.TEACHER_GUIDE}
 			<p class="landing-teacher">
 				<a href={Program.TEACHER_GUIDE} target="_blank" rel="noopener">Teacher? See our edu resources &rarr;</a>
