@@ -1,20 +1,12 @@
 <script lang="ts">
-	// "What will you explore?": the last call to sign up, on the sky between the questions and the footer (from the
-	// design's long frame: the questions' magenta ends at y 12893, this section's 0; the footer's blue starts at 1104).
 	import './below.css';
 	import './explore.css';
-	import type { Attribution } from '#lib/attribution.ts';
 	import { Program } from '#lib/program.ts';
 	import { floatingWord } from '#lib/floating-word.ts';
+	import type { ComponentProps } from 'svelte';
 	import EmailSignup from './EmailSignup.svelte';
 
-	type Props = {
-		emailMaxLength: number;
-		attribution: Attribution;
-		email: string | null;
-		/** The email boxes' result (shared with the others: done on one shows on all). */
-		rsvp: { done: boolean; error: string | null };
-	};
+	type Props = Pick<ComponentProps<typeof EmailSignup>, 'emailMaxLength' | 'attribution' | 'email' | 'rsvp'>;
 	let { emailMaxLength, attribution, email, rsvp }: Props = $props();
 	const LETTERS = [...'explore'];
 </script>
@@ -23,8 +15,7 @@
 	<div class="below-frame">
 		<h2 id="explore-heading" class="explore-heading">
 			<span class="at" style:--x="539" style:--y="264.3" style:--width="502">What will you</span>
-			<!-- Each letter placed and tilted (explore.css); floating-word.ts makes them float, like "exploring!" above. No
-			     whitespace between the spans. -->
+			<!-- no whitespace between the letter spans -->
 			<!-- prettier-ignore -->
 			<span class="explore-word floating-word" {@attach floatingWord()}>{#each LETTERS as letter, i (i)}<span>{letter}</span>{/each}</span><span
 				class="at explore-q"
@@ -59,7 +50,7 @@
 			style:--width="1920"
 			aria-live="polite"
 		>
-			{rsvp.error ?? 'For all teens aged 13–18, worldwide.'}
+			{rsvp.error ?? 'For all teens aged 13-18, worldwide.'}
 		</p>
 		<p class="at below-small explore-teacher" style:--x="0" style:--y="763.3" style:--width="1920">
 			<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>

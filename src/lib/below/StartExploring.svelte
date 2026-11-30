@@ -1,8 +1,4 @@
 <script lang="ts">
-	// "Let's start exploring!": the four steps, on the sky (from the design's long frame: its top, y 3333, is this
-	// section's 0). Each step is a spiky numbered star and a white box; between them, the example questions, the guitar
-	// string to play, a word of encouragement from Orpheus, how teams work, voting, and, on a blue band, some of the
-	// prizes.
 	import './below.css';
 	import './start.css';
 	import arrow from '#lib/assets/images/below/steps-arrow.svg';
@@ -12,7 +8,7 @@
 	import ideaGuitar from '#lib/assets/images/below/idea-guitar.webp';
 	import ideaTree from '#lib/assets/images/below/idea-tree.webp';
 	import orpheus from '#lib/assets/images/below/orpheus-peek.webp';
-	import heart from '#lib/assets/images/below/icon-heart.svg?raw';
+	import heartIcon from '#lib/assets/images/below/icon-heart.svg?raw';
 	import search from '#lib/assets/images/below/icon-search.svg?raw';
 	import stickFigure from '#lib/assets/images/below/stick-figure.svg';
 	import trail from '#lib/assets/images/below/trail-steps.svg?raw';
@@ -26,27 +22,27 @@
 	import pinetime from '#lib/assets/images/below/prize-pinetime.webp';
 	import stylophone from '#lib/assets/images/below/prize-stylophone.webp';
 	import wacom from '#lib/assets/images/below/prize-wacom.webp';
-	import BrowserBar from '#lib/below/BrowserBar.svelte';
-	import GuitarString from '#lib/below/GuitarString.svelte';
-	import { hopOnClick } from '#lib/below/hop.ts';
-	import { popIn } from '#lib/below/pop.ts';
+	import BrowserBar from './BrowserBar.svelte';
+	import GuitarString from './GuitarString.svelte';
+	import { hopOnClick } from './hop.ts';
+	import { popIn } from './pop.ts';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { floatingWord } from '#lib/floating-word.ts';
 	import { buttonSound, SOUNDS } from '#lib/sounds.ts';
 	import { inlineSvg } from '#lib/inline-svg.ts';
 	import type { Attachment } from 'svelte/attachments';
 
 	type Matrix = [number, number, number, number, number, number];
-	// The design's 11-point star (363.7 square, inner radius 72%), turned and placed by each step's matrix.
 	const STAR_POINTS =
 		'181.9,0 218.8,56.2 280.2,28.9 280.8,96.1 347.3,106.3 311.5,163.2 361.9,207.7 301,236.3 319.3,301 252.7,292 233.1,356.4 181.9,312.8 130.6,356.4 111.1,292 44.4,301 62.8,236.3 1.9,207.7 52.3,163.2 16.4,106.3 82.9,96.1 83.5,28.9 145,56.2';
 	type Step = {
 		n: number;
 		color: string;
 		star: Matrix;
-		number: Matrix; // the number's box (its width: numberWidth, 120 tall)
+		number: Matrix;
 		numberWidth: number;
-		box: [number, number, number, number]; // x, y, width, height
-		text: [number, number, number]; // x, y, width
+		box: [x: number, y: number, width: number, height: number];
+		text: [x: number, y: number, width: number];
 		align?: 'right';
 		title: string;
 		body?: string;
@@ -98,13 +94,11 @@
 		}
 	];
 
-	// The example questions: each card's matrix (378 by 324), its caption's top, its picture (x, y, width, height and
-	// turn, in the card's own pixels: over a pale star, the same on every card), and its colors.
 	type Question = {
 		text: string;
 		matrix: Matrix;
 		captionY: number;
-		art: { src: string; box: [number, number, number, number]; turn: number };
+		art: { src: string; box: [x: number, y: number, width: number, height: number]; turn: number };
 		featured?: boolean;
 	};
 	const QUESTIONS: Question[] = [
@@ -128,11 +122,9 @@
 			art: { src: ideaTree, box: [98.5, 43.9, 178, 183], turn: -18.06 }
 		}
 	];
-	// The pale star behind each picture (135.1 by 156, at 121, 61 in the card, turned 30deg back).
 	const IDEA_STAR =
 		'M67.55 0L95.24 30.04L135.1 39L122.93 78L135.1 117L95.24 125.96L67.55 156L39.86 125.96L0 117L12.17 78L0 39L39.86 30.04Z';
 
-	// The voting crowd: each stick figure's matrix in the design (its drawing has 4px of margin for the line's width).
 	const VOTERS: Matrix[] = [
 		[0.98, -0.198, 0.198, 0.98, 4.826, 82.525],
 		[0.999, 0.047, -0.047, 0.999, 147.223, 128.846],
@@ -143,11 +135,6 @@
 		[0.988, 0.153, -0.153, 0.988, 1212.258, 14.998]
 	];
 
-	// Voting: each click sends a burst of hearts flying out from where it was clicked or tapped (from the button's own
-	// heart, by keyboard), each its own random way, distance, size, spin and pink, out fast, then drifting up as it
-	// fades; and brings one more voter. Voters never stop coming: they gather as a growing oval around the drawn crowd,
-	// spread out evenly (a little more room each the bigger it gets, as the high-five crowd does), over
-	// this section's sky, but under everything else in it, since nothing takes them away again (start.css).
 	const HEART =
 		'M12 21s-7.5-4.6-10-9.2C.3 8.4 2.4 4 6.4 4c2.3 0 3.9 1.3 5.6 3.2C13.7 5.3 15.3 4 17.6 4c4 0 6.1 4.4 4.4 7.8C19.5 16.4 12 21 12 21z';
 	const PINKS = ['#e11970', '#ff4f93', '#ff8fbd'];
@@ -165,16 +152,17 @@
 	};
 	let hearts: Heart[] = $state([]);
 	let nextHeart = 0;
-	let votes = $state(0);
+	let voters: ReturnType<typeof voterSpot>[] = $state([]);
 	let voteGroup: HTMLElement | undefined = $state();
 	function vote(event: MouseEvent) {
 		let [ox, oy] = [592, 142];
 		const box = voteGroup?.getBoundingClientRect();
+		// keyboard clicks (detail 0) burst from the button's heart
 		if (box && event.detail > 0) {
 			const px = box.width / 1365;
 			[ox, oy] = [(event.clientX - box.left) / px, (event.clientY - box.top) / px];
 		}
-		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (!prefersReducedMotion.current) {
 			for (let k = 0; k < 11; k++) {
 				const angle = ((-90 + (Math.random() - 0.5) * 150) * Math.PI) / 180;
 				const distance = 70 + Math.random() * 120;
@@ -192,19 +180,15 @@
 				});
 			}
 		}
-		votes += 1;
+		voters.push(voterSpot(voters.length));
 	}
-	// Where each voter stands (center x and top y, in the section's design pixels): the oval's middle is the drawn
-	// crowd's, and it starts a bit bigger than it (1400 by 520), wide, getting rounder as it grows; each voter adds
-	// 30000 square design pixels at first, more as it grows (30000 * (1 + k / 300)^0.6, added up): roomy, since they're behind
-	// everything and spreading out is where they belong. Each stands anywhere in it, evenly. Kept on the section's
-	// 1920 width.
 	const random = (i: number, salt: number) => {
 		const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
 		return x - Math.floor(x);
 	};
 	const [VOTE_X, VOTE_Y, VOTE_START] = [988, 2765, Math.PI * 700 * 260];
 	function voterSpot(k: number) {
+		// voter k adds 30000 * (1 + k / 300)^0.6 to the area, summed here
 		const area = VOTE_START + 5_625_000 * ((1 + k / 300) ** 1.6 - 1);
 		const aspect = 1 + 1.7 * (VOTE_START / area);
 		const [rx, ry] = [Math.sqrt((area / Math.PI) * aspect), Math.sqrt(area / Math.PI / aspect)];
@@ -216,16 +200,12 @@
 			tilt: (random(k, 3) - 0.5) * 30
 		};
 	}
-	const voterSpots: { x: number; y: number; tilt: number }[] = [];
-	const voters = $derived.by(() => {
-		while (voterSpots.length < votes) voterSpots.push(voterSpot(voterSpots.length));
-		return voterSpots.slice(0, votes);
-	});
-	// Some of the prizes, on the blue band under step 4, bottom to top as drawn: each picture (already turned, at twice
-	// the size) with its box (x, y, width, in the section's design pixels), and its name curved around a circle near it
-	// (center x and y, radius, and the angle its middle sits at, clockwise from the right). Names on the bottom half of
-	// their circle run the other way round it, so they read the right way up.
-	type Prize = { name: string; src: string; box: [number, number, number]; label: [number, number, number, number] };
+	type Prize = {
+		name: string;
+		src: string;
+		box: [x: number, y: number, width: number];
+		label: [x: number, y: number, radius: number, angle: number];
+	};
 	const PRIZES: Prize[] = [
 		{ name: 'Cat Printer', src: catPrinter, box: [920.6, 3659.9, 347], label: [1047.6, 3813, 109, 322.4] },
 		{ name: 'Stylophone S-1', src: stylophone, box: [670, 3279, 310.2], label: [825, 3430, 109, 228.1] },
@@ -237,8 +217,6 @@
 		{ name: 'PineTime Smartwatch', src: pinetime, box: [1466.4, 3360.3, 204], label: [1568.6, 3479.6, 109, 292.7] },
 		{ name: 'Wacom Intuos S', src: wacom, box: [1195, 3539, 416.7], label: [1383, 3754, 136, 236.8] }
 	];
-	// A name's circle, as a path that starts opposite its middle and goes once round, so the name centers on its middle
-	// (startOffset 50%): clockwise (letters outside the circle), or, on the bottom half, the other way (letters inside).
 	function labelPath([x, y, r, angle]: Prize['label']) {
 		const a = ((angle + 180) * Math.PI) / 180;
 		const sweep = Math.sin((angle * Math.PI) / 180) > 0 ? 0 : 1;
@@ -248,8 +226,6 @@
 	const placed = (m: Matrix) => `--a: ${m[0]}; --b: ${m[1]}; --c: ${m[2]}; --d: ${m[3]}; --e: ${m[4]}; --f: ${m[5]};`;
 	const LETTERS = [...'exploring!'];
 
-	// The steps' stars turn slowly all the time (start.css). With the mouse anywhere in a step's part of the section,
-	// from its star down to the next step's, its star eases up to twice that speed, and back down after.
 	const spinStars: Attachment<HTMLElement> = (section) => {
 		const stars = [...section.querySelectorAll<SVGSVGElement>('.start-star svg')];
 		const rates = stars.map(() => 1);
@@ -263,7 +239,7 @@
 			return mouseY >= top && mouseY < end ? 2 : 1;
 		};
 		function tick(now: number) {
-			const ease = 1 - Math.exp(-(now - last) / 250); // (about a second to get there)
+			const ease = 1 - Math.exp(-(now - last) / 250);
 			last = now;
 			let easing = false;
 			stars.forEach((star, i) => {
@@ -275,18 +251,34 @@
 			frame = easing ? requestAnimationFrame(tick) : 0;
 		}
 		const check = () => {
-			if (frame) return;
+			if (frame || (mouseY === null && rates.every((rate) => rate === 1))) return;
 			last = performance.now();
 			frame = requestAnimationFrame(tick);
 		};
 		const stop = new AbortController();
 		const { signal } = stop;
-		section.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && ((mouseY = e.clientY), check()), {
-			signal
-		});
-		section.addEventListener('pointerleave', () => ((mouseY = null), check()), { signal });
-		addEventListener('scroll', check, { passive: true, signal }); // (scrolling moves the steps under a still mouse)
-		return () => (stop.abort(), cancelAnimationFrame(frame));
+		section.addEventListener(
+			'pointermove',
+			(event) => {
+				if (event.pointerType !== 'mouse') return;
+				mouseY = event.clientY;
+				check();
+			},
+			{ signal }
+		);
+		section.addEventListener(
+			'pointerleave',
+			() => {
+				mouseY = null;
+				check();
+			},
+			{ signal }
+		);
+		addEventListener('scroll', check, { passive: true, signal }); // scrolling moves the steps under a still mouse
+		return () => {
+			stop.abort();
+			cancelAnimationFrame(frame);
+		};
 	};
 </script>
 
@@ -298,7 +290,7 @@
 	{@attach spinStars}
 >
 	<div class="below-frame">
-		<!-- The voters a vote brings: first in the section, so under everything in it but its sky. -->
+		<!-- first, so under everything but the section's sky -->
 		<div class="start-crowd" aria-hidden="true" {@attach hopOnClick}>
 			{#each voters as voter, i (i)}
 				<img
@@ -315,12 +307,10 @@
 			{/each}
 		</div>
 		{@html inlineSvg(trail, 'at below-trail start-trail')}
-		<!-- The prizes' blue band (dashed above and below), from x -281, y 3134, under the steps. -->
 		{@html inlineSvg(band, 'at below-trail start-band')}
 		<h2 id="start-heading" class="at start-heading" style:--x="0" style:--y="175" style:--width="1920">
 			<span class="start-heading-lead">Let's start</span>
-			<!-- Each letter placed and tilted as designed (start.css); floating-word.ts makes them float. No whitespace
-			     between the spans. -->
+			<!-- no whitespace between the letter spans -->
 			<!-- prettier-ignore -->
 			<span class="start-exploring floating-word" {@attach floatingWord()}>{#each LETTERS as letter, i (i)}<span>{letter}</span>{/each}</span>
 		</h2>
@@ -347,7 +337,6 @@
 						{#if step.body}<br />{step.body}{/if}
 					</p>
 					<div class="start-badge" aria-hidden="true">
-						<!-- Placed by its wrapper; the star itself turns (start.css). -->
 						<div class="placed start-star" style={placed(step.star)}>
 							<svg viewBox="0 0 363.7 363.7"><polygon points={STAR_POINTS} fill={step.color} /></svg>
 						</div>
@@ -357,7 +346,6 @@
 			{/each}
 		</ol>
 
-		<!-- The example questions, under step 1 (design pixels from x 290, y 715 of the section). -->
 		<div
 			class="at start-group start-questions"
 			style:--x="290"
@@ -399,7 +387,6 @@
 			/>
 		</div>
 
-		<!-- The example explorable, under step 2 (from x 337, y 1459): play the guitar string from the featured question. -->
 		<div
 			class="at start-group browser start-guitar"
 			style:--x="337"
@@ -411,7 +398,6 @@
 			<GuitarString />
 		</div>
 
-		<!-- A word from Orpheus, under step 2 (from x 1020, y 1905). -->
 		<div class="at start-group start-help" style:--x="1020" style:--y="1905" style:--width="920" style:--height="298">
 			<img
 				src={bubbleTail}
@@ -428,7 +414,6 @@
 				Don't worry :) We'll have plenty of guides to get you started, and a community to build alongside you!
 			</p>
 		</div>
-		<!-- Orpheus, peeking in from the window's right edge beside the bubble (from y 1955). -->
 		<img
 			src={orpheus}
 			alt=""
@@ -440,8 +425,6 @@
 			loading="lazy"
 		/>
 
-		<!-- Voting, under step 3 (from x 305, y 2645): a link to your explorable, a vote button (it clicks, for fun, and
-		     does nothing else), and a crowd (click one and they hop). -->
 		<div
 			class="at start-group start-vote"
 			style:--x="305"
@@ -469,7 +452,7 @@
 				onclick={vote}
 				{@attach buttonSound(SOUNDS.ps5Dull)}
 			>
-				{@html inlineSvg(heart, 'start-vote-heart')}
+				{@html inlineSvg(heartIcon, 'start-vote-heart')}
 				<span>Vote!</span>
 			</button>
 			{@html inlineSvg(cursor, 'at start-vote-cursor')}
@@ -494,14 +477,12 @@
 			{/each}
 		</div>
 
-		<!-- Working in a team, over step 3 (from x 413, y 2093). -->
 		<p class="at below-small start-teams" style:--x="413" style:--y="2093" style:--width="1082">
 			You can make your project by yourself, or work in <strong>teams of up to 3</strong>.<br />
-			Your explorable should have approx. 10 minutes of engaging content per team member — that is, if you have 2 team members,
-			your explorable should have 20 minutes of engaging content.
+			Your explorable should have approx. 10 minutes of engaging content per team member &mdash; that is, if you have 2 team
+			members, your explorable should have 20 minutes of engaging content.
 		</p>
 
-		<!-- Some of the prizes, on the band under step 4: each picture, then all their names on top. -->
 		<div class="start-prizes">
 			<ul aria-label="Some of the prizes">
 				{#each PRIZES as prize (prize.name)}
@@ -520,7 +501,7 @@
 				{/each}
 			</ul>
 			<svg class="at start-prize-names" viewBox="0 3134 1920 970" aria-hidden="true">
-				<!-- Every outline first, then every name over them, so no outline covers a neighboring letter. -->
+				<!-- every outline first, so none covers a neighboring name -->
 				{#each PRIZES as prize, i (prize.name)}
 					<path id="start-prize-{i}" d={labelPath(prize.label)} fill="none" />
 					<text class="start-prize-outline">

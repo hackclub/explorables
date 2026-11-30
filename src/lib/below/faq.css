@@ -1,14 +1,9 @@
-/* "More questions?" (Faq.svelte). Design pixels; the section's top is y 11305 in the design. Unlike the sections above,
-   it's laid out in flow (the questions open, and push what's under them down): a magenta band, the heading across its
-   top edge, the questions, the email line and a dashed line. */
-
 .faq {
 	--outline: var(--magenta);
 	padding: calc(113 * var(--w)) 0 calc(110 * var(--w));
 	background: var(--magenta);
 	color: #fff;
-	/* (So a question's box can animate to its open height.) */
-	interpolate-size: allow-keywords;
+	interpolate-size: allow-keywords; /* lets ::details-content transition to auto */
 }
 .faq-heading {
 	position: absolute;
@@ -16,13 +11,9 @@
 	left: 0;
 	right: 0;
 	margin: 0;
-	color: #fff;
 	text-align: center;
 }
 
-/* Each question: a white box with a hard navy shadow (1243 wide, 90 tall closed), 61 apart, its number in white Tilt Warp
-   outlined in navy, overlapping its left edge; the question in bold, and a magenta triangle at the right that turns up
-   when it's open. */
 .faq-list {
 	width: calc(1272 * var(--w));
 	margin: 0 auto;
@@ -61,7 +52,6 @@
 	align-items: center;
 	min-height: calc(90 * var(--w));
 	padding: calc(12 * var(--w)) calc(110 * var(--w)) calc(12 * var(--w)) calc(72 * var(--w));
-	box-sizing: border-box;
 	font-size: calc(36 * var(--w));
 	font-weight: 700;
 	line-height: 1.2;
@@ -79,7 +69,6 @@
 	width: calc(71 * var(--w));
 	height: calc(40 * var(--w));
 	background: var(--magenta);
-	/* (A triangle with slightly rounded corners: its outline drawn round-joined, as wide as the rounding.) */
 	-webkit-mask:
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 71 40'%3E%3Cpolygon points='3.5,3.5 67.5,3.5 35.5,36.5' stroke='black' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E")
 		center / 100% 100% no-repeat;
@@ -96,7 +85,6 @@
 	outline-offset: calc(4 * var(--w));
 	border-radius: calc(12 * var(--w));
 }
-/* Opening and closing slide (where the browser can animate a box's height to fit; elsewhere it just opens). */
 .faq-item::details-content {
 	block-size: 0;
 	overflow: clip;
@@ -110,12 +98,6 @@
 .faq-answer {
 	padding: calc(14 * var(--w)) calc(99 * var(--w)) calc(45 * var(--w)) calc(74 * var(--w));
 	line-height: 1.2;
-}
-.faq-answer p {
-	margin: 0;
-}
-.faq-answer p + p {
-	margin-top: 1.2em;
 }
 .faq-answer a {
 	color: var(--magenta);
@@ -143,7 +125,7 @@
 	}
 }
 
-@media (max-width: 1119px) {
+@media (width < 1120px) {
 	.faq {
 		padding: 4rem 1.25rem;
 	}

@@ -1,8 +1,4 @@
 <script lang="ts">
-	// The landing page's footer, on blue (from the design's long frame: its top, y 13997, is this one's 0): the logo
-	// and partners, Hack Club's links, and a word about Hack Club; under that, in small print, the links every Hack Club
-	// "you ship, we ship" site needs, and this site's source (Program.FOOTER_LINKS, less Hack Club, which is up in the
-	// columns). Other pages keep the plain footer (+layout.svelte).
 	import './below.css';
 	import './footer.css';
 	import logo from '#lib/assets/images/landing/logo-footer.svg';
@@ -16,7 +12,6 @@
 		['Clubs', 'https://hackclub.com/clubs']
 	];
 	const SMALL_PRINT = Program.FOOTER_LINKS.filter(([label]) => label !== 'Hack Club');
-	// The word about Hack Club: its links, in order.
 	const ABOUT = {
 		trail: 'https://www.youtube.com/watch?v=ufMUJ9D1fi8',
 		worst: 'https://www.youtube.com/watch?v=8iM1W8kXrQA',

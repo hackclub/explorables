@@ -1,6 +1,3 @@
-/* "Did someone say... hackathon trip?" (HackathonTrip.svelte). Design pixels from the section's top (y 7340). */
-
-/* The sky carries on above the dashed line; under it, black (from 241). */
 .trip {
 	background: linear-gradient(var(--light-blue) calc(241 * var(--w)), #000 0);
 	color: #fff;
@@ -41,14 +38,12 @@
 	text-align: center;
 }
 
-/* The sign-up (EmailSignup: signup.css): a magenta button, both boxes with a hard blue shadow. */
 .trip-form {
 	--signup-button: var(--magenta);
 	--signup-shadow: var(--blue);
 	--signup-button-width: 294;
 }
 
-/* The trails at the sides (below.css makes their dashes flow), and the photos. */
 .trip-trail--left {
 	--x: -77;
 	--y: 830;
@@ -59,9 +54,8 @@
 	--y: 855;
 	--width: 505;
 }
-/* (The photos lie over the top of the next section.) */
 .trip-photos img {
-	z-index: 1;
+	z-index: 1; /* over the next section's top */
 	height: auto;
 	max-width: none;
 	pointer-events: none;
@@ -73,8 +67,7 @@
 	width: calc(var(--width) * var(--w));
 }
 
-@media (max-width: 1119px) {
-	/* The sky down to just under "Did someone say...", black from there, and its dashed line just above that edge. */
+@media (width < 1120px) {
 	.trip {
 		--sky: 9.25rem;
 		background: linear-gradient(var(--light-blue) var(--sky), #000 0);
@@ -106,7 +99,6 @@
 	.trip-heading-big {
 		font-size: min(11vw, 4.5rem);
 	}
-	/* The four whole photos, two by two (four across where there's room), each as drawn, turned a little. */
 	.trip-photos {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
@@ -118,6 +110,5 @@
 	.trip-photos img {
 		position: static;
 		width: 100%;
-		height: auto;
 	}
 }

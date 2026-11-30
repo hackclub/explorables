@@ -1,7 +1,4 @@
 <script lang="ts">
-	// "Did someone say... all-expenses-paid hackathon trip?": the black section, with its sign-up and photos from Hack
-	// Club hackathons (from the design's long frame: y 7340, a little above "Wait...", is this section's 0; the black
-	// starts at 241). The photos overlap the top of the next section.
 	import './below.css';
 	import './trip.css';
 	import photo1 from '#lib/assets/images/below/trip-photo-1.webp';
@@ -13,21 +10,13 @@
 	import photo7 from '#lib/assets/images/below/trip-photo-7.webp';
 	import trailLeft from '#lib/assets/images/below/trail-trip-left.svg?raw';
 	import trailRight from '#lib/assets/images/below/trail-trip-right.svg?raw';
-	import type { Attribution } from '#lib/attribution.ts';
 	import { inlineSvg } from '#lib/inline-svg.ts';
+	import type { ComponentProps } from 'svelte';
 	import EmailSignup from './EmailSignup.svelte';
 
-	type Props = {
-		emailMaxLength: number;
-		attribution: Attribution;
-		email: string | null;
-		/** The email boxes' result (shared with the RSVP: done on either shows on both). */
-		rsvp: { done: boolean; error: string | null };
-	};
+	type Props = Pick<ComponentProps<typeof EmailSignup>, 'emailMaxLength' | 'attribution' | 'email' | 'rsvp'>;
 	let { emailMaxLength, attribution, email, rsvp }: Props = $props();
 
-	// The photos, bottom to top, as drawn (each already turned, with its white border): x and y of its box, and width.
-	// Those cut off by the window's edge are placed against it instead (edge).
 	const PHOTOS: { src: string; x: number; y: number; w: number; h: number; edge?: 'left' | 'right' }[] = [
 		{ src: photo1, x: 0, y: 1221.9, w: 362.9, h: 332.7, edge: 'right' },
 		{ src: photo2, x: 1290.5, y: 1286.6, w: 479.4, h: 426.2 },
@@ -81,30 +70,17 @@
 	{@html inlineSvg(trailRight, 'edge edge--right below-trail trip-trail--right')}
 	<div class="trip-photos">
 		{#each PHOTOS as photo (photo.src)}
-			{#if photo.edge}
-				<img
-					src={photo.src}
-					alt=""
-					class="edge edge--{photo.edge}"
-					style:--y={photo.y}
-					style:--width={photo.w}
-					width={photo.w}
-					height={photo.h}
-					loading="lazy"
-				/>
-			{:else}
-				<img
-					src={photo.src}
-					alt=""
-					class="trip-photo"
-					style:--x={photo.x}
-					style:--y={photo.y}
-					style:--width={photo.w}
-					width={photo.w}
-					height={photo.h}
-					loading="lazy"
-				/>
-			{/if}
+			<img
+				src={photo.src}
+				alt=""
+				class={photo.edge ? `edge edge--${photo.edge}` : 'trip-photo'}
+				style:--x={photo.x}
+				style:--y={photo.y}
+				style:--width={photo.w}
+				width={photo.w}
+				height={photo.h}
+				loading="lazy"
+			/>
 		{/each}
 	</div>
 </section>

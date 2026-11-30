@@ -1,19 +1,12 @@
-/* The landing page below the fold (src/lib/below), from the design's long frame (1920 wide).
-   --w is one design pixel, scaled to the window's width only (it scrolls, so unlike the hero's --u it never shrinks to
-   fit the window's height), and stops at 1px. Each section holds a 1920-wide frame, centered on wide windows, where
-   text and boxes are placed in design pixels from the section's top (--x, --y, --width on .at). Decorations at the
-   window's edges (leaves, trails) are placed against the section's own edges instead, so they stay at the edges of
-   wide windows. Windows under 1120px wide (where the design's small print would drop under 14px) stack everything in one column and leave the decorations out. */
-
 .below {
 	--w: min(1px, 100vw / 1920);
+	--dash-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E");
 	position: relative;
 	font-family: var(--font-body);
 	color: #000;
 }
-/* Stickers stuck down below the hero: over everything here, placed in design pixels like the rest. */
 .below > .sticker-layer {
-	--u: var(--w);
+	--u: var(--w); /* stuck stickers are placed in --u units */
 	position: absolute;
 	z-index: 10;
 	inset: 0;
@@ -21,7 +14,6 @@
 }
 .below-section {
 	position: relative;
-	/* Its height in design pixels (--h), set by each section. */
 	min-height: calc(var(--h) * var(--w));
 }
 .below-frame {
@@ -37,7 +29,6 @@
 	width: calc(var(--width) * var(--w));
 	margin: 0;
 }
-/* Decorations against the section's left or right edge. */
 .below .edge {
 	position: absolute;
 	top: calc(var(--y) * var(--w));
@@ -53,8 +44,6 @@
 	right: calc(var(--x, 0) * var(--w));
 }
 
-/* Headings: Tilt Warp, outlined in their section's color where they sit across its edge (the outline is drawn under
-   the letters, so it never covers them). */
 .below-heading {
 	font-family: var(--font-heading);
 	font-size: calc(80 * var(--w));
@@ -66,7 +55,6 @@
 	paint-order: stroke fill;
 }
 
-/* Body copy at the design's 36px, and the smaller 24px. */
 .below-copy {
 	font-size: calc(36 * var(--w));
 	line-height: 1;
@@ -75,21 +63,21 @@
 	font-size: calc(24 * var(--w));
 	line-height: 1;
 }
+.below-copy p {
+	margin: 0;
+}
+.below-copy p + p {
+	margin-top: 1.2em;
+}
 
-/* A white box with a thick colored border (--border) and round corners. */
 .below-box {
-	box-sizing: border-box;
 	border: calc(8 * var(--w)) solid var(--border);
 	border-radius: calc(12 * var(--w));
 	background: #fff;
 }
 
-/* A browser window (BrowserBar.svelte on top): the page's example explorables, so each reads as a website someone made
-   rather than part of the page. A navy frame with round corners, and a light gray bar (--bar tall) with three dots
-   and the address; what's inside starts under it. */
 .browser {
 	--bar: calc(44 * var(--w));
-	box-sizing: border-box;
 	border: calc(5 * var(--w)) solid var(--navy);
 	border-radius: calc(14 * var(--w));
 	background: #fff;
@@ -102,7 +90,7 @@
 	gap: calc(18 * var(--w));
 	height: var(--bar);
 	padding: 0 calc(16 * var(--w));
-	/* (Its own round top: the window doesn't clip what's in it, which can spill out, like the crowd.) */
+	/* rounded itself since .browser doesn't clip (the crowd spills out) */
 	border-radius: calc(9 * var(--w)) calc(9 * var(--w)) 0 0;
 	background: #e8edf3;
 	font-size: calc(18 * var(--w));
@@ -136,7 +124,6 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* A small one (the example pictures): a thinner frame, a shorter bar. */
 .browser--small {
 	--bar: calc(26 * var(--w));
 	border-width: calc(3 * var(--w));
@@ -159,7 +146,6 @@
 	padding: calc(2 * var(--w)) calc(8 * var(--w));
 }
 
-/* A dashed line across the whole window (8 thick, dashes every 32, round ends), in --color, centered on --y. */
 .below-dashes {
 	--dash: calc(32 * var(--w));
 	position: absolute;
@@ -168,26 +154,16 @@
 	top: calc((var(--y) - 4) * var(--w));
 	height: calc(8 * var(--w));
 	background: var(--color);
-	-webkit-mask:
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
-		0 0 / var(--dash) 100% repeat-x;
-	mask:
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
-		0 0 / var(--dash) 100% repeat-x;
+	-webkit-mask: var(--dash-mask) 0 0 / var(--dash) 100% repeat-x;
+	mask: var(--dash-mask) 0 0 / var(--dash) 100% repeat-x;
 	pointer-events: none;
-}
-
-/* Trails are inline SVGs: their height follows their width (their viewBox's shape), or their drawing would sit in a
-   box of their file's height, off where it should be once the page is narrower than the design. */
-.below .below-trail {
-	height: auto;
-}
-
-/* Every dashed line flows slowly, like the hero's: one dash period every 5s. Straight lines left to right; the trails
-   (inline SVGs, dashed 16 on and 16 off) along their paths. Reduced motion: they stay still. */
-.below-dashes {
 	animation: below-dashes-flow 5s linear infinite;
 }
+
+.below .below-trail {
+	height: auto; /* inline SVGs otherwise keep their file's height attribute */
+}
+
 @keyframes below-dashes-flow {
 	to {
 		-webkit-mask-position: var(--dash) 0;
@@ -202,7 +178,7 @@
 		stroke-dashoffset: -32;
 	}
 }
-/* Firefox only: the trails' dashes move in steps of about a screen pixel, as the hero's do (landing.css says why). */
+/* Firefox repaints a dashed path every frame, so the flow steps per screen pixel (landing.css) */
 @supports (-moz-orient: inline) {
 	:root :is(.below-trail path, .steps-cursor-trail) {
 		animation-timing-function: steps(32);
@@ -220,11 +196,7 @@
 	}
 }
 
-/* Windows under 1120px wide, where the design's small print would drop under 14px (no design yet): one centered
-   column, everything in the page's flow, no edge decorations. One rhythm and one type scale throughout: 4rem around
-   each section, 2rem between its parts; headings at --h2 (and --h3 for the smaller ones), copy at 17px, small print
-   at 15px. The column is 40rem at most; sets of things (prizes, examples, stats, photos) go across it in rows. */
-@media (max-width: 1119px) {
+@media (width < 1120px) {
 	.below {
 		--h2: clamp(2.25rem, 8vw, 3rem);
 		--h3: clamp(1.5rem, 5vw, 1.875rem);
@@ -239,10 +211,8 @@
 		align-items: center;
 		gap: 2rem;
 		width: auto;
-		/* (Wider on tablets, for the sets of things; text stays at 40rem: .at.) */
 		max-width: clamp(40rem, 40rem + (100vw - 48rem) * 0.6, 56rem);
 		height: auto;
-		margin-inline: auto;
 	}
 	.below .at {
 		position: static;
@@ -310,8 +280,6 @@
 	.browser--small .browser-url {
 		padding: 0.1rem 0.4rem;
 	}
-	/* Each dashed line keeps its place in the design: just before the edge it marks, 10px clear of it. Most mark their
-	   section's top, so they sit in the section before; those marking its bottom (--bottom) sit just inside it. */
 	.below-dashes {
 		top: -16px;
 		height: 6px;

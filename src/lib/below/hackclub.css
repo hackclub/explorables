@@ -1,5 +1,3 @@
-/* "Who's Hack Club?" (WhosHackClub.svelte). Design pixels from the section's top (y 8769 in the design). */
-
 .who {
 	background: #fff;
 }
@@ -10,8 +8,6 @@
 	color: var(--magenta);
 	text-decoration: none;
 }
-/* Hack Club's name, linked to its site: in the heading, underlined only on hover; in the copy, as written, lightly
-   underlined. */
 .who-copy .who-hc {
 	color: inherit;
 	text-decoration-thickness: calc(2 * var(--w));
@@ -27,12 +23,6 @@
 .who-copy {
 	line-height: 1.2;
 	text-align: center;
-}
-.who-copy p {
-	margin: 0;
-}
-.who-copy p + p {
-	margin-top: 1.2em;
 }
 .who-more {
 	color: var(--magenta);
@@ -50,7 +40,6 @@
 	line-height: 1;
 	text-align: center;
 }
-/* The Stardance link, in sky blue. */
 .who-link {
 	color: var(--sky-blue);
 	text-decoration: underline;
@@ -58,8 +47,6 @@
 	text-underline-offset: calc(5 * var(--w));
 }
 
-/* Stardance's numbers: three boxes outlined in sky blue, 354 by 220, 41 apart; the number in Tilt Warp, what it
-   counts under it. */
 .who-stats {
 	display: flex;
 	gap: calc(41 * var(--w));
@@ -67,7 +54,6 @@
 	list-style: none;
 }
 .who-stats li {
-	box-sizing: border-box;
 	display: flex;
 	flex: none;
 	flex-direction: column;
@@ -93,16 +79,13 @@
 	line-height: 1.2;
 }
 
-/* The partners' logos (PartnerLogos): the header's row, scaled up to the 1232 drawn here (Hour of AI 398 wide). */
 .who-partners {
-	--partner-unit: calc(398 / 234.89 * var(--w));
+	--partner-unit: calc(398 / 234.89 * var(--w)); /* Hour of AI's logo is 234.89 units wide and 398 here */
 }
 .who-partners .partner-logos {
 	justify-content: center;
 }
 
-/* The trails down each side (below.css makes their dashes flow), and the stickers along them, each placed and tilted as
-   drawn against its side of the window (its unrotated box). */
 .who-trail--left {
 	--x: -90;
 	--y: 184;
@@ -190,7 +173,7 @@
 	--tilt: 17deg;
 }
 
-@media (max-width: 1119px) {
+@media (width < 1120px) {
 	.who {
 		padding-top: 5rem;
 	}
@@ -201,7 +184,6 @@
 		margin-top: 2rem;
 		font-size: var(--h3);
 	}
-	/* Side by side while they fit (about 11rem each), else one under another. */
 	.below .who-stats {
 		flex-wrap: wrap;
 		justify-content: center;
@@ -224,8 +206,7 @@
 		max-width: none;
 		margin-top: 0.25rem;
 	}
-	/* (The row, 727 units wide, scaled to fit the screen.) */
 	.who-partners {
-		--partner-unit: min(0.75px, (100vw - 2.5rem) / 727);
+		--partner-unit: min(0.75px, (100vw - 2.5rem) / 727); /* the logo row is 727 units wide */
 	}
 }

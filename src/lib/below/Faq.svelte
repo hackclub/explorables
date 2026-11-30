@@ -1,8 +1,4 @@
 <script lang="ts">
-	// "More questions?": the questions everyone asks, on magenta (from the design's long frame: its top, y 11305, is
-	// this section's 0; the heading sits across it). Each is a box that opens to its answer (a plain <details>, so it
-	// works without JavaScript, from the keyboard, and with find-in-page), its number beside it. The answers are the
-	// program's own (the partner brief's FAQ).
 	import './below.css';
 	import './faq.css';
 
@@ -10,13 +6,13 @@
 		{
 			question: 'Who is eligible?',
 			answer: [
-				'The Hack Club Explorables Challenge is open to anyone aged 13&ndash;18! To qualify for the in-person hackathon in San Francisco, you must live within the United States.'
+				'The Hack Club Explorables Challenge is open to anyone aged 13-18! To qualify for the in-person hackathon in San Francisco, you must live within the United States.'
 			]
 		},
 		{
 			question: 'How much does it cost to participate?',
 			answer: [
-				'100% free*: all the prizes and rewards are completely free for all teenagers aged 13&ndash;18.',
+				'100% free*: all the prizes and rewards are completely free for all teenagers aged 13-18.',
 				'*If you live outside the United States, you may have to pay a customs fee to your country\'s customs authority for any packages you receive from <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>.'
 			]
 		},

@@ -1,7 +1,4 @@
 <script lang="ts">
-	// "Who's Hack Club?": Hack Club, what it did with Stardance, and the partners, on white (from the design's long frame:
-	// its top, y 8769, is this section's 0). Down each side, a dashed trail with Hack Club stickers along it, in the
-	// trail's color order (the stickers peel off and stick like the others on the page).
 	import './below.css';
 	import './hackclub.css';
 	import cdPlayer from '#lib/assets/images/stickers/hack-club/cd-player.webp';
@@ -20,8 +17,6 @@
 	import Sticker from '#lib/components/Sticker.svelte';
 	import { inlineSvg } from '#lib/inline-svg.ts';
 
-	// Each sticker, and its side of the window (its place and tilt, as drawn: hackclub.css). The Hack Club Inside chip's
-	// rim is foil: only it shines (holo).
 	const STICKERS: { id: string; src: string; side: 'left' | 'right'; w: number; h: number; holo?: string }[] = [
 		{ id: 'cd-player', src: cdPlayer, side: 'left', w: 336, h: 200 },
 		{ id: 'stay-determined', src: stayDetermined, side: 'left', w: 256, h: 111 },
@@ -91,7 +86,7 @@
 		</p>
 		<div class="at who-partners" style:--x="344" style:--y="2130" style:--width="1232"><PartnerLogos /></div>
 	</div>
-	<!-- (After the frame, so they're over it: they can be peeled off where they show.) -->
+	<!-- after the frame, so they're over it -->
 	{#each STICKERS as sticker (sticker.id)}
 		<Sticker
 			id="who-{sticker.id}"

@@ -1,12 +1,9 @@
-/* "Some examples..." (SomeExamples.svelte). Design pixels from the blue's top. */
-
 .examples {
 	background: var(--blue);
 	color: #fff;
 }
 .examples-heading {
 	--outline: var(--blue);
-	color: #fff;
 }
 .examples-intro,
 .examples-more {
@@ -19,7 +16,6 @@
 	text-underline-offset: calc(5 * var(--w));
 }
 
-/* Five cards in a row, 341 wide and 24 apart: the picture, then the title and who made it, centered under it. */
 .examples-list {
 	display: flex;
 	gap: calc(24 * var(--w));
@@ -36,7 +32,6 @@
 	text-align: center;
 	text-decoration: none;
 }
-/* Each picture in a small browser window (below.css), with the site's address. */
 .examples-window {
 	position: relative;
 	display: block;
@@ -44,7 +39,6 @@
 	transition: translate 200ms ease-out;
 }
 .examples-card img {
-	display: block;
 	width: 100%;
 	height: auto;
 	border-radius: 0 0 calc(9 * var(--w)) calc(9 * var(--w));
@@ -53,14 +47,12 @@
 	display: block;
 	margin: calc(21 * var(--w)) calc(-30 * var(--w)) 0;
 }
-/* The title, then the byline a little under it (room for the title's underline on hover). */
 .examples-caption > * {
 	display: block;
 }
 .examples-caption > strong {
 	margin-bottom: 0.3em;
 }
-/* Hovering lifts the picture a little and underlines the title. */
 @media (hover: hover) {
 	.examples-card:hover .examples-window {
 		translate: 0 calc(-6 * var(--w));
@@ -76,11 +68,10 @@
 	outline-offset: calc(6 * var(--w));
 }
 
-@media (max-width: 1119px) {
+@media (width < 1120px) {
 	.examples-heading {
 		order: -1;
 	}
-	/* Two or more to a row, the last row centered. */
 	.below .examples-list {
 		flex-wrap: wrap;
 		justify-content: center;

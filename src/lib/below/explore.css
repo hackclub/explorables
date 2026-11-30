@@ -1,11 +1,7 @@
-/* "What will you explore?" (WhatWillYouExplore.svelte). Design pixels from the section's top (y 12893 in the design). */
-
-/* The sky: light blue, with the hero's painted clouds at 58%, as drawn: scaled to cover a 2779-tall box from 274
-   above (behind the questions' magenta), of which only the section's own part shows. (Drawn in the section's box
-   rather than clipped, so the section needn't clip "explore" when it's dragged out.) */
 .explore {
 	background: var(--light-blue);
 }
+/* the clouds' box starts 274 above, so the section needn't clip the floating word */
 .explore::before {
 	content: "";
 	position: absolute;
@@ -16,10 +12,6 @@
 	opacity: 0.58;
 }
 
-/* "What will you" and "?" in blue; "explore" in white outlined in blue, tilted, with a dashed sky-blue underline
-   (flowing, below.css) that runs on under the "?". "explore" floats (floating-word.ts): its letters jumbled like
-   "exploring!"'s (the same first six, and its last "e" a little up, like that one's "n"), on the floating words' layer
-   (landing.css), so it stays over the page wherever it's dragged. */
 .explore-heading {
 	margin: 0;
 	color: var(--blue);
@@ -31,13 +23,13 @@
 }
 .explore-word {
 	position: absolute;
-	z-index: 10;
+	z-index: 10; /* floating words' layer (landing.css) */
 	left: calc(1201 * var(--w));
 	top: calc(304.34 * var(--w));
 	width: 3.775em;
 	height: 1em;
 	color: #fff;
-	font-size: 0.93em; /* (jumbled, it's wider than straight letters: a little smaller, to fit between "you" and "?") */
+	font-size: 0.93em;
 	-webkit-text-stroke: 0.2em var(--blue);
 	paint-order: stroke fill;
 	text-align: center;
@@ -98,21 +90,13 @@
 	line-height: 1.2;
 	text-align: center;
 }
-.explore-copy p {
-	margin: 0;
-}
-.explore-copy p + p {
-	margin-top: 1.2em;
-}
 
-/* The sign-up (EmailSignup: signup.css): a blue button, both boxes with a hard navy shadow. */
 .explore-form {
 	--signup-button: var(--blue);
 	--signup-shadow: var(--navy);
 	--signup-button-width: 206;
 }
 
-/* The fine print, and for teachers, under it: the guide's link, magenta. */
 .explore-fine,
 .explore-teacher {
 	line-height: 1.2;
@@ -123,7 +107,7 @@
 	text-underline-position: from-font;
 }
 
-@media (max-width: 1119px) {
+@media (width < 1120px) {
 	.explore::before {
 		background-position: center top;
 		background-size: cover;
@@ -133,7 +117,7 @@
 		line-height: 1.25;
 		text-align: center;
 		white-space: normal;
-		text-wrap: wrap; /* (not balanced: "explore?" gets a line of its own) */
+		text-wrap: wrap; /* not balanced, so "explore?" gets its own line */
 	}
 	.explore-heading > span {
 		position: static;
@@ -152,8 +136,7 @@
 	.explore .explore-underline {
 		display: none;
 	}
-	/* (The column's gap, but the teacher's line stays with the fine print.) */
 	.explore-teacher {
-		margin-top: -1.25rem;
+		margin-top: -1.25rem; /* cancels the column gap to stay with the fine print */
 	}
 }

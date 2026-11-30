@@ -1,6 +1,4 @@
 <script lang="ts">
-	// "Some examples...": the blue section, five explorables people have made, each linking to it (from the design's
-	// long frame: its top, y 2493, is this section's 0). The heading sits across its top edge.
 	import './below.css';
 	import './examples.css';
 	import ballot from '#lib/assets/images/below/example-ballot.webp';
@@ -18,7 +16,7 @@
 			image: polygons
 		},
 		{ title: 'To Build a Better Ballot', by: 'by Nicky Case', href: 'https://ncase.me/ballot/', image: ballot },
-		{ title: 'The Taxicab Problem', by: 'by Gal Green', href: 'http://galgreen.com/TaxiCabProblem/', image: taxicab },
+		{ title: 'The Taxicab Problem', by: 'by Gal Green', href: 'https://galgreen.com/TaxiCabProblem/', image: taxicab },
 		{
 			title: 'How to Make a Good Puzzle',
 			by: 'by Tom Hermans',

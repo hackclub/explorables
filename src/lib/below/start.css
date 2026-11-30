@@ -1,9 +1,4 @@
-/* "Let's start exploring!" (StartExploring.svelte). Design pixels from the section's top (y 3333 in the design). */
-
-/* The sky: light blue, with the hero's painted clouds over its first 2779px at 58%, as drawn (first in the section, so
-   under the rest of it). */
 .start {
-	position: relative;
 	background: var(--light-blue);
 }
 .start::before {
@@ -15,8 +10,6 @@
 	opacity: 0.58;
 }
 
-/* Anything placed by its matrix in the design: --a to --d turn it (around its top left corner), --e and --f place
-   that corner, in design pixels. */
 .start .placed {
 	position: absolute;
 	left: calc(var(--e) * var(--w));
@@ -30,7 +23,6 @@
 	max-width: none;
 }
 
-/* The trails behind everything, from x 44, y 474 (below.css makes their dashes flow). */
 .start-trail {
 	--x: 44;
 	--y: 474;
@@ -38,10 +30,7 @@
 	pointer-events: none;
 }
 
-/* "Let's start" in blue, over "exploring!": white letters outlined in blue, each placed and tilted as drawn (in em,
-   from the word's top left at x 651.7, y 267), with a dashed underline behind them. */
 .start-heading {
-	margin: 0;
 	font-family: var(--font-heading);
 	font-weight: 400;
 	line-height: 1;
@@ -53,10 +42,8 @@
 	font-size: calc(80 * var(--w));
 }
 .start-exploring {
-	/* On the floating words' layer (landing.css), so it stays over the page wherever it's dragged (and stays there when
-	   the star is out). */
 	position: relative;
-	z-index: 10;
+	z-index: 10; /* floating words' layer (landing.css) */
 	display: block;
 	width: 5.1265em;
 	height: 1em;
@@ -129,7 +116,6 @@
 	width: 0.2917em;
 	rotate: -2.98deg;
 }
-/* The underline: 8px thick, dashes every 32px, flowing left to right like the hero's. */
 .start-exploring::before {
 	content: "";
 	position: absolute;
@@ -148,7 +134,6 @@
 	}
 }
 
-/* The steps: a white box, its text (the first line bold), and the numbered star over them. */
 .start-steps {
 	margin: 0;
 	padding: 0;
@@ -173,15 +158,11 @@
 	width: calc(363.7 * var(--w));
 	height: calc(363.7 * var(--w));
 }
-/* Each star turns slowly, a turn every 48s, around the middle of its points (181.9, 178.2 of the 363.7 square); with
-   the mouse over its step, twice as fast (StartExploring.svelte eases between them). The SVG turns as a whole, in its
-   placed wrapper, so browsers move it rather than redraw it. */
 .start-star svg {
-	display: block;
 	width: 100%;
 	height: 100%;
 	overflow: visible;
-	transform-origin: 50% 49%;
+	transform-origin: 50% 49%; /* the middle of the star's points */
 	animation: start-star-spin 48s linear infinite;
 }
 @keyframes start-star-spin {
@@ -206,17 +187,16 @@
 	paint-order: stroke fill;
 }
 
-/* A group of pictures, laid out in its own design pixels from its top left (--x, --y), --width by --height. */
 .start-group {
 	height: calc(var(--height) * var(--w));
 }
-.start-group ul {
+.start-group ul,
+.start-prizes ul {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-/* The example questions: cards with a hard shadow, the caption near the bottom; the featured one in blue. */
 .start-card {
 	width: calc(378 * var(--w));
 	height: calc(324 * var(--w));
@@ -249,7 +229,6 @@
 	text-align: center;
 }
 
-/* Each card's picture, over a pale star (both in the card's own pixels, so they turn with it). */
 .start-card-star,
 .start-card-art {
 	position: absolute;
@@ -270,14 +249,12 @@
 	height: calc(var(--height) * var(--w));
 }
 
-/* Orpheus, against the window's right edge (on windows wider than the design too, past the frame's edge). */
 .start .start-orpheus {
+	/* reaches the window's edge past the centered frame */
 	right: min(0px, (1920px - 100vw) / 2);
 }
 
-/* Orpheus's speech bubble. */
 .start-bubble {
-	box-sizing: border-box;
 	height: calc(153 * var(--w));
 	padding: calc(33 * var(--w)) calc(18 * var(--w)) 0 calc(19 * var(--w));
 	border-radius: calc(12 * var(--w));
@@ -286,25 +263,18 @@
 	text-align: center;
 }
 
-/* Voting: a link to your explorable in a round white bar, and a magenta vote button, both with a hard navy shadow. The
-   button lifts on hover and presses down when clicked, like the RSVP button (a spring). The crowd stands behind them;
-   each figure is placed by its matrix, less the 4px margin of its drawing. */
 .start-voters img {
 	width: calc(157 * var(--w));
 	height: auto;
 	max-width: none;
-	translate: calc(-4 * var(--w)) calc(-4 * var(--w));
+	translate: calc(-4 * var(--w)) calc(-4 * var(--w)); /* the drawing's 4px margin */
 	cursor: pointer;
 }
-/* The voters a vote brings (StartExploring.svelte), over the section's sky and under the rest of it, clipped to it. */
 .start-crowd {
 	position: absolute;
 	inset: 0;
 	overflow: clip;
 	pointer-events: none;
-}
-.start-crowd img {
-	pointer-events: auto;
 }
 .start-voter {
 	position: absolute;
@@ -316,9 +286,8 @@
 	rotate: var(--tilt);
 	transform-origin: 50% 90%;
 	cursor: pointer;
+	pointer-events: auto;
 }
-/* The hearts a vote sends flying, from where it was clicked (--ox, --oy): out fast, then drifting up as they fade (the way to go and
-   everything else per heart in its custom properties, read by one shared keyframe animation). */
 .start-heart {
 	position: absolute;
 	z-index: 1;
@@ -357,8 +326,7 @@
 	height: auto;
 	pointer-events: none;
 }
-/* The cursor's trail flows out of the arrow, like the hero's: it starts inside the arrow's stem, so each dash slides
-   out from under it (16 on, 16 off). */
+/* starts inside the arrow's stem so the dashes slide out from under it */
 .steps-cursor-trail {
 	animation: start-cursor-flow 5s linear infinite;
 }
@@ -372,7 +340,6 @@
 }
 .start-url,
 .start-vote-button {
-	box-sizing: border-box;
 	display: flex;
 	align-items: center;
 	height: calc(74 * var(--w));
@@ -397,7 +364,6 @@
 	--lift: 0px;
 	--ring: 0 0 0 transparent;
 	gap: calc(21 * var(--w));
-	margin: 0;
 	padding: 0 0 0 calc(28 * var(--w));
 	border: 0;
 	border-radius: calc(12 * var(--w));
@@ -406,7 +372,6 @@
 		var(--ring),
 		calc(8 * var(--w) + var(--lift)) calc(8 * var(--w) + var(--lift)) 0 var(--navy);
 	color: #fff;
-	font-family: inherit;
 	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
 	cursor: pointer;
 	transition:
@@ -434,10 +399,6 @@
 	flex: none;
 }
 
-/* The guitar string (GuitarString.svelte): an example explorable, so a browser window (below.css) with a hard sky-blue
-   shadow, like the example questions. Its title under the bar (giving way to the notes, which show there) with the
-   sound switch at the right, the guitar filling the middle (the drawing's band, y 100 to 400), and under it the neck's
-   hint (clear of Orpheus's bubble, which overlaps the bottom right). */
 .start-guitar {
 	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--sky-blue);
 }
@@ -462,8 +423,7 @@
 	left: 0;
 	width: 100%;
 	height: calc(300 * var(--w));
-	/* Every touch is the guitar's (fingers held down, strums), so several can play at once. */
-	touch-action: none;
+	touch-action: none; /* every touch plays (held frets, strums) instead of scrolling */
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
@@ -471,7 +431,6 @@
 .guitar-body {
 	fill: #fdeaf3;
 }
-/* "pluck a string", printed on the body under the strings, until it's been played. */
 .guitar-body-label {
 	fill: var(--magenta);
 	font-family: var(--font-heading);
@@ -528,14 +487,11 @@
 	stroke: var(--sky-blue);
 }
 
-/* Hints and notes: a white bubble over the guitar, its tail pointing down at the spot it's about (--x, in the drawing's
-   design pixels), springing in. The hints are quieter. Neither takes clicks. */
 .guitar-note {
 	position: absolute;
 	bottom: calc((478 - 112) * var(--w));
 	left: clamp(calc(20 * var(--w)), calc((var(--x) - 270) * var(--w)), calc(570 * var(--w)));
 	width: calc(540 * var(--w));
-	box-sizing: border-box;
 	margin: 0;
 	padding: calc(10 * var(--w)) calc(16 * var(--w));
 	border: calc(3 * var(--w)) solid var(--navy);
@@ -564,7 +520,6 @@
 	background: var(--navy);
 	clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
-/* The neck's hint: quieter, under the neck, pointing up. */
 .guitar-note--hint {
 	top: calc(404 * var(--w));
 	bottom: auto;
@@ -592,8 +547,6 @@
 		translate: 0 calc(-10 * var(--w));
 	}
 }
-/* The sound switch: a small round button with a speaker, in the title's row (centered on it), its right edge on the
-   bridge's. (The notes there keep clear of it: they end by x 1110.) */
 .guitar-sound {
 	position: absolute;
 	left: calc((1180 - 52) * var(--w));
@@ -641,32 +594,18 @@
 	}
 }
 
-/* Working in a team: small print over step 3, centered. */
 .start-teams {
 	line-height: 1.2;
 	text-align: center;
 }
 
-/* The prizes' band: blue, dashed above and below (flowing, below.css), running on past the window's edges. */
 .start-band {
 	--x: -281;
 	--y: 3134;
 	--width: 2514;
-	height: auto;
 	max-width: none;
 	overflow: visible;
 	pointer-events: none;
-}
-/* The prizes: pictures as drawn, each name in white outlined in blue, curved round its circle; "and more!" under
-   them. */
-.start-prizes ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.start-prizes img {
-	height: auto;
-	max-width: none;
 }
 .start-prize-names {
 	--x: 0;
@@ -693,14 +632,12 @@
 	line-height: 1.2;
 	text-align: right;
 }
-/* (Straight names, for the one-column layout; here the curved ones show.) */
+/* straight names, for the one-column layout */
 .start-prize-name {
 	display: none;
 }
 
-/* Windows under 1120px wide (where the design's small print would drop under 14px): the steps in one column (each star small, next to its box), and each group of
-   pictures scaled down whole to the column's width. */
-@media (max-width: 1119px) {
+@media (width < 1120px) {
 	.start-trail,
 	.start-crowd {
 		display: none;
@@ -719,7 +656,6 @@
 	.start-steps {
 		display: contents;
 	}
-	/* Each step: its words in a white card across the column, the numbered star on the card's left edge. */
 	.start-step {
 		position: relative;
 		display: block;
@@ -759,8 +695,6 @@
 	.start {
 		padding-bottom: 2.5rem;
 	}
-	/* The prizes: their own blue block, dashed above and below (flowing), across the window, with every prize whole in
-	   a centered grid, its name straight under it. */
 	.start-band,
 	.start-prize-names {
 		display: none;
@@ -780,12 +714,8 @@
 		right: 0;
 		height: 6px;
 		background: var(--blue);
-		-webkit-mask:
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
-			0 0 / 24px 100% repeat-x;
-		mask:
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
-			0 0 / 24px 100% repeat-x;
+		-webkit-mask: var(--dash-mask) 0 0 / 24px 100% repeat-x;
+		mask: var(--dash-mask) 0 0 / 24px 100% repeat-x;
 		--dash: 24px;
 		animation: below-dashes-flow 5s linear infinite;
 	}
@@ -794,6 +724,12 @@
 	}
 	.start-prizes::after {
 		bottom: -16px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.start-prizes::before,
+		.start-prizes::after {
+			animation: none;
+		}
 	}
 	.start-prizes ul {
 		display: flex;
@@ -813,7 +749,6 @@
 	.start .start-prizes img {
 		position: static;
 		width: 100%;
-		max-width: none;
 		height: 7.5rem;
 		object-fit: contain;
 	}
@@ -831,7 +766,6 @@
 		margin-top: 1.5rem;
 		text-align: center;
 	}
-	/* The guitar: words at readable sizes around the fretboard, which fills the width. */
 	.start .start-guitar {
 		display: flex;
 		flex-wrap: wrap;
@@ -865,12 +799,6 @@
 	.guitar-note::before {
 		display: none;
 	}
-	.guitar-note--hint {
-		min-width: 0;
-	}
-	.guitar-note--hint + .guitar-note--hint {
-		display: none;
-	}
 	.guitar-sound {
 		width: 2.5rem;
 		height: 2.5rem;
@@ -880,7 +808,6 @@
 		display: none;
 	}
 	.start .start-text {
-		box-sizing: border-box;
 		width: 100%;
 		max-width: none;
 		display: flex;
@@ -929,8 +856,6 @@
 		font-size: 2.25rem;
 		-webkit-text-stroke-width: 0.35rem;
 	}
-	/* The example questions: the cards themselves, readable, side by side while they fit; the note and arrow stay on
-	   the wide layout. */
 	.start .start-group.start-questions {
 		--w: calc(min(13rem, 100vw - 5rem) / 378);
 		width: 100%;
@@ -950,7 +875,7 @@
 		flex: none;
 		transform-origin: 50% 50%;
 	}
-	@media (min-width: 700px) {
+	@media (width >= 700px) {
 		.start .start-group.start-questions {
 			--w: calc(min(14rem, (100vw - 7rem) / 3) / 378);
 		}
@@ -963,7 +888,6 @@
 	.start-questions > img {
 		display: none;
 	}
-	/* Voting: the link and the button at readable sizes, over the crowd (scaled to the column, behind them). */
 	.start .start-group.start-vote {
 		display: flex;
 		flex-direction: column;
@@ -974,7 +898,6 @@
 		height: auto;
 		padding: 0;
 	}
-	/* (The crowd: a row of them under the button.) */
 	.start .start-group.start-vote .start-voters {
 		order: 1;
 		display: flex;
@@ -1027,9 +950,7 @@
 	.start-vote-cursor {
 		display: none;
 	}
-	/* Teams: a card like the steps' (its line break is the wide layout's). */
 	.start .start-teams {
-		box-sizing: border-box;
 		width: 100%;
 		max-width: 40rem;
 		padding: 1rem 1.125rem;
@@ -1052,7 +973,6 @@
 		position: absolute;
 		width: calc(var(--width) * var(--w));
 	}
-	/* Orpheus's bubble stays readable instead: the bubble, then Orpheus, side by side. */
 	.start .start-help {
 		display: flex;
 		align-items: center;
@@ -1073,12 +993,10 @@
 		font-size: 1rem;
 		line-height: 1.4;
 		text-align: left;
-		text-wrap: pretty;
 	}
 	.start .start-help img:first-child {
 		display: none;
 	}
-	/* Orpheus peeks in from the window's edge under the bubble. */
 	.start .start-orpheus {
 		display: block;
 		position: static;
@@ -1087,7 +1005,6 @@
 		width: 6.5rem;
 		margin: -3.75rem calc(50% - 50vw) -1rem 0;
 	}
-	/* (The other groups' words scale with them.) */
 	.start .start-group .below-small {
 		font-size: calc(24 * var(--w));
 		line-height: 1.2;
