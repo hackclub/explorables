@@ -759,19 +759,23 @@ body:has(.landing) {
 .landing-stickers-panel:not(.is-grown) > * {
 	opacity: 0;
 }
-.landing-stickers-panel.is-grown > :is(p, h2),
-.landing-stickers-panel.is-grown .landing-stickers-panel-form > :is(input:not([type="hidden"]), button, p) {
-	animation: landing-panel-slide 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 45ms) both;
+/* (Only on the star: on narrow windows the panel is a sheet whose slide up is its whole entrance, and whose words are
+   there from the start; the star still grows behind it, so these would replay them a moment later.) */
+@media (min-width: 1120px) {
+	.landing-stickers-panel.is-grown > :is(p, h2),
+	.landing-stickers-panel.is-grown .landing-stickers-panel-form > :is(input:not([type="hidden"]), button, p) {
+		animation: landing-panel-slide 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 45ms) both;
+	}
+	/* (Pressing one of its stickers is the sticker's press, not a click: it doesn't close the panel.) */
+	.landing-stickers-panel.is-grown > :is(.sticker, .sticker-layer) {
+		animation: landing-panel-drop 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(100ms + var(--i, 0) * 70ms) both;
+	}
 }
 @keyframes landing-panel-slide {
 	from {
 		opacity: 0;
 		translate: calc(-32 * var(--u)) 0;
 	}
-}
-/* (Pressing one of its stickers is the sticker's press, not a click: it doesn't close the panel.) */
-.landing-stickers-panel.is-grown > :is(.sticker, .sticker-layer) {
-	animation: landing-panel-drop 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(100ms + var(--i, 0) * 70ms) both;
 }
 @keyframes landing-panel-drop {
 	from {
