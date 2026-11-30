@@ -2,11 +2,7 @@ import type { Picture } from '@sveltejs/enhanced-img';
 
 // widths past a file's own are clamped to it, so the full-size file is always the largest candidate
 const pictures = import.meta.glob<Picture>(
-	[
-		'../assets/images/stickers/explorables/{kite,pinwheel,flower}.png',
-		'../assets/images/stickers/hack-club/*.webp',
-		'!../assets/images/stickers/hack-club/*-rim.webp'
-	],
+	['../assets/images/stickers/explorables/{kite,pinwheel,flower}.png', '../assets/images/stickers/hack-club/*.png'],
 	{ eager: true, import: 'default', query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' } }
 );
 
@@ -20,13 +16,13 @@ export const STICKER_IMAGES = {
 	kite: picture('explorables/kite.png'),
 	pinwheel: picture('explorables/pinwheel.png'),
 	flower: picture('explorables/flower.png'),
-	cdPlayer: picture('hack-club/cd-player.webp'),
-	enjoyHackClub: picture('hack-club/enjoy-hack-club.webp'),
-	hackClubInside: picture('hack-club/hack-club-inside.webp'),
-	hackToTheFuture: picture('hack-club/hack-to-the-future.webp'),
-	house: picture('hack-club/house.webp'),
-	japanese: picture('hack-club/japanese.webp'),
-	ramen: picture('hack-club/ramen.webp'),
-	stayDetermined: picture('hack-club/stay-determined.webp'),
-	tamagotchi: picture('hack-club/tamagotchi.webp')
+	cdPlayer: picture('hack-club/cd-player.png'),
+	enjoyHackClub: picture('hack-club/enjoy-hack-club.png'),
+	hackClubInside: picture('hack-club/hack-club-inside.png'),
+	hackToTheFuture: picture('hack-club/hack-to-the-future.png'),
+	house: picture('hack-club/house.png'),
+	japanese: picture('hack-club/japanese.png'),
+	ramen: picture('hack-club/ramen.png'),
+	stayDetermined: picture('hack-club/stay-determined.png'),
+	tamagotchi: picture('hack-club/tamagotchi.png')
 };
