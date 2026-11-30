@@ -12,6 +12,6 @@
 {#if stickers}
 	<p>We'll check out your Hour of AI project and send your stickers to the address you gave us.</p>
 {:else}
-	<p>We'll check out your Hour of AI project and email you to get your stickers to you.</p>
+	<p>We'll check out your Hour of AI project and email you about sending your stickers.</p>
 {/if}
 <p>The {Program.NAME} launches on {Program.LAUNCH_DATE}, and we'll email you then too.</p>

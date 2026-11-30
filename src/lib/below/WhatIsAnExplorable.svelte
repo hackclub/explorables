@@ -21,7 +21,7 @@
 			style:--y="-47"
 			style:--width="921"
 		>
-			What&rsquo;s an <span>explorable?</span>
+			What's an <span>explorable?</span>
 		</h2>
 		<p class="at below-box below-copy what-definition" style:--x="309" style:--y="107" style:--width="1303">
 			An <strong>explorable explanation</strong> is something that explains an idea through play.
@@ -33,7 +33,7 @@
 			<FriendsCounter />
 		</div>
 		<p class="at below-box below-copy what-short" style:--x="1033" style:--y="992" style:--width="663">
-			That&rsquo;s an explorable explanation.<br />
+			That's an explorable explanation.<br />
 			(You can say "<strong>explorable</strong>" for short.)
 		</p>
 	</div>

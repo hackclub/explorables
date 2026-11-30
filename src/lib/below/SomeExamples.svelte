@@ -46,8 +46,8 @@
 			Some examples...
 		</h2>
 		<p class="at below-copy examples-intro" style:--x="414" style:--y="109" style:--width="1092">
-			Your explorable can be about anything you&rsquo;re passionate about: trains in your local city, music theory, how
-			LED lights work.
+			Your explorable can be about anything you're passionate about: trains in your local city, music theory, or how LED
+			lights work.
 		</p>
 		<ul class="at examples-list" style:--x="59" style:--y="281" style:--width="1801">
 			{#each EXAMPLES as example (example.href)}
@@ -63,7 +63,7 @@
 			{/each}
 		</ul>
 		<p class="at below-copy examples-more" style:--x="414" style:--y="668" style:--width="1092">
-			You can find more examples from <a href="https://explorabl.es" target="_blank" rel="noopener">explorabl.es</a>,
+			You can find more examples on <a href="https://explorabl.es" target="_blank" rel="noopener">explorabl.es</a>,
 			where there are over a hundred playful explanations made by creators on the internet!
 		</p>
 	</div>

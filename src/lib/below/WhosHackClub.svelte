@@ -45,7 +45,7 @@
 	{@html inlineSvg(trailRight, 'edge edge--right below-trail who-trail--right')}
 	<div class="below-frame">
 		<h2 id="who-heading" class="at below-heading who-heading" style:--x="503" style:--y="390" style:--width="921">
-			Who&rsquo;s <a href="https://hackclub.com" target="_blank" rel="noopener" class="who-hc">Hack Club</a>?
+			Who's <a href="https://hackclub.com" target="_blank" rel="noopener" class="who-hc">Hack Club</a>?
 		</h2>
 		<div class="at below-copy who-copy" style:--x="380" style:--y="528" style:--width="1166">
 			<p>
@@ -54,16 +54,16 @@
 				engineering projects.
 			</p>
 			<p>
-				We&rsquo;re a network of 100,000+ high schoolers in 119 countries, and a global community of teenage makers who
-				learn to code by actually building things. You learn by shipping real projects, getting stuck, asking for help,
-				and figuring it out together.
+				We're a network of 100,000+ high schoolers in 119 countries, and a global community of teenage makers who learn
+				to code by actually building things. You learn by shipping real projects, getting stuck, asking for help, and
+				figuring it out together.
 			</p>
-			<p>Everyone&rsquo;s welcome, and nobody needs experience to start.</p>
+			<p>Everyone's welcome, and nobody needs experience to start.</p>
 		</div>
 		<p class="at below-small who-more" style:--x="380" style:--y="990" style:--width="1166">
 			Curious about <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>? Learn more about our
-			<a href="https://hackclub.com/philosophy/" target="_blank" rel="noopener"> philosophy </a>,
-			<a href="https://hackclub.com/philanthropy/" target="_blank" rel="noopener">donors</a> or
+			<a href="https://hackclub.com/philosophy/" target="_blank" rel="noopener">philosophy</a>,
+			<a href="https://hackclub.com/philanthropy/" target="_blank" rel="noopener">donors</a>, or
 			<a href="https://hackclub.com/programs" target="_blank" rel="noopener">other programs</a>.
 		</p>
 
@@ -71,9 +71,9 @@
 			Trusted by hundreds of schools and students
 		</h3>
 		<p class="at below-copy who-copy" style:--x="380" style:--y="1287" style:--width="1166">
-			Previously, we ran <a class="who-link" href="https://stardance.hackclub.com" target="_blank" rel="noopener">
-				Hack Club Stardance
-			</a>, our flagship summer online challenge. Here&rsquo;s what happened.
+			Previously, we ran
+			<a class="who-link" href="https://stardance.hackclub.com" target="_blank" rel="noopener">Hack Club Stardance</a>,
+			our flagship summer online challenge. Here's what happened.
 		</p>
 		<ul class="at who-stats" style:--x="388" style:--y="1419" style:--width="1144">
 			{#each STATS as stat (stat.number)}

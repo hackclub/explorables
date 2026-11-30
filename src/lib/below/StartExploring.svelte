@@ -33,6 +33,7 @@
 	import { floatingWord } from '#lib/floating-word.ts';
 	import { buttonSound, SOUNDS } from '#lib/sounds.ts';
 	import { inlineSvg } from '#lib/inline-svg.ts';
+	import type { Attachment } from 'svelte/attachments';
 
 	type Matrix = [number, number, number, number, number, number];
 	// The design's 11-point star (363.7 square, inner radius 72%), turned and placed by each step's matrix.
@@ -59,8 +60,8 @@
 			numberWidth: 46,
 			box: [516, 459, 907, 187],
 			text: [668, 488, 728],
-			title: 'Find a problem that you’re interested in.',
-			body: 'What’s a question that keeps bugging you in the communities that you’re in?'
+			title: "Find a problem that you're interested in.",
+			body: "What's a question that keeps bugging you in the communities that you're in?"
 		},
 		{
 			n: 2,
@@ -246,9 +247,56 @@
 	}
 	const placed = (m: Matrix) => `--a: ${m[0]}; --b: ${m[1]}; --c: ${m[2]}; --d: ${m[3]}; --e: ${m[4]}; --f: ${m[5]};`;
 	const LETTERS = [...'exploring!'];
+
+	// The steps' stars turn slowly all the time (start.css). With the mouse anywhere in a step's part of the section,
+	// from its star down to the next step's, its star eases up to twice that speed, and back down after.
+	const spinStars: Attachment<HTMLElement> = (section) => {
+		const stars = [...section.querySelectorAll<SVGSVGElement>('.start-star svg')];
+		const rates = stars.map(() => 1);
+		let mouseY: number | null = null,
+			frame = 0,
+			last = 0;
+		const goal = (i: number) => {
+			if (mouseY === null) return 1;
+			const top = stars[i].getBoundingClientRect().top;
+			const end = (stars[i + 1] ?? section).getBoundingClientRect()[stars[i + 1] ? 'top' : 'bottom'];
+			return mouseY >= top && mouseY < end ? 2 : 1;
+		};
+		function tick(now: number) {
+			const ease = 1 - Math.exp(-(now - last) / 250); // (about a second to get there)
+			last = now;
+			let easing = false;
+			stars.forEach((star, i) => {
+				const to = goal(i);
+				rates[i] = Math.abs(to - rates[i]) < 0.002 ? to : rates[i] + (to - rates[i]) * ease;
+				easing ||= rates[i] !== to;
+				for (const animation of star.getAnimations()) animation.playbackRate = rates[i];
+			});
+			frame = easing ? requestAnimationFrame(tick) : 0;
+		}
+		const check = () => {
+			if (frame) return;
+			last = performance.now();
+			frame = requestAnimationFrame(tick);
+		};
+		const stop = new AbortController();
+		const { signal } = stop;
+		section.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && ((mouseY = e.clientY), check()), {
+			signal
+		});
+		section.addEventListener('pointerleave', () => ((mouseY = null), check()), { signal });
+		addEventListener('scroll', check, { passive: true, signal }); // (scrolling moves the steps under a still mouse)
+		return () => (stop.abort(), cancelAnimationFrame(frame));
+	};
 </script>
 
-<section id="start-exploring" class="below-section start" aria-labelledby="start-heading" style:--h="4377">
+<section
+	id="start-exploring"
+	class="below-section start"
+	aria-labelledby="start-heading"
+	style:--h="4377"
+	{@attach spinStars}
+>
 	<div class="below-frame">
 		<!-- The voters a vote brings: first in the section, so under everything in it but its sky. -->
 		<div class="start-crowd" aria-hidden="true" {@attach hopOnClick}>
@@ -270,7 +318,7 @@
 		<!-- The prizes' blue band (dashed above and below), from x -281, y 3134, under the steps. -->
 		{@html inlineSvg(band, 'at below-trail start-band')}
 		<h2 id="start-heading" class="at start-heading" style:--x="0" style:--y="175" style:--width="1920">
-			<span class="start-heading-lead">Let&rsquo;s start</span>
+			<span class="start-heading-lead">Let's start</span>
 			<!-- Each letter placed and tilted as designed (start.css); floating-word.ts makes them float. No whitespace
 			     between the spans. -->
 			<!-- prettier-ignore -->
@@ -299,9 +347,10 @@
 						{#if step.body}<br />{step.body}{/if}
 					</p>
 					<div class="start-badge" aria-hidden="true">
-						<svg class="placed start-star" style={placed(step.star)} viewBox="0 0 363.7 363.7">
-							<polygon points={STAR_POINTS} fill={step.color} />
-						</svg>
+						<!-- Placed by its wrapper; the star itself turns (start.css). -->
+						<div class="placed start-star" style={placed(step.star)}>
+							<svg viewBox="0 0 363.7 363.7"><polygon points={STAR_POINTS} fill={step.color} /></svg>
+						</div>
 						<span class="placed start-number" style="{placed(step.number)} --width: {step.numberWidth};">{step.n}</span>
 					</div>
 				</li>
@@ -336,7 +385,7 @@
 				{/each}
 			</ul>
 			<p class="placed below-small start-note" style={placed([0.995, 0.099, -0.099, 0.995, 366.859, 384.867])}>
-				let&rsquo;s say this idea!
+				let's say this idea!
 			</p>
 			<img
 				src={arrow}
@@ -376,7 +425,7 @@
 			/>
 			<p class="at below-small start-bubble" style:--x="4" style:--y="3" style:--width="650">
 				<strong>Never made a website before?</strong><br />
-				Don&rsquo;t worry :) We&rsquo;ll have plenty of guides to get you started, and a community to build alongside you!
+				Don't worry :) We'll have plenty of guides to get you started, and a community to build alongside you!
 			</p>
 		</div>
 		<!-- Orpheus, peeking in from the window's right edge beside the bubble (from y 1955). -->

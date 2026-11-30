@@ -195,7 +195,7 @@
 		<form method="post" action="?/rsvp" class="landing-form" use:enhance>
 			{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
 			{#if rsvp.done}
-				<p class="landing-form-done" role="status">You&rsquo;re in!</p>
+				<p class="landing-form-done" role="status">You're in!</p>
 			{:else}
 				<label for="landing-email" class="visually-hidden">Email</label>
 				<input
@@ -288,14 +288,15 @@
 			class="landing-sticker landing-sticker--flag-guy"
 		/>
 		<p class="landing-stickers-copy">Get <strong>free stickers</strong> by submitting your Hour of AI project!</p>
-		<!-- Open, it's the way out, in the same place. -->
+		<!-- Open, it's the way out, in the same place. (On narrow screens it stays under the sheet looking as it did, still
+		     saying "Get stickers!": landing.css.) -->
 		<a
 			href={open ? homeHref : stickersHref}
 			class="landing-stickers-button"
 			bind:this={stickersButton}
 			onclick={open ? closeStickers : openStickers}
 		>
-			{open ? 'Close' : 'Get stickers!'}
+			<span>{open ? 'Close' : 'Get stickers!'}</span>
 		</a>
 		<Sticker
 			id="badge-log-on"
@@ -331,15 +332,10 @@
 				</h2>
 				<p class="landing-stickers-panel-copy">
 					Welcome to Hack Club!<br /><br />
-					Submit the link to your Hour of AI project, and we&rsquo;ll send you stickers and swag &mdash;
+					Submit the link to your Hour of AI project, and we'll send you stickers and swag &mdash;
 					<strong>completely for free</strong> :)
 				</p>
 				<form method="post" action="?/stickers" class="landing-stickers-panel-form" use:enhance>
-					{#if stickers?.duplicate}
-						<p class="landing-stickers-problem" role="alert">
-							Already signed up. <a href="/status">Log in</a> to see or edit it.
-						</p>
-					{/if}
 					{#each Object.entries(data.attribution) as [key, value] (key)}
 						<input type="hidden" name={key} {value} />
 					{/each}
@@ -359,9 +355,6 @@
 						aria-describedby={stickers?.errors.email ? 'signup_email_error' : undefined}
 						{@attach focusFirstField}
 					/>
-					{#if stickers?.errors.email}
-						<p id="signup_email_error" class="landing-stickers-problem">{stickers.errors.email}</p>
-					{/if}
 					<label for="signup_project_link" class="visually-hidden">Hour of AI project link</label>
 					<input
 						{@attach typingSound(SITE_KEYBOARD)}
@@ -375,11 +368,21 @@
 						maxlength={data.projectLinkMaxLength}
 						value={stickers?.input.project_link ?? ''}
 						aria-invalid={stickers?.errors.project_link ? 'true' : undefined}
-						aria-describedby={stickers?.errors.project_link ? 'signup_project_link_error' : undefined}
+						aria-describedby={stickers?.errors.project_link && !stickers.errors.email
+							? 'signup_project_link_error'
+							: undefined}
 					/>
-					{#if stickers?.errors.project_link}
-						<p id="signup_project_link_error" class="landing-stickers-problem">{stickers.errors.project_link}</p>
-					{/if}
+					<!-- A problem shows here, between the fields and the button, in room kept for one line (landing.css), so
+					     the button doesn't move down onto "Close": one at a time (both fields are still marked). -->
+					<p class="landing-stickers-problem" role="alert">
+						{#if stickers?.duplicate}
+							<span>Already signed up. <a href="/status">Log in</a> to see or edit it.</span>
+						{:else if stickers?.errors.email}
+							<span id="signup_email_error">{stickers.errors.email}</span>
+						{:else if stickers?.errors.project_link}
+							<span id="signup_project_link_error">{stickers.errors.project_link}</span>
+						{/if}
+					</p>
 					<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>Get stickers!</button>
 				</form>
 				<Sticker

@@ -907,7 +907,7 @@ body:has(.landing) {
 }
 .landing-stickers-panel-form button {
 	width: calc(276 * var(--u));
-	margin: calc(45 * var(--u)) 0 0 calc(3 * var(--u));
+	margin: 0 0 0 calc(3 * var(--u));
 	color: var(--magenta);
 	cursor: pointer;
 }
@@ -924,15 +924,20 @@ body:has(.landing) {
 	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--magenta);
 }
 /* Problems with what was sent, under the field they're about (or, a repeat email, above the fields). */
+/* Problems, between the fields and the button: always the gap's height (the design's 45), with room for a line, so
+   one showing up doesn't push the button down onto "Close". */
 .landing-stickers-problem {
 	--i: 3;
-	margin: calc(10 * var(--u)) 0 0;
+	box-sizing: border-box;
+	min-height: calc(45 * var(--u));
+	margin: 0;
+	padding-top: calc(10 * var(--u));
 	font-size: calc(26 * var(--u));
 	font-weight: 700;
 	line-height: 1.2;
 }
-.landing-stickers-problem[role="alert"] {
-	margin: 0 0 calc(16 * var(--u));
+.landing-stickers-problem span {
+	display: block;
 }
 .landing-stickers-problem a {
 	color: inherit;
@@ -1207,8 +1212,31 @@ body:has(.landing) {
 		width: 2.6rem;
 		height: auto;
 	}
+	/* Open, the card stays just as it was under the dimmed page (the sheet replaces nothing here): its copy and stuck-on
+	   stickers don't slide away, and its button keeps its look and still says "Get stickers!" (to screen readers it's
+	   "Close", which it does). */
+	.landing-stickers.is-open > :is(.landing-stickers-copy, .sticker-layer) {
+		translate: none;
+		opacity: 1;
+		transition: none;
+	}
 	.landing-stickers.is-open > .landing-stickers-button {
+		--ring: inset 0 0 0 0 transparent;
+		z-index: auto;
+		background: #fff;
+		color: var(--magenta);
 		transform: none;
+	}
+	.landing-stickers.is-open > .landing-stickers-button > span:first-child {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.landing-stickers.is-open > .landing-stickers-button::after {
+		content: "Get stickers!" / "";
 	}
 	/* Open: a sheet that slides up from the bottom of the window, over the page (dimmed, and held still), with its own
 	   "Close" at the top; nothing on the page moves. A tap on the dimmed page, Escape or Back closes it. Its fields
@@ -1319,12 +1347,14 @@ body:has(.landing) {
 		margin: 1rem 0 0;
 		padding-inline: 1.25rem;
 	}
+	/* (Here the sheet scrolls and "Close" is in its corner, so no room is kept: empty, it takes none.) */
 	.landing-stickers-problem {
-		margin-top: 0.375rem;
+		min-height: 0;
+		padding-top: 0.375rem;
 		font-size: 0.9375rem;
 	}
-	.landing-stickers-problem[role="alert"] {
-		margin: 0 0 0.75rem;
+	.landing-stickers-problem:not(:has(span)) {
+		display: none;
 	}
 }
 @keyframes landing-sheet-up {

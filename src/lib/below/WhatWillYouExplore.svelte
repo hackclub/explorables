@@ -37,14 +37,12 @@
 		</h2>
 		<div class="below-dashes explore-underline" style:--y="345.3" style:--color="var(--sky-blue)"></div>
 		<div class="at below-copy explore-copy" style:--x="425" style:--y="396.3" style:--width="1070">
-			<p>
-				Explain why bread goes stale, or why Saturn has rings, or why your lunch line is so long. We don&rsquo;t judge.
-			</p>
+			<p>Explain why bread goes stale, or why Saturn has rings, or why your lunch line is so long. We don't judge.</p>
 			<p>Sign up to get notified when we launch on <strong>December 7</strong>.</p>
 		</div>
 		<EmailSignup
 			id="explore-email"
-			label={'I\u2019m in!'}
+			label="I'm in!"
 			describedBy="explore-fine"
 			{emailMaxLength}
 			{attribution}

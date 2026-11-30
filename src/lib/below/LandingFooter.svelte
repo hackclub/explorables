@@ -49,10 +49,10 @@
 		<div class="footer-about">
 			<p>
 				<a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a> is a 501(c)(3) nonprofit and network
-				of 100k+ technical high schoolers. We believe you learn best by building, so we&rsquo;re creating community and
-				providing grants so you can make awesome projects. In the past few years, we&rsquo;ve sent
+				of 100k+ technical high schoolers. We believe you learn best by building, so we're creating community and
+				providing grants so you can make awesome projects. In the past few years, we've sent
 				<a href={ABOUT.trail} target="_blank" rel="noopener">30 teen hackers hiking the Pacific Crest Trail</a>,
-				<a href={ABOUT.worst} target="_blank" rel="noopener">hosted a hackathon for the worst ideas</a>, and ran the
+				<a href={ABOUT.worst} target="_blank" rel="noopener">hosted a hackathon for the worst ideas</a>, and run the
 				<a href={ABOUT.github} target="_blank" rel="noopener">largest hardware hackathon at GitHub HQ</a>.
 			</p>
 			<p>

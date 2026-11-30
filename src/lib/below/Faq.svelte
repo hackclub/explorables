@@ -17,13 +17,13 @@
 			question: 'How much does it cost to participate?',
 			answer: [
 				'100% free*: all the prizes and rewards are completely free for all teenagers aged 13&ndash;18.',
-				'*If you live outside the United States, you may have to pay a customs fee to your country&rsquo;s customs authority for any packages you receive from <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>.'
+				'*If you live outside the United States, you may have to pay a customs fee to your country\'s customs authority for any packages you receive from <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>.'
 			]
 		},
 		{
 			question: 'What kind of explorables can I make?',
 			answer: [
-				'You can make explorables about any topic that interests you. What&rsquo;s a question that you keep thinking about in the communities you&rsquo;re in?',
+				"You can make explorables about any topic that interests you. What's a question that you keep thinking about in the communities you're in?",
 				'You can use any web framework to make your explorable, as long as it can be shipped to the web for everyone to experience.',
 				'AI-generated assets such as images are not allowed in your explorable, but you may use AI-assisted programming.'
 			]
@@ -36,9 +36,7 @@
 		},
 		{
 			question: 'How many explorables can I build?',
-			answer: [
-				'There&rsquo;s no limit. Make and submit as many as you want, and earn more prizes for each one you finish!'
-			]
+			answer: ["There's no limit. Make and submit as many as you want, and earn more prizes for each one you finish!"]
 		}
 	];
 </script>
@@ -65,7 +63,7 @@
 		<strong>
 			More questions? Email us at <a href="mailto:explorables@hackclub.com">explorables@hackclub.com</a>!
 		</strong><br />
-		We&rsquo;ll try and respond to everything within two days.
+		We'll try to respond to everything within two days.
 	</p>
 	<div class="below-dashes below-dashes--bottom faq-dashes-bottom" style:--color="#fff"></div>
 </section>

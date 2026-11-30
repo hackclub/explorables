@@ -28,7 +28,7 @@
 
 <form method="post" action="?/rsvp" class={['signup-form', className]} {style} use:enhance>
 	{#if rsvp.done}
-		<p class="signup-form-done" role="status">You&rsquo;re in!</p>
+		<p class="signup-form-done" role="status">You're in!</p>
 	{:else}
 		<label for={id} class="visually-hidden">Email</label>
 		<input

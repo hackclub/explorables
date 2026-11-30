@@ -172,16 +172,17 @@
 .start-star {
 	width: calc(363.7 * var(--w));
 	height: calc(363.7 * var(--w));
+}
+/* Each star turns slowly, a turn every 48s, around the middle of its points (181.9, 178.2 of the 363.7 square); with
+   the mouse over its step, twice as fast (StartExploring.svelte eases between them). The SVG turns as a whole, in its
+   placed wrapper, so browsers move it rather than redraw it. */
+.start-star svg {
+	display: block;
+	width: 100%;
+	height: 100%;
 	overflow: visible;
-}
-/* Hovering a step turns its star slowly (a turn every 24s); leaving holds it where it got to. */
-.start-star polygon {
-	transform-box: fill-box;
-	transform-origin: center;
-	animation: start-star-spin 24s linear infinite paused;
-}
-.start-step:hover .start-star polygon {
-	animation-play-state: running;
+	transform-origin: 50% 49%;
+	animation: start-star-spin 48s linear infinite;
 }
 @keyframes start-star-spin {
 	to {
@@ -189,7 +190,7 @@
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.start-star polygon {
+	.start-star svg {
 		animation: none;
 	}
 }

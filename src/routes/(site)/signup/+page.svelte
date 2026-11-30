@@ -20,7 +20,7 @@
 <Head title="Get free stickers" />
 <h1>Get free stickers</h1>
 <p>
-	Submit the link to your Hour of AI project, and we&rsquo;ll send you stickers and swag, <strong>
+	Submit the link to your Hour of AI project, and we'll send you stickers and swag, <strong>
 		completely for free
 	</strong>
 	:)
@@ -61,7 +61,7 @@
 					aria-invalid={errors.age_confirmed ? 'true' : undefined}
 					aria-describedby={errors.age_confirmed ? 'signup_age_confirmed_error' : undefined}
 				/>
-				<label for="signup_age_confirmed">I'm 13-18</label>
+				<label for="signup_age_confirmed">I'm 13&ndash;18</label>
 				{#if errors.age_confirmed}<span id="signup_age_confirmed_error">{errors.age_confirmed}</span>{/if}
 			</p>
 		{/snippet}
