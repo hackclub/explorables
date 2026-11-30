@@ -4,7 +4,7 @@ import type { SignupValues } from '#lib/signup-form.ts';
 import { db } from './db/index.ts';
 import { type Signup, signups } from './db/schema.ts';
 
-// Part 1 waitlist signups. The public form creates one (signup-form.ts checks it); /status edits the rest after
+// Signups. The public form creates one (signup-form.ts checks it); /status edits the rest after
 // logging in with Hack Club Auth.
 
 export class DuplicateEmail extends Error {}
@@ -78,12 +78,11 @@ export async function createSignup(
 	throw new DuplicateEmail();
 }
 
-/** Edits from /status: name, project and sticker address. */
+/** Edits from /status: project and sticker address (the stored first name stays: the form doesn't ask for it). */
 export async function updateSignup(id: string, values: SignupValues): Promise<void> {
 	await db
 		.update(signups)
 		.set({
-			firstName: values.first_name ?? '',
 			projectUrl: values.project_url ?? '',
 			projectLab: values.project_lab ?? '',
 			projectId: values.project_id ?? '',

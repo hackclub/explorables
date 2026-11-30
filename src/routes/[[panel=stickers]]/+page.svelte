@@ -194,26 +194,30 @@
 		<p class="landing-copy">RSVP to get notified when we launch on <strong>December 7.</strong></p>
 
 		<!-- Signs up with just the email (+page.server.ts, the same as the hackathon trip's box); works without
-		     JavaScript too. ref/utm ride along. Done, the button says so; a problem shows in place of the fine print.
-		     The trails are inline SVGs, so landing.css can make their dashes flow. -->
+		     JavaScript too. ref/utm ride along. Done, the field and button become one blue box that says so; a problem
+		     shows in place of the fine print. The trails are inline SVGs, so landing.css can make their dashes flow. -->
 		<form method="post" action="?/rsvp" class="landing-form" use:enhance>
 			{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
-			<label for="landing-email" class="visually-hidden">Email</label>
-			<input
-				{@attach typingSound(SITE_KEYBOARD)}
-				id="landing-email"
-				type="email"
-				name="email"
-				placeholder="you@email.com"
-				autocomplete="email"
-				required
-				maxlength={data.emailMaxLength}
-				value={data.email ?? ''}
-				aria-invalid={rsvp.error ? 'true' : undefined}
-				aria-describedby="landing-fine"
-			/>
-			{#each Object.entries(data.attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
-			<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{rsvp.done ? 'You\u2019re in!' : 'RSVP!'}</button>
+			{#if rsvp.done}
+				<p class="landing-form-done" role="status">You&rsquo;re in!</p>
+			{:else}
+				<label for="landing-email" class="visually-hidden">Email</label>
+				<input
+					{@attach typingSound(SITE_KEYBOARD)}
+					id="landing-email"
+					type="email"
+					name="email"
+					placeholder="you@email.com"
+					autocomplete="email"
+					required
+					maxlength={data.emailMaxLength}
+					value={data.email ?? ''}
+					aria-invalid={rsvp.error ? 'true' : undefined}
+					aria-describedby="landing-fine"
+				/>
+				{#each Object.entries(data.attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
+				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>RSVP!</button>
+			{/if}
 			{@html inlineSvg(trailRightSvg, 'landing-trail landing-trail--right')}
 		</form>
 		<p class="landing-fine" id="landing-fine" aria-live="polite">

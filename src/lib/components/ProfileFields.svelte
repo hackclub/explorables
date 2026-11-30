@@ -3,15 +3,15 @@
 	import TextField from './TextField.svelte';
 	import { ADDRESS_FIELDS, type AddressField, type Errors, MAX_LENGTH } from '#lib/signup-form.ts';
 
-	// Fields shared by the signup form (/signup) and the edit form (/status): first name, project link, and the optional
-	// sticker address. The signup form adds email after the name and the age box after the project link.
+	// Fields shared by the signup form (/signup) and the edit form (/status): the project link and the optional sticker
+	// address. The signup form adds the email before the project link and the age box after it.
 	type Props = {
-		values: { first_name: string | null; project_link: string } & Partial<Record<AddressField, string | null>>;
+		values: { project_link: string } & Partial<Record<AddressField, string | null>>;
 		errors: Errors;
-		afterName?: Snippet;
+		beforeProject?: Snippet;
 		afterProject?: Snippet;
 	};
-	let { values, errors, afterName, afterProject }: Props = $props();
+	let { values, errors, beforeProject, afterProject }: Props = $props();
 
 	const ADDRESS: Record<AddressField, [label: string, autocomplete: HTMLInputElement['autocomplete']]> = {
 		address_line1: ['Address', 'address-line1'],
@@ -24,17 +24,7 @@
 	const addressOpen = $derived(ADDRESS_FIELDS.some((field) => values[field] || errors[field]));
 </script>
 
-<TextField
-	field="first_name"
-	label="First name"
-	value={values.first_name}
-	error={errors.first_name}
-	autocomplete="given-name"
-	maxlength={MAX_LENGTH.first_name}
-	required
-/>
-
-{@render afterName?.()}
+{@render beforeProject?.()}
 
 <TextField
 	field="project_link"

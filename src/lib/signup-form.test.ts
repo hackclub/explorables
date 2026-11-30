@@ -30,7 +30,6 @@ describe('validateSignup', () => {
 
 	test('requires every core field, one message each', () => {
 		expect(check({ first_name: ' ', email: '', project_link: '', age_confirmed: '0' }).errors).toEqual({
-			first_name: 'Enter your first name.',
 			email: 'Enter your email.',
 			age_confirmed: 'You must be 13-18.',
 			project_link: 'Paste your project link.'
@@ -79,7 +78,6 @@ describe('validateSignup', () => {
 	test("edits from /status don't need the email or age box, but still check the rest", () => {
 		const { errors } = check({ first_name: '', project_link: 'nope', city: 'Shelburne' }, 'status');
 		expect(Object.keys(errors) as Field[]).toEqual([
-			'first_name',
 			'project_link',
 			'address_line1',
 			'state',

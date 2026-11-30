@@ -14,7 +14,7 @@ describe('/status', () => {
 		const back = await browser.logIn({ email: 'ada@example.com', sub: 'hca-ada' });
 		expect(back.location).toBe('/status');
 		const page = await browser.follow(back);
-		expect(page.texts('h2')).toContain("You're on the waitlist");
+		expect(page.texts('h2')).toContain("You're signed up");
 		expect(page.texts('li').join('\n')).toMatch(/Stickers: not requested/);
 		expect((await findSignup(signup.id)).hcaSub).toBe('hca-ada');
 	});
@@ -29,17 +29,17 @@ describe('/status', () => {
 		const signup = await createSignup();
 		const browser = new Browser();
 		await browser.logIn();
-		let page = await browser.post('/status', { first_name: 'Adaline', project_link: PROJECT, city: '' });
-		expect(page.location).toBe('/status?saved=1');
-		expect((await findSignup(signup.id)).firstName).toBe('Adaline');
+		let page = await browser.post('/status', { project_link: PROJECT, city: 'Shelburne' });
+		expect(page.status).toBe(422); // (a city, but no rest of the address)
+		expect((await findSignup(signup.id)).city).toBeNull();
 
-		page = await browser.post('/status', { first_name: '', project_link: PROJECT });
-		expect(page.status).toBe(422);
-		expect(page.texts('#signup_first_name_error')).toEqual(['Enter your first name.']);
-		expect((await findSignup(signup.id)).firstName).toBe('Adaline');
+		page = await browser.post('/status', { project_link: PROJECT, city: '' });
+		expect(page.location).toBe('/status?saved=1');
+		// The form doesn't ask for a first name, so the stored one stays.
+		expect((await findSignup(signup.id)).firstName).toBe('Ada');
 	});
 
 	test('editing after the session ends is a 401', async () => {
-		expect((await new Browser().post('/status', { first_name: 'X' })).status).toBe(401);
+		expect((await new Browser().post('/status', { project_link: PROJECT })).status).toBe(401);
 	});
 });

@@ -60,7 +60,28 @@
 	outline: none;
 	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) #fff;
 }
+/* Signed up: the field and button become one box (the button's color), as wide as both, that says so; it pops in
+   with the spring (the hero's, landing.css). */
+.signup-form-done {
+	display: grid;
+	place-items: center;
+	width: calc((544 + var(--signup-button-width)) * var(--w));
+	height: calc(74 * var(--w));
+	margin: 0;
+	border-radius: calc(12 * var(--w));
+	background: var(--signup-button);
+	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--signup-shadow);
+	padding-bottom: 0.14em; /* (looks centered: landing.css) */
+	color: #fff;
+	font-size: calc(36 * var(--w));
+	font-weight: 700;
+	line-height: 1;
+	animation: landing-form-done-pop var(--spring-duration) var(--spring) both;
+}
 @media (prefers-reduced-motion: reduce) {
+	.signup-form-done {
+		animation: none;
+	}
 	.signup-form :is(input, button) {
 		transition-duration: 100ms;
 		transition-timing-function: ease-out;
@@ -91,5 +112,13 @@
 		flex: none;
 		width: auto;
 		padding: 0 1.25rem;
+	}
+	.signup-form-done {
+		flex: 1;
+		width: auto;
+		height: 2.75rem;
+		border-radius: 0.625rem;
+		box-shadow: 5px 5px 0 var(--signup-shadow);
+		font-size: 1.0625rem;
 	}
 }

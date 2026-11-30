@@ -7,8 +7,11 @@
 	const stickers = $derived(page.url.searchParams.get('stickers') === '1');
 </script>
 
-<Head title="You're on the waitlist" />
-<h1>You're on the waitlist</h1>
-<p>We'll email you when Part 2 opens on {Program.PART_2_OPENS}.</p>
-{#if stickers}<p>Stickers are on the way.</p>{/if}
-<p><a href="/status">Check your status</a> anytime.</p>
+<Head title="Thanks for submitting!" />
+<h1>Thanks for submitting!</h1>
+{#if stickers}
+	<p>We'll check out your Hour of AI project and send your stickers to the address you gave us.</p>
+{:else}
+	<p>We'll check out your Hour of AI project and email you to get your stickers to you.</p>
+{/if}
+<p>The {Program.NAME} launches on {Program.LAUNCH_DATE}, and we'll email you then too.</p>

@@ -76,7 +76,7 @@ describe('signing up', () => {
 			signupForm({ address_line1: '15 Falls Rd', city: 'Shelburne', state: 'VT', postal_code: '05482', country: 'USA' })
 		);
 		expect(page.location).toBe('/thanks?stickers=1');
-		expect((await browser.follow(page)).texts('p')).toContain('Stickers are on the way.');
+		expect((await browser.follow(page)).texts('p').join('\n')).toMatch(/send your stickers to the address you gave us/);
 	});
 
 	test('errors re-render the form with what was typed, marking each field', async () => {
@@ -85,7 +85,7 @@ describe('signing up', () => {
 			signupForm({ first_name: '', project_link: 'https://scratch.mit.edu/x', city: 'Shelburne' })
 		);
 		expect(page.status).toBe(422);
-		expect(page.all('[role=alert] li')).toHaveLength(3); // name, link, and one "Needed for stickers." for the address
+		expect(page.all('[role=alert] li')).toHaveLength(2); // the link, and one "Needed for stickers." for the address
 		const link = page.document.querySelector('#signup_project_link[aria-invalid=true]');
 		expect(link?.getAttribute('value')).toBe('https://scratch.mit.edu/x');
 		expect(page.texts('#signup_project_link_error')).toEqual(['Not an AI Makerspace link. Use the Share button.']);
@@ -118,16 +118,16 @@ describe('signing up', () => {
 		expect([second.ref, second.utmSource, second.utmCampaign]).toEqual([null, null, 'fall']);
 	});
 
-	test("logged in, the signup uses the login email and starts from the account's name", async () => {
+	test("logged in, the signup uses the login email and the account's name", async () => {
 		const browser = new Browser();
 		await browser.logIn({ email: 'ada@hackclub.com', givenName: 'Ada' });
 		const page = await browser.get('/signup?email=someone-else@example.com');
 		const email = page.document.querySelector('#signup_email[readonly]');
 		expect(email?.getAttribute('value')).toBe('ada@hackclub.com');
-		expect(page.document.querySelector('#signup_first_name')?.getAttribute('value')).toBe('Ada');
+		expect(page.document.querySelector('#signup_first_name')).toBeNull();
 
-		await browser.post('/signup', signupForm({ email: 'someone-else@example.com' }));
-		expect((await allSignups()).map((s) => s.email)).toEqual(['ada@hackclub.com']);
+		await browser.post('/signup', signupForm({ email: 'someone-else@example.com', first_name: '' }));
+		expect((await allSignups()).map((s) => [s.email, s.firstName])).toEqual([['ada@hackclub.com', 'Ada']]);
 	});
 
 	test('rejects a form posted from another site', async () => {

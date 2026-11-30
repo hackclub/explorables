@@ -417,6 +417,36 @@ body:has(.landing) {
 		transition-timing-function: ease-out;
 	}
 }
+/* Signed up: the field and button become one blue box, as wide as both, that says so; it pops in with the spring. */
+.landing-form-done {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: calc(768 * var(--u));
+	height: max(calc(74 * var(--u)), 2.75rem);
+	margin: 0;
+	border-radius: calc(12 * var(--u));
+	background: var(--logo-blue);
+	box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 var(--dark-purple);
+	/* (Lifted a little, so it looks centered: it's mostly lowercase letters, which sit low in the line.) */
+	padding-bottom: 0.14em;
+	color: #fff;
+	font-size: max(calc(36 * var(--u)), 1.0625rem);
+	font-weight: 700;
+	line-height: 1;
+	animation: landing-form-done-pop var(--spring-duration) var(--spring) both;
+}
+@keyframes landing-form-done-pop {
+	from {
+		opacity: 0;
+		scale: 0.9;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.landing-form-done {
+		animation: none;
+	}
+}
 /* Trails: SVGs placed in design pixels from the form's top left, under the hero's content. Each path runs on past its
    drawn end in its final direction for 2600px, under the sections below (or clipped, on /stickers), so it always
    reaches the bottom of the hero. */
@@ -1018,6 +1048,12 @@ body:has(.landing) {
 	}
 	.landing-form button:focus-visible {
 		--ring: inset 0 0 0 3px #fff;
+	}
+	.landing-form-done {
+		flex: 1;
+		width: auto;
+		border-radius: 0.625rem;
+		box-shadow: 5px 5px 0 var(--dark-purple);
 	}
 	/* The trails come along, scaled to the form (768 design pixels wide), still starting under the field and button. */
 	.landing-trail {

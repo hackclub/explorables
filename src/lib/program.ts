@@ -1,7 +1,7 @@
 // Program copy, so names and dates change in one place.
 export const Program = {
 	NAME: 'Explorables Challenge',
-	PART_2_OPENS: 'December 7',
+	LAUNCH_DATE: 'December 7',
 	CONTACT_EMAIL: 'explorables@hackclub.com',
 	// The guide for teachers (a PDF in static/), linked under each sign-up once there is one: until then, null, and the
 	// link doesn't show.

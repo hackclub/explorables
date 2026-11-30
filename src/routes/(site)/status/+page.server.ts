@@ -3,7 +3,7 @@ import { signupForLogin, updateSignup } from '#lib/server/signups.ts';
 import { readSignupForm, validateSignup, wantsStickers } from '#lib/signup-form.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-// /status: log in with Hack Club Auth to see your signup, and edit your name, project and stickers.
+// /status ("Your signup"): log in with Hack Club Auth to see your signup, and edit your project and stickers.
 
 const findSignup = (user: App.Locals['user']) => (user ? signupForLogin(user) : null);
 
@@ -13,7 +13,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		saved: url.searchParams.get('saved') === '1',
 		signup: signup && {
 			email: signup.email,
-			first_name: signup.firstName,
 			project_link: signup.projectUrl,
 			project_url: signup.projectUrl,
 			address_line1: signup.addressLine1,

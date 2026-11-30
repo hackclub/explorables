@@ -11,8 +11,8 @@
 	const errors = $derived(form?.errors ?? {});
 </script>
 
-<Head title="Your status" />
-<h1>Your status</h1>
+<Head title="Your signup" />
+<h1>Your signup</h1>
 
 {#if !data.user}
 	<p>Log in with the email you signed up with.</p>
@@ -25,8 +25,8 @@
 {:else}
 	{#if data.saved && !form}<p role="status">Saved.</p>{/if}
 
-	<h2>You're on the waitlist</h2>
-	<p>We'll email <strong>{data.signup.email}</strong> when Part 2 opens on {Program.PART_2_OPENS}.</p>
+	<h2>You're signed up</h2>
+	<p>We'll email <strong>{data.signup.email}</strong> when the {Program.NAME} launches on {Program.LAUNCH_DATE}.</p>
 	<!-- The saved values, even while showing an edit that didn't validate. -->
 	<ul>
 		<li>Project: <a href={data.signup.project_url}>{data.signup.project_url}</a></li>

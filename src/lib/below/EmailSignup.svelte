@@ -1,7 +1,8 @@
 <script lang="ts">
 	// An email sign-up below the fold (styled by signup.css; the section places it and picks its colors through
 	// `class` and `style`). Signs up exactly like the RSVP at the top (the landing page's rsvp action): just the email,
-	// ref/utm along. Done, the button says so; the section shows any problem in its fine print (describedBy).
+	// ref/utm along. Done, the field and button become one box (the button's color) that says so; the section shows any
+	// problem in its fine print (describedBy).
 	import './signup.css';
 	import { enhance } from '$app/forms';
 	import type { Attribution } from '#lib/attribution.ts';
@@ -26,20 +27,24 @@
 </script>
 
 <form method="post" action="?/rsvp" class={['signup-form', className]} {style} use:enhance>
-	<label for={id} class="visually-hidden">Email</label>
-	<input
-		{@attach typingSound(SITE_KEYBOARD)}
-		{id}
-		type="email"
-		name="email"
-		placeholder="you@email.com"
-		autocomplete="email"
-		required
-		maxlength={emailMaxLength}
-		value={email ?? ''}
-		aria-invalid={rsvp.error ? 'true' : undefined}
-		aria-describedby={describedBy}
-	/>
-	{#each Object.entries(attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
-	<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{rsvp.done ? 'You’re in!' : label}</button>
+	{#if rsvp.done}
+		<p class="signup-form-done" role="status">You&rsquo;re in!</p>
+	{:else}
+		<label for={id} class="visually-hidden">Email</label>
+		<input
+			{@attach typingSound(SITE_KEYBOARD)}
+			{id}
+			type="email"
+			name="email"
+			placeholder="you@email.com"
+			autocomplete="email"
+			required
+			maxlength={emailMaxLength}
+			value={email ?? ''}
+			aria-invalid={rsvp.error ? 'true' : undefined}
+			aria-describedby={describedBy}
+		/>
+		{#each Object.entries(attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
+		<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{label}</button>
+	{/if}
 </form>

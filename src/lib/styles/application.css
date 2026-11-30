@@ -1,5 +1,5 @@
-/* Intentionally unstyled until the real design lands: browser defaults, Times,
-   black on white. Only layout lives here. Brand tokens wait in tokens.css. */
+/* Every page's base, and the plain pages' look (.plain: all but the landing page and its link preview, which bring
+   their own): the landing page's in its simplest form, until those pages get a design. Brand tokens: tokens.css. */
 
 /* Josh Comeau's CSS reset (joshwcomeau.com/css/custom-css-reset), minus the
    margin reset: default spacing is what keeps this unstyled page readable. */
@@ -51,7 +51,7 @@ h6 {
 
 body {
 	margin: 0;
-	font-family: "Times New Roman", Times, serif;
+	font-family: var(--font-body);
 	color: #000;
 	background: #fff;
 	color-scheme: light;
@@ -171,4 +171,164 @@ td button {
 }
 .filters [aria-current="page"] {
 	font-weight: bold;
+}
+
+/* The plain pages: the sky behind (the landing page's light blue, with its painted clouds at 58%), the page in a white
+   card with a hard purple shadow, Tilt Warp headings, links in the logo's blue, and the landing page's buttons and
+   fields. */
+.plain {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	min-height: 100svh;
+	background: var(--light-blue);
+	color: #191726;
+	line-height: 1.5;
+}
+body:has(.plain) {
+	background: var(--light-blue);
+}
+.plain::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	background: url("../assets/images/landing/clouds.webp") center top / max(100%, 80rem) auto no-repeat;
+	opacity: 0.58;
+	pointer-events: none;
+}
+.plain > header nav {
+	padding-block: 1.25rem 0.75rem;
+}
+.header-logo img {
+	width: auto;
+	height: 2.75rem;
+}
+.plain main {
+	padding: clamp(1.5rem, 5vw, 2.5rem);
+	border-radius: 1rem;
+	background: #fff;
+	box-shadow: 6px 6px 0 var(--dark-purple);
+}
+.plain main > :first-child {
+	margin-top: 0;
+}
+.plain main > :last-child {
+	margin-bottom: 0;
+}
+.plain :is(h1, h2, h3) {
+	font-family: var(--font-heading);
+	font-weight: 400;
+	line-height: 1.1;
+}
+.plain h1 {
+	margin-bottom: 1rem;
+	font-size: clamp(2rem, 7vw, 2.75rem);
+}
+.plain h2 {
+	font-size: 1.5rem;
+}
+.plain a {
+	color: var(--logo-blue);
+	text-decoration-thickness: 0.08em;
+	text-underline-offset: 0.15em;
+}
+.plain > header a,
+.plain > footer a {
+	font-weight: 600;
+}
+.plain > footer {
+	margin-top: 2rem;
+	font-size: 0.9375rem;
+}
+.plain > footer a {
+	color: var(--dark-purple);
+}
+
+/* Buttons: magenta, on a hard purple shadow; they lift on hover and press down when clicked, like the RSVP. In the
+   header (Log out), a quiet outlined one. */
+.plain button {
+	--lift: 0px;
+	padding: 0.6rem 1.25rem;
+	border: 0;
+	border-radius: 0.625rem;
+	background: var(--pink);
+	box-shadow: calc(4px + var(--lift)) calc(4px + var(--lift)) 0 var(--dark-purple);
+	color: #fff;
+	font-weight: 700;
+	cursor: pointer;
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+@media (hover: hover) {
+	.plain button:hover {
+		--lift: 2px;
+	}
+}
+.plain button:active {
+	--lift: -3px;
+	transition-duration: 40ms;
+}
+.plain > header button {
+	padding: 0.35rem 0.85rem;
+	background: #fff;
+	box-shadow: inset 0 0 0 2px var(--dark-purple);
+	color: var(--dark-purple);
+	translate: none;
+}
+.plain :is(button, input, summary, a):focus-visible {
+	outline: 3px solid var(--logo-blue);
+	outline-offset: 2px;
+}
+
+/* Fields: white, outlined in purple; labels in semibold. */
+.plain label {
+	font-weight: 600;
+}
+.plain :is(input[type="text"], input[type="email"], input[type="url"]) {
+	padding: 0.6rem 0.85rem;
+	border: 2px solid var(--dark-purple);
+	border-radius: 0.625rem;
+	background: #fff;
+	color: inherit;
+}
+.plain input::placeholder {
+	color: rgb(0 0 0 / 45%);
+}
+.plain input[aria-invalid="true"] {
+	border-color: var(--pink);
+}
+.plain input[type="checkbox"] {
+	accent-color: var(--pink);
+	width: 1.125rem;
+	height: 1.125rem;
+}
+.plain summary {
+	font-weight: 600;
+	cursor: pointer;
+}
+
+/* Messages: problems in pink, news in blue. */
+.plain :is([role="alert"], [role="status"]) {
+	border: 2px solid var(--logo-blue);
+	border-radius: 0.625rem;
+	background: #eaf6ff;
+}
+.plain [role="alert"] {
+	border-color: var(--pink);
+	background: #fdeaf2;
+}
+
+/* The admin table: light rules, the header row in sky blue. */
+.plain :is(th, td) {
+	border-color: #c4dcef;
+}
+.plain th {
+	background: var(--light-blue);
+}
+.plain form span[id$="_error"] {
+	color: var(--pink);
 }

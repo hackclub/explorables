@@ -88,7 +88,6 @@ export function validateSignup(
 	for (const [field, max] of Object.entries(MAX_LENGTH) as [keyof typeof MAX_LENGTH, number][]) {
 		if ((values[field] ?? '').length > max) add(field, `Too long (max ${max} characters).`);
 	}
-	if ((form === 'signup' || form === 'status') && !values.first_name) add('first_name', 'Enter your first name.');
 	if (form !== 'status') {
 		if (!values.email) add('email', 'Enter your email.');
 		else if (!EMAIL.test(values.email)) add('email', 'Not an email address.');

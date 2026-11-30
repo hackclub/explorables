@@ -4,24 +4,27 @@
 	import Head from '#lib/components/Head.svelte';
 	import ProfileFields from '#lib/components/ProfileFields.svelte';
 	import TextField from '#lib/components/TextField.svelte';
-	import { Program } from '#lib/program.ts';
 	import { type Errors, MAX_LENGTH, type SignupInput } from '#lib/signup-form.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	// What to show in the fields: what was just submitted (after a problem), else the starting values.
-	const values: Pick<SignupInput, 'first_name' | 'email' | 'project_link' | 'age_confirmed'> = $derived(
-		form?.input ?? { first_name: data.firstName, email: data.email, project_link: '', age_confirmed: false }
+	const values: Pick<SignupInput, 'email' | 'project_link' | 'age_confirmed'> = $derived(
+		form?.input ?? { email: data.email, project_link: '', age_confirmed: false }
 	);
 	const errors: Errors = $derived(form?.errors ?? {});
 	const attribution = $derived(form?.attribution ?? data.attribution);
 </script>
 
-<!-- Placeholder page, unstyled for now. -->
-<Head />
-<h1>{Program.NAME}</h1>
-<p>Pretend there's a bunch of pretty art and good info here</p>
+<Head title="Get free stickers" />
+<h1>Get free stickers</h1>
+<p>
+	Submit the link to your Hour of AI project, and we&rsquo;ll send you stickers and swag, <strong>
+		completely for free
+	</strong>
+	:)
+</p>
 
 <form method="post" use:enhance>
 	<ErrorSummary {errors} />
@@ -32,7 +35,7 @@
 	{#each Object.entries(attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
 
 	<ProfileFields {values} {errors}>
-		{#snippet afterName()}
+		{#snippet beforeProject()}
 			<TextField
 				field="email"
 				type="email"

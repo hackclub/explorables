@@ -38,7 +38,7 @@
 			<span class="landing-line">get free prizes!</span>
 		</h1>
 		<p class="landing-copy">{before}<em>anything</em>{after}</p>
-		<p class="landing-copy">RSVP to get notified when we launch on <strong>{Program.PART_2_OPENS}.</strong></p>
+		<p class="landing-copy">RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
 	</main>
 	<section class="landing-stickers">
 		<svg class="landing-stickers-badge" viewBox="-280 680 900 559" aria-hidden="true">

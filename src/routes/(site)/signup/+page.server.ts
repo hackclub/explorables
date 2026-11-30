@@ -4,12 +4,11 @@ import { createSignup, DuplicateEmail } from '#lib/server/signups.ts';
 import { MAX_LENGTH, readSignupForm, validateSignup, wantsStickers } from '#lib/signup-form.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-// Signing up for the waitlist. The landing page (/) asks for an email, which a plain GET carries here for the rest.
+// Signing up (for stickers, with the project link). The landing page (/) asks for an email, which a plain GET carries here for the rest.
 // Works without JavaScript: errors re-render the form, success redirects (303) to /thanks.
 
 export const load: PageServerLoad = ({ locals, url }) => ({
 	email: locals.user?.email ?? (url.searchParams.get('email') ?? '').trim().slice(0, MAX_LENGTH.email),
-	firstName: locals.user?.givenName ?? null,
 	// ref/utm from the URL ride along in hidden fields (works with cookies blocked); the cookie is the fallback.
 	attribution: readAttribution(url.searchParams)
 });
@@ -18,8 +17,12 @@ export const actions: Actions = {
 	default: async ({ request, locals, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const input = readSignupForm(form);
-		// Logged in: the signup always uses the login email, so /status can find it.
-		if (locals.user) input.email = locals.user.email;
+		// Logged in: the signup always uses the login email, so /status can find it (and the login's first name, as the
+		// form no longer asks for one).
+		if (locals.user) {
+			input.email = locals.user.email;
+			input.first_name = locals.user.givenName;
+		}
 		const attribution = readAttribution(form);
 
 		const { values, errors } = validateSignup(input, { form: 'signup' });
