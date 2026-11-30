@@ -23,6 +23,12 @@ describe('wildcard referral links', () => {
 		expect([signup.ref, signup.utmCampaign]).toEqual(['codeai', 'launch']);
 	});
 
+	test('/edu goes to the Educator Guide, keeping its parameters', async () => {
+		const page = await new Browser().get('/edu?utm_source=codeai');
+		expect(page.status).toBe(302);
+		expect(page.location).toBe('/educator-guide?utm_source=codeai');
+	});
+
 	test('pages, the stickers panel and longer paths are not codes', async () => {
 		const browser = new Browser();
 		expect((await browser.get('/stickers')).status).toBe(200);
