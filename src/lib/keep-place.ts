@@ -1,15 +1,8 @@
-// Keeps what's in the middle of the window in place while the window resizes. The page scales with the window's width
-// (design pixels), so on a resize everything above moves by a different amount and the browser's own scroll position
-// (and its scroll anchoring) lands somewhere else. Instead: whenever the page is scrolled, note where the middle of the
-// window is within the section there (as a fraction of the section's height, which scales with it); after a resize,
-// scroll so that the same point is in the middle again. Only a change of width counts: the page doesn't scale with the
-// height, and on phones the height changes all the time while scrolling (the browser's bars hiding and showing), where
-// scrolling back would fight the reader's own scrolling.
-
+// width changes only: mobile browser bars change the height while scrolling
 export function keepPlaceOnResize(): () => void {
 	const root = document.documentElement;
 	const before = root.style.overflowAnchor;
-	root.style.overflowAnchor = 'none'; // (ours instead of the browser's: the two would fight)
+	root.style.overflowAnchor = 'none'; // browser scroll anchoring would fight the restore
 	let place: { section: Element; at: number } | null = null;
 	let resizing = 0;
 	let width = innerWidth;
@@ -31,8 +24,7 @@ export function keepPlaceOnResize(): () => void {
 			const off = box.top + place.at * box.height - middle();
 			if (Math.abs(off) > 0.5) scrollBy({ top: off, behavior: 'instant' });
 		}
-		// (Scroll events come a frame later, so ours is already ignored by then.) The resize's own scrolling settles a moment
-		// later; only then is a scroll the reader's again.
+		// the resize's own scroll events arrive late
 		clearTimeout(resizing);
 		resizing = window.setTimeout(() => {
 			resizing = 0;

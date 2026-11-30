@@ -1,8 +1,5 @@
 <script lang="ts">
-	// The link preview's picture (og:image, 1200 by 630): the top of the landing page as on a 1920-wide window, at
-	// 62.5%, without the sign-up (from the design's "ogimg" frame). Built from the landing page's own styles, pictures
-	// and copy (Program), so when the top of the landing page changes, shoot it again: `pnpm og-image`
-	// (scripts/og-image.js) writes static/og-image.png. Not a page for people: no footer, not indexed.
+	// scripts/og-image.js shoots this into static/og-image.png
 	import '#lib/styles/landing.css';
 	import cursorSvg from '#lib/assets/images/landing/cursor.svg?raw';
 	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
@@ -17,7 +14,6 @@
 	import { Program } from '#lib/program.ts';
 
 	const LETTERS = [...'explorable'];
-	// The landing page's copy is the description, word for word, with "anything" in italics.
 	const [before, after] = Program.DESCRIPTION.split('anything');
 </script>
 
@@ -59,8 +55,6 @@
 </div>
 
 <style>
-	/* Exactly the picture's size, over everything else, at 62.5% of the design; the badge a little lower than on the
-	   page (as drawn), with no button; still, the star not turning. */
 	.og-image {
 		--u: 0.625px;
 		position: fixed;

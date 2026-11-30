@@ -1,8 +1,4 @@
-/* Sticker pictures (Sticker.svelte, stickers/controller.ts). On its spot, the page places, sizes and tilts each one (its
-   own class sets left, top, width, height and rotate, and may animate `translate` to slide or drop it in); stuck
-   somewhere by someone, it's placed inline in its page's sticker layer. Stickers stick, so they sit still and never
-   change size. They let clicks through: the controller finds them itself, by their own pixels, not their boxes. */
-
+/* the controller hit-tests stickers by their pixels */
 .sticker {
 	display: block;
 	max-width: none;
@@ -22,21 +18,17 @@
 	-webkit-touch-callout: none;
 }
 
-/* Over a sticker's picture (only there), the cursor says it can be picked up. */
 html.sticker-hover,
 html.sticker-hover * {
-	/* biome-ignore lint/complexity/noImportantStyles: over a sticker, its cursor wins over whatever is under it. */
+	/* biome-ignore lint/complexity/noImportantStyles: beats the cursor of everything under it */
 	cursor: grab !important;
 }
 html.sticker-grabbing,
 html.sticker-grabbing * {
-	/* biome-ignore lint/complexity/noImportantStyles: while one is carried, its cursor wins everywhere. */
+	/* biome-ignore lint/complexity/noImportantStyles: beats every cursor on the page */
 	cursor: grabbing !important;
 }
 
-/* Hovering catches a soft light where the pointer is (--shine-x and --shine-y, from the controller), cut to the
-   sticker's shape (a mask from its own picture, so it never spills past the edge). A holographic one (the Log On
-   campfire) also shows a faint band of color through the pointer that slides along with it. */
 .sticker::after {
 	content: "";
 	position: absolute;
@@ -67,8 +59,6 @@ html.sticker-grabbing * {
 		calc(76.5% - var(--shine-x, 50%) / 2) 0 / 300% 100% no-repeat;
 	mix-blend-mode: overlay;
 }
-/* One shiny only in part (the Hack Club Inside chip's foil rim) shows that band there alone (--holo-mask), over the
-   soft light the rest catches. */
 .sticker--holo-part::before {
 	content: "";
 	position: absolute;
@@ -97,8 +87,7 @@ html.sticker-grabbing * {
 	transition-duration: 250ms;
 }
 
-/* The sticker in someone's hand: a canvas in the top layer (a popover, opened only then), placed by the controller,
-   with the popover's own look undone. */
+/* undoes the popover's ua styles */
 .sticker-hand {
 	position: fixed;
 	inset: auto;
