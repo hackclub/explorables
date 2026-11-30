@@ -1,0 +1,231 @@
+/* "Who's Hack Club?" (WhosHackClub.svelte). Design pixels from the section's top (y 8769 in the design). */
+
+.who {
+	background: #fff;
+}
+.who-heading {
+	text-align: center;
+}
+.who-heading a {
+	color: var(--magenta);
+	text-decoration: none;
+}
+/* Hack Club's name, linked to its site: in the heading, underlined only on hover; in the copy, as written, lightly
+   underlined. */
+.who-copy .who-hc {
+	color: inherit;
+	text-decoration-thickness: calc(2 * var(--w));
+	text-underline-offset: calc(5 * var(--w));
+}
+@media (hover: hover) {
+	.who-heading a:hover {
+		text-decoration: underline;
+		text-decoration-thickness: calc(5 * var(--w));
+		text-underline-offset: calc(8 * var(--w));
+	}
+}
+.who-copy {
+	line-height: 1.2;
+	text-align: center;
+}
+.who-copy p {
+	margin: 0;
+}
+.who-copy p + p {
+	margin-top: 1.2em;
+}
+.who-more {
+	color: var(--magenta);
+	font-style: italic;
+	line-height: 1.2;
+	text-align: center;
+}
+.who-more a {
+	color: inherit;
+}
+.who-subheading {
+	font-family: var(--font-heading);
+	font-size: calc(50 * var(--w));
+	font-weight: 400;
+	line-height: 1;
+	text-align: center;
+}
+/* The Stardance link, in sky blue. */
+.who-link {
+	color: var(--sky-blue);
+	text-decoration: underline;
+	text-decoration-thickness: calc(2 * var(--w));
+	text-underline-offset: calc(5 * var(--w));
+}
+
+/* Stardance's numbers: three boxes outlined in sky blue, 354 by 220, 41 apart; the number in Tilt Warp, what it
+   counts under it. */
+.who-stats {
+	display: flex;
+	gap: calc(41 * var(--w));
+	padding: 0;
+	list-style: none;
+}
+.who-stats li {
+	box-sizing: border-box;
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: calc(354 * var(--w));
+	height: calc(220 * var(--w));
+	padding: calc(47 * var(--w)) calc(14 * var(--w)) 0;
+	border-radius: calc(12 * var(--w));
+	outline: calc(8 * var(--w)) solid var(--sky-blue);
+	outline-offset: calc(-4 * var(--w));
+	text-align: center;
+}
+.who-stats strong {
+	white-space: nowrap;
+	font-family: var(--font-heading);
+	font-size: calc(72 * var(--w));
+	font-weight: 400;
+	line-height: 1;
+}
+.who-stats span {
+	max-width: calc(290 * var(--w));
+	margin-top: calc(11 * var(--w));
+	line-height: 1.2;
+}
+
+/* The partners' logos (PartnerLogos): the header's row, scaled up to the 1232 drawn here (Hour of AI 398 wide). */
+.who-partners {
+	--partner-unit: calc(398 / 234.89 * var(--w));
+}
+.who-partners .partner-logos {
+	justify-content: center;
+}
+
+/* The trails down each side (below.css makes their dashes flow), and the stickers along them, each placed and tilted as
+   drawn against its side of the window (its unrotated box). */
+.who-trail--left {
+	--x: -90;
+	--y: 184;
+	--width: 491;
+}
+.who-trail--right {
+	--x: -175;
+	--y: 183;
+	--width: 548;
+}
+.who .who-sticker {
+	position: absolute;
+	top: calc(var(--y) * var(--w));
+	width: calc(var(--width) * var(--w));
+	height: calc(var(--height) * var(--w));
+	rotate: var(--tilt);
+}
+.who .who-sticker--left {
+	left: calc(var(--x) * var(--w));
+}
+.who .who-sticker--right {
+	right: calc(var(--x) * var(--w));
+}
+.who-sticker--cd-player {
+	--x: 27.1;
+	--y: 330.2;
+	--width: 336;
+	--height: 200;
+	--tilt: 9.4deg;
+}
+.who-sticker--stay-determined {
+	--x: 52.8;
+	--y: 715.6;
+	--width: 256;
+	--height: 111;
+	--tilt: -17.8deg;
+}
+.who-sticker--tamagotchi {
+	--x: 127.9;
+	--y: 1061.6;
+	--width: 256.2;
+	--height: 268.5;
+	--tilt: -19.1deg;
+}
+.who-sticker--hack-club-inside {
+	--x: 59.1;
+	--y: 1466.1;
+	--width: 199;
+	--height: 199;
+	--tilt: 2.4deg;
+}
+.who-sticker--enjoy-hack-club {
+	--x: 55.7;
+	--y: 1814.7;
+	--width: 288;
+	--height: 153;
+	--tilt: -13.2deg;
+}
+.who-sticker--japanese {
+	--x: 0.2;
+	--y: 412.5;
+	--width: 342;
+	--height: 210.7;
+	--tilt: 7.9deg;
+}
+.who-sticker--hack-to-the-future {
+	--x: 19.9;
+	--y: 730.1;
+	--width: 317.9;
+	--height: 180.8;
+	--tilt: -9.9deg;
+}
+.who-sticker--ramen {
+	--x: 19;
+	--y: 1032;
+	--width: 332;
+	--height: 257;
+	--tilt: 0deg;
+}
+.who-sticker--house {
+	--x: 8.6;
+	--y: 1452.5;
+	--width: 311;
+	--height: 267.7;
+	--tilt: 17deg;
+}
+
+@media (max-width: 1119px) {
+	.who {
+		padding-top: 5rem;
+	}
+	.who .who-sticker {
+		display: none;
+	}
+	.who-subheading {
+		margin-top: 2rem;
+		font-size: var(--h3);
+	}
+	/* Side by side while they fit (about 11rem each), else one under another. */
+	.below .who-stats {
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+		width: 100%;
+	}
+	.who-stats li {
+		flex: 1 1 11rem;
+		justify-content: center;
+		height: auto;
+		padding: 1rem 0.75rem;
+		border-radius: 0.625rem;
+		outline-width: 4px;
+		outline-offset: -2px;
+	}
+	.who-stats strong {
+		font-size: 2.25rem;
+	}
+	.who-stats span {
+		max-width: none;
+		margin-top: 0.25rem;
+	}
+	/* (The row, 727 units wide, scaled to fit the screen.) */
+	.who-partners {
+		--partner-unit: min(0.75px, (100vw - 2.5rem) / 727);
+	}
+}

@@ -1,0 +1,219 @@
+/* "What's an explorable?" (WhatIsAnExplorable.svelte, FriendsCounter.svelte). Design pixels from the green's top. */
+
+.what {
+	background: var(--green);
+}
+/* "What's an" in white, "explorable?" in the dark ink, outlined in green, right-aligned in its box. */
+.what-heading {
+	--outline: var(--green);
+	color: #fff;
+	text-align: right;
+}
+.what-heading span {
+	color: var(--ink);
+}
+.what-definition {
+	--border: var(--green);
+	padding: calc(17.5 * var(--w)) calc(20 * var(--w));
+	text-align: center;
+}
+.what-short {
+	--border: var(--green);
+	padding: calc(17.5 * var(--w)) calc(20 * var(--w));
+	text-align: center;
+}
+
+/* The dashed trails at the sides (below.css makes their dashes flow). */
+.what-trail--left {
+	--x: -67;
+	--y: 61;
+	--width: 413;
+}
+.what-trail--right {
+	--x: -33;
+	--y: 523;
+	--width: 355;
+}
+
+/* The leaves' groups, by their boxes in the design: the left one starts at x -75 (y 1785), the right one ends at
+   x 1978 (y 1405), relative to the section's top at y 1243. */
+.what-leaves--left {
+	--x: -75;
+	--y: 542;
+}
+.what-leaves--right {
+	--x: -58;
+	--y: 162;
+}
+
+/* The "Imagine this..." card (a browser window, below.css): under the bar, its three lines' words evenly spaced
+   (baselines 82 apart, room for the stepper's arrows), then the crowd and the total. */
+.what-imagine {
+	height: calc(656 * var(--w));
+	text-align: center;
+}
+.what-imagine > * {
+	position: absolute;
+	left: 0;
+	right: 0;
+	margin: 0;
+}
+.what-imagine-intro {
+	top: calc(82 * var(--w));
+}
+.what-imagine-line--1 {
+	/* (5.5 higher than the rhythm: the stepper's taller box sets this line's words 5.5 lower in it, so its baseline
+	   lands 82 below the first line's, like the third's below it.) */
+	top: calc(158.5 * var(--w));
+}
+.what-imagine-line--2 {
+	top: calc(246 * var(--w));
+}
+.what-imagine-total {
+	top: calc(592 * var(--w));
+}
+
+/* The stepper: the number, bold at 48px, between two small magenta arrows, standing in the sentence. The number's
+   middle lines up with the middle of the sentence's capitals (it sits 4.5px under their baseline), and each arrow is
+   8px from it (its box is one line of 48px type, whose digits run from 6.5px under its top to 6px over its bottom).
+   Each arrow's button is bigger than the arrow (10px all round), so a near miss still counts. */
+.what-stepper {
+	position: relative;
+	/* Over the crowd, however big it gets (the page's layers: landing.css), on a white patch (the card's own white, so
+	   it only shows over people). */
+	z-index: 25;
+	isolation: isolate;
+	display: inline-block;
+	min-width: calc(56 * var(--w));
+	font-size: calc(48 * var(--w));
+	text-align: center;
+	line-height: 1;
+	vertical-align: calc(-4.5 * var(--w));
+}
+.what-stepper::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: calc(-34 * var(--w)) calc(-8 * var(--w));
+	border-radius: calc(12 * var(--w));
+	background: #fff;
+}
+.what-stepper button {
+	position: absolute;
+	left: 50%;
+	width: calc(59 * var(--w));
+	height: calc(42 * var(--w));
+	padding: 0;
+	border: 0;
+	background: none;
+	translate: -50% 0;
+	cursor: pointer;
+}
+.what-stepper button::before {
+	content: "";
+	position: absolute;
+	inset: calc(10 * var(--w));
+	background: var(--magenta);
+	transition: scale 120ms ease-out;
+}
+.what-stepper-up {
+	bottom: calc(100% + (8 - 6.5 - 10) * var(--w));
+}
+.what-stepper-up::before {
+	clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.what-stepper-down {
+	top: calc(100% + (8 - 6 - 10) * var(--w));
+}
+.what-stepper-down::before {
+	clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.what-stepper button:hover:not(:disabled)::before {
+	scale: 1.12;
+}
+.what-stepper button:active:not(:disabled)::before {
+	scale: 0.92;
+}
+.what-stepper button:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.what-stepper button:focus-visible {
+	outline: calc(3 * var(--w) + 1px) solid var(--sky-blue);
+	outline-offset: calc(-4 * var(--w));
+	border-radius: calc(6 * var(--w));
+}
+
+/* The crowd (inside the card's 8px border, like the lines above): stick figures in a 1050 by 287 row, each placed by
+   its center and top and tilted around its feet, where it pops up from. People behind the row and in front of it
+   (FriendsCounter.svelte) pile up at its ends, spreading past it. */
+.what-crowd {
+	top: calc(306 * var(--w));
+	/* Over the whole page, floating words and stickers too, but under the grown star (the page's layers: landing.css);
+	   its people's layers stay among themselves. Clicks go through them. */
+	z-index: 20;
+	isolation: isolate;
+	pointer-events: none;
+	left: calc(202 * var(--w));
+	right: auto;
+	width: calc(1050 * var(--w));
+	height: calc(287 * var(--w));
+}
+.what-crowd img {
+	position: absolute;
+	z-index: 1;
+	left: calc((var(--fx) - 78.5) * var(--w));
+	top: calc(var(--fy) * var(--w));
+	width: calc(157 * var(--w));
+	height: auto;
+	max-width: none;
+	rotate: var(--tilt);
+	transform-origin: 50% 90%;
+}
+.what-crowd img.what-crowd-back {
+	z-index: 0;
+}
+.what-crowd img.what-crowd-front {
+	z-index: 2;
+}
+
+@media (max-width: 1119px) {
+	.what-heading {
+		order: -1;
+		text-align: center;
+	}
+	.what-definition,
+	.what-short {
+		padding: 0.875rem 1.125rem;
+	}
+	.what-imagine {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		height: auto;
+		padding: 1.25rem 1rem;
+	}
+	.what-imagine > * {
+		position: static;
+	}
+	.what-imagine > .browser-bar {
+		align-self: stretch;
+		margin: -1.25rem -1rem 0;
+	}
+	/* The stepper at 1.5rem: the same layout, in units of 1/32rem (48 of them to the line). */
+	.what-stepper {
+		--w: calc(1rem / 32);
+	}
+	/* The crowd: the row across the card, and everyone after it in rows under it, the card growing to hold them
+	   (FriendsCounter.svelte). */
+	.what-imagine > .what-crowd {
+		--w: calc(min(100vw - 4.5rem, 38rem) / 1050);
+		position: relative;
+		top: auto;
+		left: auto;
+		width: calc(1050 * var(--w));
+		height: calc(var(--crowd-height) * var(--w));
+		margin-top: 0.25rem;
+	}
+}

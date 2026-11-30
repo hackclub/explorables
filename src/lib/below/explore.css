@@ -1,0 +1,158 @@
+/* "What will you explore?" (WhatWillYouExplore.svelte). Design pixels from the section's top (y 12893 in the design). */
+
+/* The sky: light blue, with the hero's painted clouds at 58%, as drawn: scaled to cover a 2779-tall box from 274
+   above (behind the questions' magenta), of which only the section's own part shows. (Drawn in the section's box
+   rather than clipped, so the section needn't clip "explore" when it's dragged out.) */
+.explore {
+	background: #d5efff;
+}
+.explore::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		url("../assets/images/landing/clouds.webp") center calc(-274 * var(--w)) / calc(3335 * var(--w))
+		calc(2779 * var(--w)) no-repeat;
+	opacity: 0.58;
+}
+
+/* "What will you" and "?" in blue; "explore" in white outlined in blue, tilted, with a dashed sky-blue underline
+   (flowing, below.css) that runs on under the "?". "explore" floats (floating-word.ts): its letters jumbled like
+   "exploring!"'s (the same first six, and its last "e" a little up, like that one's "n"), on the floating words' layer
+   (landing.css), so it stays over the page wherever it's dragged. */
+.explore-heading {
+	margin: 0;
+	color: var(--blue);
+	font-family: var(--font-heading);
+	font-size: calc(80 * var(--w));
+	font-weight: 400;
+	line-height: 1;
+	white-space: nowrap;
+}
+.explore-word {
+	position: absolute;
+	z-index: 10;
+	left: calc(1201 * var(--w));
+	top: calc(304.34 * var(--w));
+	width: 3.775em;
+	height: 1em;
+	color: #fff;
+	font-size: 0.93em; /* (jumbled, it's wider than straight letters: a little smaller, to fit between "you" and "?") */
+	-webkit-text-stroke: 0.2em var(--blue);
+	paint-order: stroke fill;
+	text-align: center;
+	translate: -50% -50%;
+}
+.explore-word > span {
+	position: absolute;
+	height: 1em;
+}
+.explore-word > span:nth-child(1) {
+	left: 0em;
+	top: -0.1491em;
+	width: 0.575em;
+	rotate: -11.13deg;
+}
+.explore-word > span:nth-child(2) {
+	left: 0.6165em;
+	top: -0.0534em;
+	width: 0.5417em;
+	rotate: -2.81deg;
+}
+.explore-word > span:nth-child(3) {
+	left: 1.1972em;
+	top: -0.0015em;
+	width: 0.625em;
+	rotate: 4.53deg;
+}
+.explore-word > span:nth-child(4) {
+	left: 1.8455em;
+	top: -0.1212em;
+	width: 0.2917em;
+	rotate: -1.32deg;
+}
+.explore-word > span:nth-child(5) {
+	left: 2.1506em;
+	top: 0em;
+	width: 0.6em;
+}
+.explore-word > span:nth-child(6) {
+	left: 2.7806em;
+	top: -0.1171em;
+	width: 0.4em;
+	rotate: 3.21deg;
+}
+.explore-word > span:nth-child(7) {
+	left: 3.2em;
+	top: -0.0437em;
+	width: 0.575em;
+	rotate: -4.33deg;
+}
+.explore .explore-underline {
+	left: calc(1054 * var(--w));
+	right: auto;
+	width: calc(310 * var(--w));
+}
+
+.explore-copy {
+	line-height: 1.2;
+	text-align: center;
+}
+.explore-copy p {
+	margin: 0;
+}
+.explore-copy p + p {
+	margin-top: 1.2em;
+}
+
+/* The sign-up (EmailSignup: signup.css): a blue button, both boxes with a hard navy shadow. */
+.explore-form {
+	--signup-button: var(--blue);
+	--signup-shadow: var(--navy);
+	--signup-button-width: 206;
+}
+
+/* The fine print, and for teachers, under it: the guide's link, magenta. */
+.explore-fine,
+.explore-teacher {
+	line-height: 1.2;
+	text-align: center;
+}
+.explore-teacher a {
+	color: var(--magenta);
+	text-underline-position: from-font;
+}
+
+@media (max-width: 1119px) {
+	.explore::before {
+		background-position: center top;
+		background-size: cover;
+	}
+	.explore-heading {
+		font-size: var(--h2);
+		line-height: 1.25;
+		text-align: center;
+		white-space: normal;
+	}
+	.explore-heading > span {
+		position: static;
+		width: auto;
+	}
+	.explore-heading > .explore-word {
+		position: relative;
+		left: auto;
+		top: auto;
+		width: 3.775em;
+		display: inline-block;
+		margin-inline: 0.15em 0.05em;
+		vertical-align: -0.08em;
+		translate: none;
+	}
+	.explore .explore-underline {
+		display: none;
+	}
+	/* (The column's gap, but the teacher's line stays with the fine print.) */
+	.explore-teacher {
+		margin-top: -1.25rem;
+	}
+}

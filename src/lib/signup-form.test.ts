@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type Field, readSignupForm, validateSignup, wantsStickers } from './signup-form.ts';
+import { type Field, readSignupForm, type SignupForm, validateSignup, wantsStickers } from './signup-form.ts';
 
 const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
@@ -8,7 +8,8 @@ const form = (fields: Record<string, string>) => {
 	for (const [key, value] of Object.entries(fields)) data.set(key, value);
 	return readSignupForm(data);
 };
-const check = (fields: Record<string, string>, create = true) => validateSignup(form(fields), { create });
+const check = (fields: Record<string, string>, mode: SignupForm = 'signup') =>
+	validateSignup(form(fields), { form: mode });
 const valid = { first_name: 'Ada', email: 'a@b.co', project_link: PROJECT, age_confirmed: '1' };
 
 describe('validateSignup', () => {
@@ -76,7 +77,7 @@ describe('validateSignup', () => {
 	});
 
 	test("edits from /status don't need the email or age box, but still check the rest", () => {
-		const { errors } = check({ first_name: '', project_link: 'nope', city: 'Shelburne' }, false);
+		const { errors } = check({ first_name: '', project_link: 'nope', city: 'Shelburne' }, 'status');
 		expect(Object.keys(errors) as Field[]).toEqual([
 			'first_name',
 			'project_link',
@@ -85,5 +86,34 @@ describe('validateSignup', () => {
 			'postal_code',
 			'country'
 		]);
+	});
+
+	test("the landing page's email boxes need only the email", () => {
+		const { values, errors } = check({ email: ' Ada@Example.com ' }, 'rsvp');
+		expect(errors).toEqual({});
+		expect([values.first_name, values.email, values.project_url]).toEqual([null, 'ada@example.com', null]);
+		expect(check({}, 'rsvp').errors).toEqual({ email: 'Enter your email.' });
+		expect(check({ email: 'ada' }, 'rsvp').errors).toEqual({ email: 'Not an email address.' });
+	});
+
+	test('the stickers form needs only the email and the project link', () => {
+		const { values, errors } = check({ email: ' Ada@Example.com ', project_link: `${PROJECT}/edit` }, 'stickers');
+		expect(errors).toEqual({});
+		expect([values.first_name, values.email, values.project_url, values.age_confirmed]).toEqual([
+			null,
+			'ada@example.com',
+			PROJECT,
+			false
+		]);
+	});
+
+	test('the stickers form asks for an Hour of AI project link', () => {
+		expect(check({ email: '', project_link: '' }, 'stickers').errors).toEqual({
+			email: 'Enter your email.',
+			project_link: 'Paste your Hour of AI project link.'
+		});
+		expect(check({ email: 'a@b.co', project_link: 'https://scratch.mit.edu/projects/1' }, 'stickers').errors).toEqual({
+			project_link: 'Not a studio.code.org project link.'
+		});
 	});
 });

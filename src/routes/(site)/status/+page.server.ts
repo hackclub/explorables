@@ -34,7 +34,7 @@ export const actions: Actions = {
 		if (!signup) redirect(303, '/status');
 
 		const input = readSignupForm(await request.formData());
-		const { values, errors } = validateSignup(input, { create: false });
+		const { values, errors } = validateSignup(input, { form: 'status' });
 		if (Object.keys(errors).length) return fail(422, { input, errors });
 
 		await updateSignup(signup.id, values);

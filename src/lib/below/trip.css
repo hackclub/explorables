@@ -1,0 +1,123 @@
+/* "Did someone say... hackathon trip?" (HackathonTrip.svelte). Design pixels from the section's top (y 7340). */
+
+/* The sky carries on above the dashed line; under it, black (from 241). */
+.trip {
+	background: linear-gradient(#d5efff calc(241 * var(--w)), #000 0);
+	color: #fff;
+}
+.trip-wait {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	color: #000;
+	font-family: var(--font-heading);
+	font-size: calc(48 * var(--w));
+	line-height: 1;
+}
+.trip-wait span + span {
+	margin-top: calc(10 * var(--w));
+	font-size: calc(64 * var(--w));
+}
+.trip-heading {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: 400;
+	line-height: 1;
+	text-align: right;
+}
+.trip-heading-small {
+	font-size: calc(80 * var(--w));
+}
+.trip-heading-big {
+	font-size: calc(200 * var(--w));
+}
+.trip-copy {
+	line-height: 1.2;
+	text-align: center;
+}
+.trip-fine {
+	font-style: italic;
+	line-height: 1.2;
+	text-align: center;
+}
+
+/* The sign-up (EmailSignup: signup.css): a magenta button, both boxes with a hard blue shadow. */
+.trip-form {
+	--signup-button: var(--magenta);
+	--signup-shadow: var(--blue);
+	--signup-button-width: 294;
+}
+
+/* The trails at the sides (below.css makes their dashes flow), and the photos. */
+.trip-trail--left {
+	--x: -77;
+	--y: 830;
+	--width: 537;
+}
+.trip-trail--right {
+	--x: -102;
+	--y: 855;
+	--width: 505;
+}
+/* (The photos lie over the top of the next section.) */
+.trip-photos img {
+	z-index: 1;
+	height: auto;
+	max-width: none;
+	pointer-events: none;
+}
+.trip-photo {
+	position: absolute;
+	left: calc(50% + (var(--x) - 960) * var(--w));
+	top: calc(var(--y) * var(--w));
+	width: calc(var(--width) * var(--w));
+}
+
+@media (max-width: 1119px) {
+	/* The sky down to just under "Did someone say...", black from there, and its dashed line just above that edge. */
+	.trip {
+		--sky: 9.25rem;
+		background: linear-gradient(#d5efff var(--sky), #000 0);
+		padding-top: 2.5rem;
+		padding-bottom: 0;
+	}
+	.trip > .below-dashes {
+		top: calc(var(--sky) - 16px);
+	}
+	.below-frame > .trip-wait {
+		margin-bottom: 4.5rem;
+	}
+	.trip-wait {
+		font-size: 1.5rem;
+	}
+	.trip-wait span + span {
+		margin-top: 0.25rem;
+		font-size: 2rem;
+	}
+	.trip-heading {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+	.trip-heading-small {
+		font-size: min(7vw, 2rem);
+	}
+	.trip-heading-big {
+		font-size: min(11vw, 4.5rem);
+	}
+	/* The four whole photos, two by two (four across where there's room), each as drawn, turned a little. */
+	.trip-photos {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+		gap: 0.5rem 1rem;
+		max-width: 40rem;
+		margin: 1.5rem auto 0;
+		padding: 0 1.25rem 2.5rem;
+	}
+	.trip-photos img {
+		position: static;
+		width: 100%;
+		height: auto;
+	}
+}

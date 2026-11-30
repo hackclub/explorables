@@ -1,0 +1,95 @@
+/* The email sign-ups below the fold (EmailSignup.svelte): a white field and a button, side by side, each with a hard
+   shadow; they lift on hover and press down when clicked, like the RSVP (a spring). Each section sets the button's
+   color (--signup-button), the shadows' (--signup-shadow) and the button's width in design pixels
+   (--signup-button-width). */
+.signup-form {
+	display: flex;
+	gap: calc(12 * var(--w));
+}
+.signup-form :is(input, button) {
+	--lift: 0px;
+	--ring: 0 0 0 transparent;
+	box-sizing: border-box;
+	height: calc(74 * var(--w));
+	margin: 0;
+	border: 0;
+	border-radius: calc(12 * var(--w));
+	box-shadow:
+		var(--ring),
+		calc(8 * var(--w) + var(--lift)) calc(8 * var(--w) + var(--lift)) 0 var(--signup-shadow);
+	font: inherit;
+	font-size: calc(36 * var(--w));
+	font-weight: 700;
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+@media (hover: hover) {
+	.signup-form :is(input, button):hover {
+		--lift: max(calc(3 * var(--w)), 2px);
+	}
+}
+.signup-form input {
+	width: calc(532 * var(--w));
+	padding: 0 calc(25 * var(--w));
+	background: #fff;
+	color: #000;
+}
+.signup-form input::placeholder {
+	color: #000;
+	opacity: 0.45;
+}
+.signup-form input:focus {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) var(--signup-shadow);
+}
+.signup-form button {
+	width: calc(var(--signup-button-width) * var(--w));
+	background: var(--signup-button);
+	color: #fff;
+	cursor: pointer;
+}
+.signup-form button:active,
+.signup-form button:hover:active {
+	--lift: calc(-4 * var(--w));
+	transition-duration: 40ms;
+	transition-timing-function: ease-out;
+}
+.signup-form button:focus-visible {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+	.signup-form :is(input, button) {
+		transition-duration: 100ms;
+		transition-timing-function: ease-out;
+	}
+}
+
+/* Narrow: like the hero's RSVP, the field and the button side by side, 26rem across at most. */
+@media (max-width: 1119px) {
+	.below .signup-form {
+		width: min(100%, 26rem);
+		gap: 0.625rem;
+	}
+	.signup-form :is(input, button) {
+		height: 2.75rem;
+		border-radius: 0.625rem;
+		font-size: 1.0625rem;
+		box-shadow:
+			var(--ring),
+			calc(5px + var(--lift)) calc(5px + var(--lift)) 0 var(--signup-shadow);
+	}
+	.signup-form input {
+		flex: 1;
+		min-width: 0;
+		width: auto;
+		padding: 0 0.875rem;
+	}
+	.signup-form button {
+		flex: none;
+		width: auto;
+		padding: 0 1.25rem;
+	}
+}

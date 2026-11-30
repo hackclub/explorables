@@ -1,0 +1,137 @@
+/* The landing page's footer (LandingFooter.svelte), on blue. Design pixels from its top (y 13997 in the design): a
+   1494-wide row, 52 down, of the logo lockup with Hack Club's links under it, and the word about Hack Club. */
+.footer {
+	width: auto; /* (not the plain pages' footer column: application.css) */
+	margin: 0;
+	padding: calc(52 * var(--w)) 0 calc(164 * var(--w));
+	background: var(--blue);
+	color: #fff;
+}
+.footer-inner {
+	display: flex;
+	width: calc(1494 * var(--w));
+	margin-inline: auto;
+}
+.footer a {
+	color: inherit;
+}
+
+/* The lockup (as at the top on narrow screens): the logo, "in partnership with" and the partners in white, 0.6425 of
+   the header's size; Hack Club's links under it in two columns. */
+.footer-side {
+	width: calc(580 * var(--w));
+	padding: calc(67 * var(--w)) 0 0 calc(16 * var(--w));
+}
+.footer-logo {
+	display: block;
+	width: calc(486 * var(--w));
+	height: auto;
+	margin-bottom: calc(-4.5 * var(--w));
+}
+.footer-partners {
+	--partner-unit: calc(0.6425 * var(--w));
+	padding-left: calc(6.3 * var(--w));
+}
+.footer-partners p {
+	margin: 0 0 calc(3.855 * var(--w));
+	font-size: calc(23.129 * var(--w));
+	font-weight: 500;
+	line-height: 1.22;
+}
+.footer-links {
+	display: grid;
+	grid-template-rows: auto auto;
+	grid-auto-flow: column;
+	justify-content: start;
+	gap: calc(8 * var(--w)) calc(46 * var(--w));
+	margin: calc(38.2 * var(--w)) 0 0 calc(6 * var(--w));
+	padding: 0;
+	font-size: calc(28 * var(--w));
+	font-weight: 500;
+	line-height: 1.4;
+	list-style: none;
+}
+.footer-links a {
+	text-decoration: none;
+}
+
+/* The word about Hack Club, links underlined; then the small print, the same size, in a row. */
+.footer-about {
+	width: calc(898 * var(--w));
+	padding-top: calc(83 * var(--w));
+	font-size: calc(22 * var(--w));
+	font-weight: 500;
+	line-height: 1.4;
+}
+.footer-about p {
+	margin: 0 0 1.4em;
+}
+.footer-heart {
+	color: #ec3750;
+}
+.footer-small-print {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.2em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.footer-about a {
+	text-underline-position: from-font;
+}
+@media (hover: hover) {
+	.footer-links a:hover {
+		text-decoration: underline;
+		text-underline-position: from-font;
+	}
+}
+.footer a:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+@media (max-width: 1119px) {
+	.footer {
+		padding: 2.5rem 1.25rem 3rem;
+	}
+	.footer-inner {
+		flex-direction: column;
+		gap: 2rem;
+		width: auto;
+		max-width: 40rem;
+	}
+	.footer-side,
+	.footer-about {
+		width: auto;
+		padding: 0;
+	}
+	.footer-side {
+		--p: calc(min(100vw - 2.5rem, 14rem) / 486);
+	}
+	.footer-logo {
+		width: calc(486 * var(--p));
+		margin-bottom: calc(-4.5 * var(--p));
+	}
+	.footer-partners {
+		--partner-unit: calc(0.6425 * var(--p));
+		padding-left: calc(6.3 * var(--p));
+	}
+	.footer-partners p {
+		margin-bottom: calc(3.855 * var(--p));
+		font-size: calc(23.129 * var(--p));
+	}
+	/* (Row by row here, so the pairs read across.) */
+	.footer-links {
+		grid-template-columns: auto auto;
+		grid-template-rows: none;
+		grid-auto-flow: row;
+		gap: 0.25rem 1.75rem;
+		margin: 1.5rem 0 0;
+		font-size: 1.125rem;
+	}
+	.footer-about {
+		font-size: 0.9375rem;
+	}
+}

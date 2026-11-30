@@ -1,7 +1,8 @@
 import { parseProjectLink } from './project-link.ts';
 
-// The signup form's fields and checks, shared by the public form (/signup, which adds email and the age box) and the
-// edit form on /status. Pure: no database, so it runs anywhere and is easy to test.
+// The signup form's fields and checks, shared by the public forms (/signup, which adds email and the age box, and
+// the stickers star at /stickers, which asks only for the email and the project link) and the edit form on /status.
+// Pure: no database, so it runs anywhere and is easy to test.
 
 export const ADDRESS_FIELDS = ['address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country'] as const;
 const REQUIRED_ADDRESS_FIELDS = ADDRESS_FIELDS.filter((field) => field !== 'address_line2');
@@ -58,12 +59,19 @@ export function readSignupForm(form: FormData): SignupInput {
 }
 
 /**
- * Checks a signup. `create` (the public form) also checks the email and the age box; edits from /status don't
- * change those. Returns the values with the project link parsed, and the errors (empty when it's valid).
+ * Which form a signup comes from: 'signup' (the full public form), 'stickers' (the public stickers form: just the email
+ * and the Hour of AI project link), 'rsvp' (the landing page's email boxes, the RSVP and the hackathon trip's: just the
+ * email) or 'status' (edits after logging in, which don't change the email or the age box).
+ */
+export type SignupForm = 'signup' | 'stickers' | 'rsvp' | 'status';
+
+/**
+ * Checks a signup from one of the forms. Returns the values with the project link parsed, and the errors (empty when
+ * it's valid).
  */
 export function validateSignup(
 	input: SignupInput,
-	{ create }: { create: boolean }
+	{ form }: { form: SignupForm }
 ): { values: SignupValues; errors: Errors } {
 	const link = parseProjectLink(input.project_link);
 	const values: SignupValues = {
@@ -80,14 +88,19 @@ export function validateSignup(
 	for (const [field, max] of Object.entries(MAX_LENGTH) as [keyof typeof MAX_LENGTH, number][]) {
 		if ((values[field] ?? '').length > max) add(field, `Too long (max ${max} characters).`);
 	}
-	if (!values.first_name) add('first_name', 'Enter your first name.');
-	if (create) {
+	if ((form === 'signup' || form === 'status') && !values.first_name) add('first_name', 'Enter your first name.');
+	if (form !== 'status') {
 		if (!values.email) add('email', 'Enter your email.');
 		else if (!EMAIL.test(values.email)) add('email', 'Not an email address.');
-		if (!values.age_confirmed) add('age_confirmed', 'You must be 13-18.');
 	}
-	if (!values.project_link) add('project_link', 'Paste your project link.');
-	else if (!values.project_url) add('project_link', 'Not an AI Makerspace link. Use the Share button.');
+	if (form === 'signup' && !values.age_confirmed) add('age_confirmed', 'You must be 13-18.');
+	if (form === 'stickers') {
+		if (!values.project_link) add('project_link', 'Paste your Hour of AI project link.');
+		else if (!values.project_url) add('project_link', 'Not a studio.code.org project link.');
+	} else if (form !== 'rsvp') {
+		if (!values.project_link) add('project_link', 'Paste your project link.');
+		else if (!values.project_url) add('project_link', 'Not an AI Makerspace link. Use the Share button.');
+	}
 	// No address is fine (no stickers). Any part of one means the rest is needed too.
 	if (ADDRESS_FIELDS.some((field) => values[field])) {
 		for (const field of REQUIRED_ADDRESS_FIELDS) {

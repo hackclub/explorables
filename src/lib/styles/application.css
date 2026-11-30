@@ -82,7 +82,6 @@ form.login {
 footer {
 	margin-top: 3rem;
 	padding-block: 1.5rem;
-	border-top: 1px solid;
 }
 
 /* Forms: one field per row, hints and errors on their own line. */

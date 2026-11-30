@@ -31,13 +31,35 @@ To log in without real Hack Club Auth credentials, run `pnpm mock-hca` and use t
 - `src/routes/`: pages. `+page.svelte` is the landing page; `(site)/` holds the rest (signup, status, admin),
   which share the header in `(site)/+layout.svelte`.
 - `src/lib/`: shared code. `server/` only runs on the server (database, Hack Club Auth, sessions).
-- `src/lib/landing/explorable.ts`: the floating "explorable" word's physics.
+- `src/lib/floating-word.ts`: the floating "explorable" word's physics.
 - `src/lib/sounds.ts`: button sounds (`{@attach buttonSound(SOUNDS.ps5Dull)}`).
 - `src/lib/styles/`: `tokens.css` (fonts, colors, the `--spring` easing), `application.css` (the plain pages) and
   `landing.css`.
 
 Forms work without JavaScript (plain posts, redirects, re-rendered errors); `use:enhance` makes them smoother when it's
 there.
+
+## Credits
+
+The site uses others' work under these licenses (each license's terms also sit beside the files):
+
+- **Guitar sounds** (`src/lib/assets/sounds/guitar/`, details in its `CREDITS.txt`):
+  - `acoustic/`: "guitar-acoustic" from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by
+    Nicholaus P. Brosowsky, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trimmed, faded out, mixed to
+    mono and re-encoded.
+  - `steel/` and `nylon/` (on `/sounds` only): the guitars of Frank Wen's FluidR3_GM soundfont, as rendered by Benjamin
+    Gleitzman in [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts),
+    [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unchanged.
+- **Button and typing sounds** (`src/lib/assets/sounds/*.mp3`): [Button Sounds](https://buttons.joshwcomeau.com) by
+  Josh Comeau, MIT (`src/lib/assets/sounds/BUTTON-SOUNDS-LICENSE.txt`).
+- **Fonts** (`src/lib/assets/fonts/`): [Tilt Warp](https://github.com/googlefonts/Tilt-Fonts) by Andy Clymer and
+  [Instrument Sans](https://github.com/Instrument/instrument-sans) by the Instrument Sans Project Authors, both under
+  the [SIL Open Font License 1.1](https://openfontlicense.org) (`OFL.txt` beside each).
+- **Example screenshots** (`src/lib/assets/images/below/example-*.webp`): pictures of the explorables they link to, by
+  their creators, who are named on the page.
+- **Prize photos** (`src/lib/assets/images/below/prize-*.webp`): product photos of the prizes, which belong to their
+  makers; cut out, turned and resized.
+- **Logos**: Hour of AI, CodeAI and OpenAI's logos belong to them.
 
 ## Deploy
 

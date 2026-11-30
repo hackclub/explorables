@@ -11,6 +11,11 @@ declare global {
 			user: { sub: string; email: string; givenName: string | null; slackId: string | null } | null;
 			isAdmin: boolean;
 		}
+		interface PageState {
+			/** Whether the landing page's stickers star is open, once it's been opened or closed here (before that, the URL
+			 * says: /stickers is open). Opened here, closing goes Back. */
+			stickersOpen?: boolean;
+		}
 		interface PageData {
 			/** Set by a page's load to widen the header, main column and footer together (admin's table). */
 			wide?: boolean;

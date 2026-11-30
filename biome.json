@@ -28,7 +28,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["src/lib/landing/explorable.ts"],
+			"includes": ["src/lib/floating-word.ts"],
 			"formatter": {
 				"enabled": false
 			}

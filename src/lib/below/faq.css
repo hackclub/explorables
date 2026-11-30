@@ -1,0 +1,194 @@
+/* "More questions?" (Faq.svelte). Design pixels; the section's top is y 11305 in the design. Unlike the sections above,
+   it's laid out in flow (the questions open, and push what's under them down): a magenta band, the heading across its
+   top edge, the questions, the email line and a dashed line. */
+
+.faq {
+	--outline: var(--magenta);
+	padding: calc(113 * var(--w)) 0 calc(110 * var(--w));
+	background: var(--magenta);
+	color: #fff;
+	/* (So a question's box can animate to its open height.) */
+	interpolate-size: allow-keywords;
+}
+.faq-heading {
+	position: absolute;
+	top: calc(-57 * var(--w));
+	left: 0;
+	right: 0;
+	margin: 0;
+	color: #fff;
+	text-align: center;
+}
+
+/* Each question: a white box with a hard navy shadow (1243 wide, 90 tall closed), 61 apart, its number in white Tilt Warp
+   outlined in navy, overlapping its left edge; the question in bold, and a magenta triangle at the right that turns up
+   when it's open. */
+.faq-list {
+	width: calc(1272 * var(--w));
+	margin: 0 auto;
+	padding: 0;
+	list-style: none;
+}
+.faq-list li {
+	position: relative;
+	padding-left: calc(28 * var(--w));
+}
+.faq-list li + li {
+	margin-top: calc(61 * var(--w));
+}
+.faq-number {
+	position: absolute;
+	z-index: 1;
+	top: calc(-18 * var(--w));
+	left: 0;
+	color: #fff;
+	font-family: var(--font-heading);
+	font-size: calc(120 * var(--w));
+	line-height: 1;
+	-webkit-text-stroke: calc(16 * var(--w)) var(--navy);
+	paint-order: stroke fill;
+	pointer-events: none;
+}
+.faq-item {
+	border-radius: calc(12 * var(--w));
+	background: #fff;
+	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--navy);
+	color: #000;
+}
+.faq-item summary {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-height: calc(90 * var(--w));
+	padding: calc(12 * var(--w)) calc(110 * var(--w)) calc(12 * var(--w)) calc(72 * var(--w));
+	box-sizing: border-box;
+	font-size: calc(36 * var(--w));
+	font-weight: 700;
+	line-height: 1.2;
+	list-style: none;
+	cursor: pointer;
+}
+.faq-item summary::-webkit-details-marker {
+	display: none;
+}
+.faq-item summary::after {
+	content: "";
+	position: absolute;
+	top: calc(50% - 20 * var(--w));
+	right: calc(24 * var(--w));
+	width: calc(71 * var(--w));
+	height: calc(40 * var(--w));
+	background: var(--magenta);
+	/* (A triangle with slightly rounded corners: its outline drawn round-joined, as wide as the rounding.) */
+	-webkit-mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 71 40'%3E%3Cpolygon points='3.5,3.5 67.5,3.5 35.5,36.5' stroke='black' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% 100% no-repeat;
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 71 40'%3E%3Cpolygon points='3.5,3.5 67.5,3.5 35.5,36.5' stroke='black' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% 100% no-repeat;
+	transition: rotate 300ms ease-out;
+}
+.faq-item[open] summary::after {
+	rotate: 180deg;
+}
+.faq-item summary:focus-visible {
+	outline: calc(3 * var(--w) + 1px) solid var(--sky-blue);
+	outline-offset: calc(4 * var(--w));
+	border-radius: calc(12 * var(--w));
+}
+/* Opening and closing slide (where the browser can animate a box's height to fit; elsewhere it just opens). */
+.faq-item::details-content {
+	block-size: 0;
+	overflow: clip;
+	transition:
+		block-size 350ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		content-visibility 350ms allow-discrete;
+}
+.faq-item[open]::details-content {
+	block-size: auto;
+}
+.faq-answer {
+	padding: calc(14 * var(--w)) calc(99 * var(--w)) calc(45 * var(--w)) calc(74 * var(--w));
+	line-height: 1.2;
+}
+.faq-answer p {
+	margin: 0;
+}
+.faq-answer p + p {
+	margin-top: 1.2em;
+}
+.faq-answer a {
+	color: var(--magenta);
+	font-weight: 700;
+}
+
+.faq-email {
+	margin: calc(145 * var(--w)) auto 0;
+	width: calc(964 * var(--w));
+	line-height: 1.2;
+	text-align: center;
+}
+.faq-email a {
+	color: inherit;
+}
+.faq .faq-dashes-bottom {
+	top: auto;
+	bottom: calc(16 * var(--w));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.faq-item::details-content,
+	.faq-item summary::after {
+		transition: none;
+	}
+}
+
+@media (max-width: 1119px) {
+	.faq {
+		padding: 4rem 1.25rem;
+	}
+	.faq-heading {
+		position: static;
+		margin-bottom: 2rem;
+	}
+	.faq-list {
+		width: 100%;
+		max-width: 40rem;
+	}
+	.faq-list li {
+		padding: 0 1rem;
+	}
+	.faq-list li + li {
+		margin-top: 1.5rem;
+	}
+	.faq-number {
+		top: -0.5rem;
+		font-size: 3rem;
+		-webkit-text-stroke-width: 0.4rem;
+	}
+	.faq-item {
+		border-radius: 0.625rem;
+		box-shadow: 5px 5px 0 var(--navy);
+	}
+	.faq-item summary {
+		min-height: 3.25rem;
+		padding: 0.6rem 3rem 0.6rem 1.75rem;
+		font-size: 1rem;
+	}
+	.faq-item summary::after {
+		top: calc(50% - 0.45rem);
+		right: 0.9rem;
+		width: 1.4rem;
+		height: 0.8rem;
+	}
+	.faq-answer {
+		padding: 0.25rem 1rem 1rem 1.75rem;
+	}
+	.faq-email {
+		width: auto;
+		margin-top: 3rem;
+	}
+	.faq .faq-dashes-bottom {
+		bottom: 10px;
+	}
+}

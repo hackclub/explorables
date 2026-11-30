@@ -1,0 +1,23 @@
+/* Any floating word (floating-word.ts): the element with the floating-word class, its letters its <span> children. The
+   page places and tilts the letters, and decides how far above the rest a picked-up word floats (the "lifted" class). */
+
+/* Up-and-down swipes on it still scroll the page; sideways ones are left to the script. */
+.floating-word {
+	touch-action: pan-y;
+}
+.floating-word.is-alive > span {
+	cursor: grab;
+}
+.floating-word.dragging,
+.floating-word.dragging > span {
+	cursor: grabbing;
+	user-select: none;
+}
+/* On touchscreens, holding a letter grabs it, so it doesn't also bring up text selection. */
+@media (pointer: coarse) {
+	.floating-word.is-alive > span {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+}

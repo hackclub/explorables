@@ -11,15 +11,43 @@ const signupForm = (overrides: Record<string, string> = {}) => ({
 });
 
 describe('signing up', () => {
-	test("the landing page's email field carries the email (and ref/utm) to /signup", async () => {
+	test("the landing page's email boxes all sign up with just the email, the same way", async () => {
 		const browser = new Browser();
-		let page = await browser.get('/?ref=hourofai');
-		expect(page.all("form[action='/signup'][method=get] input[type=email][name=email]")).toHaveLength(1);
-		expect(page.all("form[action='/signup'] input[type=hidden][name=ref][value=hourofai]")).toHaveLength(1);
+		const page = await browser.get('/?ref=hourofai');
+		const forms = page.all("form[action='?/rsvp'][method=post]");
+		expect(forms.length).toBe(3); // the RSVP, the hackathon trip's "Count me in!" and "What will you explore?"'s
+		for (const form of forms) {
+			expect(form.querySelectorAll('input[type=email][name=email]')).toHaveLength(1);
+			expect(form.querySelectorAll('input[type=hidden][name=ref][value=hourofai]')).toHaveLength(1);
+		}
 
-		page = await browser.get('/signup?email=ada@example.com&ref=hourofai');
-		expect(page.document.querySelector('#signup_email')?.getAttribute('value')).toBe('ada@example.com');
-		expect(page.all('form[method=post] input[type=hidden][name=ref][value=hourofai]')).toHaveLength(1);
+		expect((await browser.post('/?/rsvp', { email: ' Ada@Example.com ', ref: 'hourofai' })).status).toBe(200);
+		const [signup, ...others] = await allSignups();
+		expect(others).toEqual([]);
+		expect([signup.email, signup.ref, signup.firstName, signup.projectUrl]).toEqual([
+			'ada@example.com',
+			'hourofai',
+			'',
+			''
+		]);
+
+		// Again with the same email: still done, still one signup.
+		expect((await browser.post('/?/rsvp', { email: 'ada@example.com' })).status).toBe(200);
+		expect(await allSignups()).toHaveLength(1);
+
+		// Not an email: refused, nothing saved.
+		expect((await browser.post('/?/rsvp', { email: 'ada' })).status).toBe(422);
+		expect(await allSignups()).toHaveLength(1);
+
+		// Then the stickers form with the same email fills that signup in (rather than calling it a repeat).
+		const stickers = await browser.post('/stickers?/stickers', {
+			email: 'ada@example.com',
+			project_link: `${PROJECT}/edit`
+		});
+		expect(stickers.status).toBe(303);
+		const [filled, ...rest] = await allSignups();
+		expect(rest).toEqual([]);
+		expect([filled.id, filled.projectUrl, filled.ref]).toEqual([signup.id, PROJECT, 'hourofai']);
 	});
 
 	test('signs up and redirects to the thanks page, saving the request details', async () => {

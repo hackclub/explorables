@@ -1,7 +1,8 @@
 /* Landing page, from the design drawn at 1920x1239.
    --u is one design pixel. It scales the design down to fit both the window's width and its height (so the RSVP stays
-   above the fold on short screens), and stops at 1px, so a 1920x1239 window shows the design exactly as drawn.
-   Narrow and portrait screens stack instead (see the end of the file). */
+   above the fold on short screens), and stops at 1px. The height it fits leaves --peek free at the bottom of the
+   window, so the next section's heading ("What's an explorable?") always shows above the fold, inviting a scroll.
+   Windows under 1120px wide (where the design's small print would drop under 14px) stack instead (see the end of the file). */
 
 .visually-hidden {
 	position: absolute;
@@ -20,44 +21,83 @@ body:has(.landing) {
 }
 
 .landing {
-	--u: min(1px, 100vw / 1920, 100svh / 1239);
+	--peek: calc(72 * min(1px, 100vw / 1920));
+	--u: min(1px, 100vw / 1920, (100svh - var(--peek)) / 1239);
 	position: relative;
-	/* At least the design's height, and at least the window's, so the foliage sits at the bottom of the screen. */
-	min-height: max(calc(1239 * var(--u)), 100svh);
+	/* At least the design's height, and at least the window's (less the peek), so the foliage sits at the bottom. */
+	min-height: max(calc(1239 * var(--u)), 100svh - var(--peek));
 	display: flex;
 	flex-direction: column;
-	overflow: clip;
+	/* Clipped at the window's sides only, and no layer of its own (see the page's layers below), so the floating word,
+	   stickers and the grown star can go down the page. What runs on below it (the trails' tails, the foliage's edge)
+	   is under the sections that follow, which are opaque. */
+	overflow-x: clip;
 	font-family: var(--font-body);
 	color: #000;
-	/* Sky as designed: solid light blue down to y 713, fading to white at y 2002, with the painted clouds over it at 58%. */
+}
+/* Sky as designed: solid light blue down to y 713, fading to white at y 2002 (::after, at the bottom of the page's
+   layers), with the painted clouds over it at 58% (::before). */
+.landing::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -3;
 	background: linear-gradient(var(--light-blue) calc(713 * var(--u)), #fff calc(2002 * var(--u)));
+	pointer-events: none;
 }
 .landing::before {
 	content: "";
 	position: absolute;
 	inset: 0;
 	background: url("../assets/images/landing/clouds.webp") center calc(-64 * var(--u)) / 100% auto no-repeat;
+	z-index: -2;
 	opacity: 0.58;
 	pointer-events: none;
 }
 
 /* The site's one-column width (application.css) doesn't apply here: the landing spans the window. */
-.landing :is(.landing-header, .landing-hero) {
+.landing :is(.landing-header, .landing-hero, .stickers-hero) {
 	width: auto;
 	margin-inline: 0;
 }
 
-/* Header: logo top left, partners top right. Stacked above the hero (z-index), whose box spans the whole top of the
-   page, so the logos stay clickable and draggable. */
+/* The page's layers, bottom to top, all on one stack for the whole page (the hero and the sections below make none of
+   their own, so things can pass between them):
+   - (-3 to -1) the hero's sky, clouds, foliage and trails;
+   - (auto) the page itself, in order: the hero, its header (1, over the hero's own box) and the small star, then each
+     section after it, so each one's heading, where it crosses the edge, is over the one before;
+   - (10) the floating words ("explorable" here, "exploring!" below) and stuck-down stickers, anywhere on the page;
+   - (20) the crowd of stick figures (FriendsCounter.svelte), and (25) the friends number with its arrows.
+   The switch, when the star opens or closes (+page.svelte's star-out class, held until it's small again): grown into
+   the panel, the star stays on the page's own level, under the sections below, as it is small; "explorable" and the
+   stickers stuck on the hero drop to that level too, under the star (and under the sections: thrown down the page,
+   the word comes back up from behind them).
+   Header: logo top left, partners top right. Above the hero, whose box spans the whole top of the page, so the logos
+   stay clickable and draggable. */
 .landing-header {
 	position: relative;
+	z-index: 1;
+}
+/* The header's white copy (+page.svelte): the same layout over the real header, with the partners in white and the
+   logo hidden (it's the same on magenta), cut to nothing until the star covers it. */
+.landing-header-white {
+	position: absolute;
 	z-index: 2;
+	inset: 0 0 auto;
+	pointer-events: none;
+	clip-path: polygon(0 0, 0 0, 0 0);
+}
+.landing-header-white .landing-logo {
+	visibility: hidden;
+}
+.landing-header-white .landing-partners p {
+	color: #fff;
 }
 .landing-logo {
 	position: absolute;
-	top: calc(64 * var(--u));
-	left: calc(64.5 * var(--u));
-	width: calc(539 * var(--u));
+	top: calc(38 * var(--u));
+	left: calc(46 * var(--u));
+	width: calc(492 * var(--u));
 }
 .landing-logo img {
 	width: 100%;
@@ -75,8 +115,9 @@ body:has(.landing) {
 /* "in partnership with" is text; each partner logo is its own linked image, from the partners' own logo files, with
    CodeAI and OpenAI tinted from black to #191726 as designed. */
 .landing-partners {
+	--partner-unit: var(--u); /* (the logos: PartnerLogos) */
 	position: absolute;
-	top: calc(90 * var(--u));
+	top: calc(50 * var(--u));
 	right: calc(64 * var(--u));
 	text-align: right;
 }
@@ -87,48 +128,19 @@ body:has(.landing) {
 	line-height: 1.22;
 	color: #191726;
 }
-.landing-partners ul {
-	display: flex;
-	flex-wrap: nowrap;
-	align-items: flex-end;
+.landing-partners .partner-logos {
 	justify-content: flex-end;
-	gap: calc(42.5 * var(--u));
-	margin: calc(6 * var(--u)) 0 0;
-	padding: 0;
-	list-style: none;
-}
-.landing-partners img {
-	height: auto;
-}
-.landing-partners li:nth-child(1) img {
-	width: calc(234.89 * var(--u));
-}
-.landing-partners li:nth-child(2) img {
-	width: calc(219.63 * var(--u));
-}
-.landing-partners li:nth-child(3) img {
-	width: calc(187.56 * var(--u));
-}
-/* Bottoms line up. The Hour of AI and OpenAI files run below their boxes (Hour of AI by 0.8px, OpenAI by 11px: its
-   wordmark keeps room under the "p"), so they hang that far below. */
-.landing-partners li {
-	display: flex;
-}
-.landing-partners li:nth-child(1) img {
-	margin-bottom: calc(-0.79 * var(--u));
-}
-.landing-partners li:nth-child(3) img {
-	margin-bottom: calc(-11.09 * var(--u));
+	margin-top: calc(6 * var(--u));
 }
 
 /* Hero: one centered column, laid out from the top like the design. */
 .landing-hero {
+	/* No z-index: its parts take their places among the page's layers (see the header). */
 	position: relative;
-	z-index: 1;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: calc(310 * var(--u)) 1rem calc(209 * var(--u));
+	padding: calc(220 * var(--u)) 1rem calc(209 * var(--u));
 	text-align: center;
 }
 .landing-hero > * {
@@ -139,7 +151,7 @@ body:has(.landing) {
 	height: auto;
 }
 .landing-kicker {
-	margin-top: calc(23.36 * var(--u));
+	margin-top: calc(16.36 * var(--u));
 	font-size: max(calc(36 * var(--u)), 1.125rem);
 	font-weight: 700;
 	line-height: 1.2;
@@ -148,7 +160,7 @@ body:has(.landing) {
 /* Headline: Tilt Warp at 120px, two lines 102px apart. Everything inside is in em (1em = 120 design px), so it all
    scales with the headline. "explorable" is blue; each letter sits at its own designed position and tilt. */
 .landing-headline {
-	margin: calc(-9 * var(--u)) 0 0;
+	margin: calc(18 * var(--u)) 0 0;
 	font-family: var(--font-heading);
 	font-size: calc(120 * var(--u));
 	font-weight: 400;
@@ -188,7 +200,7 @@ body:has(.landing) {
 	text-align: center;
 }
 /* Each letter's box: position (x, y from the word's top left), width (each letter is centered in its box), and tilt,
-   all in em. Letters tilt around their centers, which is also how explorable.ts turns them. */
+   all in em. Letters tilt around their centers, which is also how floating-word.ts turns them. */
 .landing-explorable > span:nth-child(1) {
 	left: 0.0705em;
 	top: -0.0501em;
@@ -247,39 +259,27 @@ body:has(.landing) {
 	width: 0.7156em;
 	rotate: -4.33deg;
 }
-/* explorable.ts makes the word float and lets people push and drag it. Up-and-down swipes on it still scroll the page;
-   sideways ones are left to the script. */
+/* floating-word.ts makes the word float and lets people push and drag it (shared styles: floating-word.css). */
+/* On the floating words' layer, over the page wherever it's dragged; while the star is out, down at the page's own
+   level instead, under the star and the sections below (see the header for the page's layers). The cursor art stays
+   on top of the letters (it comes after them). */
 .landing-explorable {
-	touch-action: pan-y;
+	z-index: 10;
 }
-.landing-explorable.is-alive > span {
-	cursor: grab;
+.landing.star-out .landing-explorable {
+	z-index: auto;
 }
-.landing-explorable.dragging,
-.landing-explorable.dragging > span {
-	cursor: grabbing;
-	user-select: none;
-}
-/* While the word is picked up or on its way home, it floats above everything else on the page: the hero above the
-   header, and the word above the rest of the hero. The cursor art stays on top of the letters (it comes after them). */
-.landing-hero:has(.landing-explorable.lifted) {
-	z-index: 3;
-	/* Its box covers the header too, so let clicks through its empty space to the logo and partner links. */
+/* Stickers people have stuck down (StickerLayer.svelte) are on the floating words' layer: over the page (the logo and
+   partners too, while the star is small), and under the star while it's out, so it covers them (and as it turns,
+   they can peek out from between its spikes). */
+.landing > .sticker-layer {
+	position: absolute;
+	z-index: 10;
+	inset: 0;
 	pointer-events: none;
 }
-.landing-hero:has(.landing-explorable.lifted) :is(.landing-explorable, a, input, button) {
-	pointer-events: auto;
-}
-.landing-explorable.lifted {
-	z-index: 3;
-}
-/* On touchscreens, holding a letter grabs it, so it doesn't also bring up text selection. */
-@media (pointer: coarse) {
-	.landing-explorable.is-alive > span {
-		-webkit-user-select: none;
-		user-select: none;
-		-webkit-touch-callout: none;
-	}
+.landing.star-out > .sticker-layer {
+	z-index: auto;
 }
 .landing-explorable::before {
 	/* Dashed underline, 8px thick, dashes every 31.5px, behind the letters (it disappears behind the "e"
@@ -330,7 +330,7 @@ body:has(.landing) {
 }
 
 .landing-copy {
-	max-width: calc(1099 * var(--u));
+	max-width: calc(1193 * var(--u));
 	font-size: max(calc(36 * var(--u)), 1.0625rem);
 	line-height: 1.2;
 }
@@ -346,7 +346,7 @@ body:has(.landing) {
 	position: relative;
 	display: flex;
 	gap: calc(12 * var(--u));
-	margin-top: calc(38.2 * var(--u));
+	margin-top: calc(48.2 * var(--u));
 }
 /* Both sit on the same hard shadow, and react alike: hovering either lifts it a little off its shadow, and pressing the
    button pushes it down into its shadow. --lift moves the face up and left and grows the shadow by as much, so the
@@ -356,9 +356,8 @@ body:has(.landing) {
 	--depth: calc(8 * var(--u));
 	--lift: 0px;
 	--ring: inset 0 0 0 0 transparent;
-	/* Above the trails, which start underneath them. */
+	/* (Over the trails, which start underneath them and are under the page; under the grown star.) */
 	position: relative;
-	z-index: 1;
 	height: max(calc(74 * var(--u)), 2.75rem);
 	border: 0;
 	border-radius: calc(12 * var(--u));
@@ -418,13 +417,13 @@ body:has(.landing) {
 		transition-timing-function: ease-out;
 	}
 }
-/* Trails: SVGs placed in design pixels from the form's top left. Each path runs on past its drawn end in its final
-   direction for 2600px, and the page clips it, so it
-   always reaches the bottom of the page. */
+/* Trails: SVGs placed in design pixels from the form's top left, under the hero's content. Each path runs on past its
+   drawn end in its final direction for 2600px, under the sections below (or clipped, on /stickers), so it always
+   reaches the bottom of the hero. */
 .landing-trail {
 	--tu: var(--u);
 	position: absolute;
-	z-index: 0;
+	z-index: -1;
 	max-width: none;
 	height: auto;
 	pointer-events: none;
@@ -448,24 +447,35 @@ body:has(.landing) {
 	}
 }
 .landing-trail--left {
-	left: calc(-195 * var(--tu));
-	top: calc(49.5 * var(--tu));
-	width: calc(249.5 * var(--tu));
+	left: calc(-134.96 * var(--tu));
+	top: calc(71.5 * var(--tu));
+	width: calc(210.94 * var(--tu));
 }
 .landing-trail--right {
-	left: calc(693.5 * var(--tu));
-	top: calc(47 * var(--tu));
-	width: calc(202.88 * var(--tu));
+	left: calc(691 * var(--tu));
+	top: calc(74 * var(--tu));
+	width: calc(153.31 * var(--tu));
 }
 .landing-fine {
-	margin-top: calc(26 * var(--u));
+	margin-top: calc(37 * var(--u));
 	font-size: max(calc(24 * var(--u)), 0.875rem);
 	line-height: 1.2;
+}
+/* For teachers, under the fine print: the guide's link, magenta. */
+.landing-teacher {
+	margin-top: calc(7 * var(--u));
+	font-size: max(calc(24 * var(--u)), 0.875rem);
+	line-height: 1.2;
+}
+.landing-teacher a {
+	color: var(--magenta, #e11970);
+	text-underline-position: from-font;
 }
 
 /* Foliage in the bottom corners, behind the content */
 .landing-foliage {
 	position: absolute;
+	z-index: -1;
 	height: auto;
 	pointer-events: none;
 }
@@ -480,17 +490,442 @@ body:has(.landing) {
 	width: calc(708 * var(--u));
 }
 
-/* Narrow and portrait screens: everything stacks in one centered column, with the header laid out like the Partner
+/* Stickers callout: a spiky magenta badge in the bottom-left corner, from the design's frame (1920x1239): everything in
+   it is placed in design pixels from the box's top left, which is the frame's (0, 680), and the box sits on the page's
+   bottom. It's above the hero (the trails run under it) but lets clicks through its empty corners. */
+.landing-stickers {
+	--magenta: #e11970;
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: calc(620 * var(--u));
+	height: calc(559 * var(--u));
+	pointer-events: none;
+	color: #fff;
+}
+.landing-stickers > * {
+	position: absolute;
+	margin: 0;
+}
+/* (On the page's own level, so the green section below covers its lower half, and covers it, grown: see the header
+   for the page's layers.) */
+/* The star and the curved words, in frame coordinates (viewBox x -280 to 620, y 680 to 1239). */
+.landing-stickers-badge {
+	left: calc(-280 * var(--u));
+	top: 0;
+	width: calc(900 * var(--u));
+	max-width: none;
+	height: calc(559 * var(--u));
+	overflow: visible;
+}
+/* The star turns slowly around its center (153.8, 1163 in frame pixels; a turn a minute, so a spike passes every 4.6s).
+   Its size for "Get stickers!" comes from a spring in +page.svelte (an inline `scale`), as does the curved words'
+   swing (an inline `rotate` on .landing-stickers-arc, around the circle's center). */
+.landing-stickers-star {
+	fill: var(--magenta);
+	transform-origin: 153.8px 1163px;
+	animation: landing-star-spin 60s linear infinite;
+}
+/* Out (growing, grown or shrinking), it holds still: turning, a window-sized star would be redrawn every frame. */
+.landing.star-out .landing-stickers-star {
+	animation-play-state: paused;
+}
+@keyframes landing-star-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+/* Open, it catches clicks, so nothing under the magenta reacts (a click there doesn't close it; outside it does). */
+.landing-stickers.is-open .landing-stickers-star {
+	pointer-events: auto;
+}
+.landing-stickers-arc {
+	transform-origin: 139px 1192px;
+}
+/* Tilt Warp 50, white, with an 8px magenta outline around the letters (16 wide, half of it under the fill). The outline
+   is its own layer under the letters, so no letter's outline covers its neighbor. */
+.landing-stickers-arc text {
+	font-family: var(--font-heading);
+	font-size: 50px;
+}
+.landing-stickers-arc-outline {
+	fill: var(--magenta);
+	stroke: var(--magenta);
+	stroke-width: 16px;
+	stroke-linejoin: round;
+}
+.landing-stickers-arc-text {
+	fill: #fff;
+}
+/* The badge's copy, button and stickers: opening, they slide down out of the window, one just after another; closing,
+   they slide back up once the star is small again. --i is each one's place in line. (The button slides with
+   `transform`, since its `translate` is its hover lift; the others with `translate`.) */
+.landing-stickers > :is(.landing-stickers-copy, .sticker, .sticker-layer) {
+	transition:
+		translate 600ms var(--spring) calc(300ms + var(--i, 0) * 40ms),
+		opacity 200ms ease-out calc(300ms + var(--i, 0) * 40ms);
+}
+.landing-stickers.is-open > :is(.landing-stickers-copy, .sticker, .sticker-layer) {
+	translate: 0 calc(560 * var(--u));
+	opacity: 0;
+	transition:
+		translate 380ms cubic-bezier(0.55, 0, 0.8, 0.4) calc(var(--i, 0) * 30ms),
+		opacity 200ms ease-in calc(150ms + var(--i, 0) * 30ms);
+}
+.landing-sticker--flag-guy {
+	--i: 0;
+}
+.landing-sticker--japanese {
+	--i: 1;
+}
+.landing-stickers-copy {
+	--i: 2;
+}
+.landing-stickers-button {
+	--i: 3;
+}
+.landing-sticker--log-on {
+	--i: 4;
+}
+/* The small star's and the grown star's sticker layers (StickerLayer.svelte) cover the callout's box, the same frame
+   as everything else in it. */
+.landing-stickers .sticker-layer {
+	inset: 0;
+	pointer-events: none;
+}
+.landing-stickers > .sticker-layer {
+	--i: 5;
+}
+.landing-stickers-heading {
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.landing-sticker {
+	max-width: none;
+}
+.landing-sticker--flag-guy {
+	left: calc(37.15 * var(--u));
+	top: calc(161.25 * var(--u));
+	width: calc(119.7 * var(--u));
+	height: calc(123.5 * var(--u));
+	rotate: 22.2deg;
+}
+.landing-sticker--japanese {
+	left: calc(117.4 * var(--u));
+	top: calc(185.6 * var(--u));
+	width: calc(157.2 * var(--u));
+	height: calc(96.8 * var(--u));
+}
+.landing-sticker--log-on {
+	left: calc(350 * var(--u));
+	top: calc(355.05 * var(--u));
+	width: calc(106 * var(--u));
+	height: calc(177.9 * var(--u));
+	rotate: 15.9deg;
+}
+.landing-stickers-copy {
+	left: calc(39 * var(--u));
+	top: calc(297 * var(--u));
+	width: calc(352 * var(--u));
+	font-size: calc(36 * var(--u));
+	line-height: 1.2;
+}
+/* White, with a hard black shadow; it lifts and presses like the RSVP button (--lift, see the form above). */
+.landing-stickers-button {
+	--depth: calc(8 * var(--u));
+	--lift: 0px;
+	--ring: inset 0 0 0 0 transparent;
+	left: calc(40 * var(--u));
+	top: calc(446 * var(--u));
+	display: grid;
+	place-items: center;
+	width: calc(276 * var(--u));
+	height: calc(74 * var(--u));
+	border-radius: calc(12 * var(--u));
+	background: #fff;
+	color: var(--magenta);
+	font-size: calc(36 * var(--u));
+	font-weight: 700;
+	text-decoration: none;
+	pointer-events: auto;
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	box-shadow:
+		var(--ring),
+		calc(var(--depth) + var(--lift)) calc(var(--depth) + var(--lift)) 0 #000;
+	/* The lift and press. */
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+/* Open, it's "Close", in exactly the same place and size, over the grown star's panel (which covers the callout's
+   box): quieter than the form's button, white words on magenta, outlined in white. */
+.landing-stickers.is-open > .landing-stickers-button {
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) #fff;
+	z-index: 1;
+	background: var(--magenta);
+	color: #fff;
+}
+.landing-stickers.is-open > .landing-stickers-button:focus-visible {
+	outline: calc(3 * var(--u) + 1px) solid #fff;
+	outline-offset: calc(4 * var(--u));
+}
+@media (hover: hover) {
+	.landing-stickers-button:hover {
+		--lift: max(calc(3 * var(--u)), 2px);
+	}
+}
+.landing-stickers-button:active,
+.landing-stickers-button:hover:active {
+	--lift: calc(-4 * var(--u));
+	transition-duration: 40ms;
+	transition-timing-function: ease-out;
+}
+.landing-stickers-button:focus-visible {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--magenta);
+}
+@media (prefers-reduced-motion: reduce) {
+	.landing-stickers-button {
+		transition-duration: 100ms;
+		transition-timing-function: ease-out;
+	}
+}
+
+/* The grown star's panel (the grow transition), from the design's partial-page frame: placed like the rest of the
+   callout, in design pixels from the frame's (0, 680), so the parts above the callout's box have negative tops. As the
+   star settles, its pieces arrive one after another: the words and fields slide in, and the stickers drop on. --i is
+   each one's place in line. */
+.landing-stickers-panel {
+	position: absolute;
+	inset: 0;
+	pointer-events: auto;
+}
+/* (The sheet's backdrop and own "Close" are for narrow screens only.) */
+.landing-stickers-backdrop,
+.landing-stickers-sheet-close {
+	display: none;
+}
+/* (Its pieces wait, unseen, until the star has nearly grown: +page.svelte's is-grown, from the star's own size, so a
+   slow device's dropped frames can't show them on a half-grown star.) */
+.landing-stickers-panel:not(.is-grown) > * {
+	opacity: 0;
+}
+.landing-stickers-panel.is-grown > :is(p, h2),
+.landing-stickers-panel.is-grown .landing-stickers-panel-form > :is(input:not([type="hidden"]), button, p) {
+	animation: landing-panel-slide 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 45ms) both;
+}
+@keyframes landing-panel-slide {
+	from {
+		opacity: 0;
+		translate: calc(-32 * var(--u)) 0;
+	}
+}
+/* (Pressing one of its stickers is the sticker's press, not a click: it doesn't close the panel.) */
+.landing-stickers-panel.is-grown > :is(.sticker, .sticker-layer) {
+	animation: landing-panel-drop 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(100ms + var(--i, 0) * 70ms) both;
+}
+@keyframes landing-panel-drop {
+	from {
+		opacity: 0;
+		translate: 0 calc(-40 * var(--u));
+	}
+}
+.landing-stickers-panel-kicker {
+	--i: 0;
+}
+.landing-stickers-panel-headline {
+	--i: 1;
+}
+.landing-stickers-panel-copy {
+	--i: 2;
+}
+#signup_email {
+	--i: 3;
+}
+#signup_project_link {
+	--i: 4;
+}
+.landing-stickers-panel-form button {
+	--i: 5;
+}
+.landing-panel-sticker--log-on {
+	--i: 0;
+}
+.landing-panel-sticker--japanese {
+	--i: 1;
+}
+.landing-panel-sticker--flag-guy {
+	--i: 2;
+}
+.landing-stickers-panel > * {
+	position: absolute;
+	margin: 0;
+}
+.landing-stickers-panel-kicker {
+	left: calc(62 * var(--u));
+	top: calc(-449 * var(--u));
+	font-size: calc(36 * var(--u));
+	font-weight: 700;
+	line-height: 1.2;
+}
+/* Tilt Warp at 90px, three lines, left-aligned. */
+.landing-stickers-panel-headline {
+	left: calc(62 * var(--u));
+	top: calc(-386 * var(--u));
+	width: calc(872 * var(--u));
+	font-family: var(--font-heading);
+	font-size: calc(90 * var(--u));
+	font-weight: 400;
+	line-height: 1;
+}
+.landing-stickers-panel-copy {
+	left: calc(62 * var(--u));
+	top: calc(-83 * var(--u));
+	width: calc(977 * var(--u));
+	font-size: calc(36 * var(--u));
+	line-height: 1.2;
+}
+/* The fields and button: /stickers' white boxes on hard black shadows, lifting and pressing the same way. */
+.landing-stickers-panel-form {
+	left: calc(59 * var(--u));
+	top: calc(120 * var(--u)); /* (the design's 130 and 63 below, a little less of each to leave room for "Close") */
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+.landing-stickers-panel-form :is(input:not([type="hidden"]), button) {
+	--depth: calc(8 * var(--u));
+	--lift: 0px;
+	--ring: inset 0 0 0 0 transparent;
+	height: calc(74 * var(--u));
+	border: 0;
+	border-radius: calc(12 * var(--u));
+	background: #fff;
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	box-shadow:
+		var(--ring),
+		calc(var(--depth) + var(--lift)) calc(var(--depth) + var(--lift)) 0 #000;
+	font-size: calc(36 * var(--u));
+	font-weight: 700;
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+@media (hover: hover) {
+	.landing-stickers-panel-form :is(input:not([type="hidden"]), button):hover {
+		--lift: max(calc(3 * var(--u)), 2px);
+	}
+}
+.landing-stickers-panel-form input {
+	width: calc(699 * var(--u));
+	padding-inline: calc(29 * var(--u));
+	color: #000;
+}
+.landing-stickers-panel-form input + label + input {
+	margin-top: calc(18 * var(--u));
+}
+.landing-stickers-panel-form input::placeholder {
+	color: #000;
+	opacity: 0.45;
+}
+.landing-stickers-panel-form input[readonly] {
+	color: rgb(0 0 0 / 0.6);
+}
+.landing-stickers-panel-form button {
+	width: calc(276 * var(--u));
+	margin: calc(45 * var(--u)) 0 0 calc(3 * var(--u));
+	color: var(--magenta);
+	cursor: pointer;
+}
+.landing-stickers-panel-form button:active,
+.landing-stickers-panel-form button:hover:active {
+	/* (outranks the hover lift) */
+	--lift: calc(-4 * var(--u));
+	transition-duration: 40ms;
+	transition-timing-function: ease-out;
+}
+.landing-stickers-panel-form input:focus,
+.landing-stickers-panel-form button:focus-visible {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--magenta);
+}
+/* Problems with what was sent, under the field they're about (or, a repeat email, above the fields). */
+.landing-stickers-problem {
+	--i: 3;
+	margin: calc(10 * var(--u)) 0 0;
+	font-size: calc(26 * var(--u));
+	font-weight: 700;
+	line-height: 1.2;
+}
+.landing-stickers-problem[role="alert"] {
+	margin: 0 0 calc(16 * var(--u));
+}
+.landing-stickers-problem a {
+	color: inherit;
+}
+/* Its stickers, by their unrotated boxes, tilted as designed. */
+.landing-panel-sticker--log-on {
+	left: calc(999.45 * var(--u));
+	top: calc(-292.9 * var(--u));
+	width: calc(231.1 * var(--u));
+	height: calc(387.8 * var(--u));
+	rotate: -11.91deg;
+}
+.landing-panel-sticker--flag-guy {
+	left: calc(889.1 * var(--u));
+	top: calc(193.95 * var(--u));
+	width: calc(263.8 * var(--u));
+	height: calc(272.1 * var(--u));
+	rotate: 16.48deg;
+}
+.landing-panel-sticker--japanese {
+	left: calc(1122.8 * var(--u));
+	top: calc(101.05 * var(--u));
+	width: calc(454.4 * var(--u));
+	height: calc(279.9 * var(--u));
+	rotate: 14.75deg;
+}
+/* Reduced motion: no turning (the springs jump straight to where they're going, +page.svelte), and things only fade in
+   and out. */
+@media (prefers-reduced-motion: reduce) {
+	.landing-stickers-star {
+		animation: none;
+	}
+	.landing-stickers.is-open > :is(.landing-stickers-copy, .sticker, .sticker-layer) {
+		translate: none;
+	}
+	@keyframes landing-panel-slide {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes landing-panel-drop {
+		from {
+			opacity: 0;
+		}
+	}
+}
+
+/* Windows under 1120px wide (where the design's small print would drop under 14px): everything stacks in one centered column, with the header laid out like the Partner
    lockup component. */
-@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+@media (max-width: 1119px) {
+	/* No star grows here (the form opens in the magenta block instead), so no white header either. */
+	.landing-header-white {
+		display: none;
+	}
 	.landing {
 		/* The header is the partner lockup: --lw is the logo's width, and the partners sit
 		   under it at 0.714 scale, 7px in from the logo's left and 5px up into its box (in 540-wide lockup units). */
-		--lw: min(33.75rem, 100vw - 2.5rem);
+		--lw: clamp(15rem, 62vw, 22rem);
 		--p: calc(var(--lw) / 540 * 0.714);
 		min-height: 100svh;
 		padding-bottom: 34vw;
-		background: linear-gradient(var(--light-blue) 40%, #fff);
+	}
+	.landing::after {
+		background: linear-gradient(var(--light-blue) 40%, #eef8ff);
 	}
 	.landing::before {
 		background-position: center top;
@@ -516,6 +951,7 @@ body:has(.landing) {
 	}
 	/* The logo image is trimmed to its ink (164 of the lockup's 165 units), so 4 units up lands at the lockup's 160. */
 	.landing-partners {
+		--partner-unit: var(--p);
 		margin: calc(var(--lw) / 540 * -4) 0 0 calc(var(--lw) / 540 * 7);
 		text-align: left;
 	}
@@ -525,34 +961,17 @@ body:has(.landing) {
 		font-weight: 500;
 	}
 	/* min-height keeps the row where the lockup puts Hour of AI and CodeAI, now that OpenAI hangs to their baseline. */
-	.landing-partners ul {
+	.landing-partners .partner-logos {
 		justify-content: flex-start;
-		gap: calc(42.5 * var(--p));
 		min-height: calc(45.74 * var(--p));
 		margin-top: calc(6 * var(--p));
-	}
-	.landing-partners li:nth-child(1) img {
-		width: calc(234.89 * var(--p));
-	}
-	.landing-partners li:nth-child(2) img {
-		width: calc(219.63 * var(--p));
-	}
-	.landing-partners li:nth-child(3) img {
-		width: calc(187.56 * var(--p));
-	}
-	/* The same baseline drops as the wide header, at this scale. */
-	.landing-partners li:nth-child(1) img {
-		margin-bottom: calc(-0.79 * var(--p));
-	}
-	.landing-partners li:nth-child(3) img {
-		margin-bottom: calc(-11.09 * var(--p));
 	}
 	.landing-hero {
 		margin-top: 0;
 		padding: 2rem 1.25rem 0;
 	}
 	.landing-flag img {
-		width: 7rem;
+		width: 5.5rem;
 	}
 	.landing-kicker {
 		margin-top: 0.75rem;
@@ -603,14 +1022,239 @@ body:has(.landing) {
 	/* The trails come along, scaled to the form (768 design pixels wide), still starting under the field and button. */
 	.landing-trail {
 		--tu: calc(min(100vw - 2.5rem, 26rem) / 768);
+		/* Only their drawn wiggles (about 330 down): there's no room here for the long run down to the bottom of the
+		   hero, so they fade out just after. */
+		-webkit-mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
+		mask: linear-gradient(#000 calc(200 * var(--tu)), transparent calc(290 * var(--tu)));
 	}
 	.landing-fine {
 		margin-top: 1rem;
+	}
+	.landing-teacher {
+		margin-top: 0.25rem;
 	}
 	.landing-foliage--left {
 		width: 26vw;
 	}
 	.landing-foliage--right {
 		width: 44vw;
+	}
+
+	/* No design yet for the stickers callout here: a magenta card under the form, the heading as straight text, and
+	   the badge's three stickers stuck on its right edge (still peelable). Open, "Close" stays put and the form opens
+	   under it. */
+	.landing-stickers {
+		position: relative;
+		inset: auto;
+		width: min(100% - 2.5rem, 26rem);
+		height: auto;
+		margin: 2.5rem auto 0;
+		padding: 1.25rem 1.25rem 1.5rem;
+		border-radius: 0.75rem;
+		background: var(--magenta);
+		pointer-events: auto;
+	}
+	.landing-stickers > * {
+		position: static;
+	}
+	.landing-stickers-badge {
+		display: none;
+	}
+	.landing-stickers-heading {
+		width: auto;
+		max-width: calc(100% - 3rem);
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+		white-space: normal;
+		font-family: var(--font-heading);
+		font-size: 1.75rem;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+	.landing-stickers-copy {
+		width: auto;
+		margin-top: 0.5rem;
+		font-size: 1.0625rem;
+		line-height: 1.35;
+	}
+	.landing-stickers-button {
+		--depth: 5px;
+		width: 9.5rem; /* (the same open or closed, so "Close" doesn't shift) */
+		height: 2.75rem;
+		margin-top: 1rem;
+		padding-inline: 1.25rem;
+		border-radius: 0.625rem;
+		font-size: 1.0625rem;
+	}
+	.landing-stickers-button:active,
+	.landing-stickers-button:hover:active {
+		--lift: -3px;
+	}
+	.landing-stickers-button:focus-visible {
+		--ring: inset 0 0 0 3px var(--magenta);
+	}
+	/* The three stickers on the card's right edge, at a sticker's size, staying put when it opens. */
+	.landing-stickers > .landing-sticker,
+	.landing-stickers.is-open > .landing-sticker {
+		position: absolute;
+		translate: none;
+		opacity: 1;
+		transition: none;
+	}
+	.landing-sticker--flag-guy {
+		left: auto;
+		right: -0.75rem;
+		top: -1.5rem;
+		width: 4.25rem;
+		height: auto;
+	}
+	.landing-sticker--japanese {
+		left: auto;
+		right: 3.25rem;
+		top: auto;
+		bottom: 0.9rem;
+		width: 4.5rem;
+		height: auto;
+		rotate: -8deg;
+	}
+	.landing-sticker--log-on {
+		left: auto;
+		right: 0.6rem;
+		top: auto;
+		bottom: -0.6rem;
+		width: 2.6rem;
+		height: auto;
+	}
+	.landing-stickers.is-open > .landing-stickers-button {
+		transform: none;
+	}
+	/* Open: a sheet that slides up from the bottom of the window, over the page (dimmed, and held still), with its own
+	   "Close" at the top; nothing on the page moves. A tap on the dimmed page, Escape or Back closes it. Its fields
+	   don't wait for the wide layout's star to grow. */
+	html:has(.landing-stickers.is-open) {
+		overflow: hidden;
+	}
+	.landing-stickers-panel {
+		position: fixed;
+		z-index: 50;
+		inset: auto 0 0;
+		box-sizing: border-box;
+		width: 100%;
+		max-height: calc(100svh - 3rem);
+		margin: 0;
+		padding: 1.25rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-radius: 1.25rem 1.25rem 0 0;
+		background: var(--magenta);
+		color: #fff;
+		text-align: left;
+		animation: landing-sheet-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+	/* The dimmed page behind it, which takes the taps there (a tap closes the sheet: +page.svelte). */
+	.landing-stickers > .landing-stickers-backdrop {
+		display: block;
+		position: fixed;
+		z-index: 49;
+		inset: 0;
+		background: rgb(0 0 0 / 0.4);
+		animation: landing-sheet-dim 360ms ease-out both;
+	}
+	.landing-stickers-panel > *,
+	.landing-stickers-panel:not(.is-grown) > *,
+	.landing-stickers-panel .landing-stickers-panel-form > * {
+		position: static;
+		width: auto;
+		opacity: 1;
+		animation: none;
+	}
+	.landing-stickers-panel > :is(.sticker, .sticker-layer) {
+		display: none;
+	}
+	/* (On its own layer in the top right corner, so no line of text can sit over it and take its taps.) */
+	.landing-stickers-panel > .landing-stickers-sheet-close {
+		display: block;
+		position: absolute;
+		z-index: 1;
+		top: 1rem;
+		right: 1rem;
+		height: 2.25rem;
+		margin: 0;
+		padding: 0 0.875rem;
+		border: 0;
+		border-radius: 0.625rem;
+		background: rgb(255 255 255 / 0.18);
+		box-shadow: inset 0 0 0 2px #fff;
+		color: #fff;
+		font: inherit;
+		font-size: 0.9375rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.landing-stickers-sheet-close:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 2px;
+	}
+	.landing-stickers-panel-kicker {
+		padding-right: 5.5rem;
+		font-size: 1rem;
+	}
+	.landing-stickers-panel-headline {
+		margin-top: 0.25rem;
+		font-size: 1.75rem;
+		line-height: 1.1;
+	}
+	.landing-stickers-panel-copy {
+		margin-top: 0.5rem;
+		font-size: 1.0625rem;
+		line-height: 1.35;
+	}
+	.landing-stickers-panel-form {
+		align-items: stretch;
+		margin-top: 1.25rem;
+	}
+	.landing-stickers-panel-form :is(input:not([type="hidden"]), button) {
+		--depth: 5px;
+		height: 2.75rem;
+		border-radius: 0.625rem;
+		font-size: 1.0625rem;
+	}
+	.landing-stickers-panel-form input {
+		box-sizing: border-box;
+		width: 100%;
+		padding-inline: 1rem;
+	}
+	.landing-stickers-panel-form input + label + input {
+		margin-top: 0.75rem;
+	}
+	.landing-stickers-panel-form button {
+		align-self: flex-start;
+		width: auto;
+		margin: 1rem 0 0;
+		padding-inline: 1.25rem;
+	}
+	.landing-stickers-problem {
+		margin-top: 0.375rem;
+		font-size: 0.9375rem;
+	}
+	.landing-stickers-problem[role="alert"] {
+		margin: 0 0 0.75rem;
+	}
+}
+@keyframes landing-sheet-up {
+	from {
+		translate: 0 100%;
+	}
+}
+@keyframes landing-sheet-dim {
+	from {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.landing-stickers-panel,
+	.landing-stickers-backdrop {
+		animation: none;
 	}
 }

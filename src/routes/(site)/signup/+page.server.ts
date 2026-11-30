@@ -22,7 +22,7 @@ export const actions: Actions = {
 		if (locals.user) input.email = locals.user.email;
 		const attribution = readAttribution(form);
 
-		const { values, errors } = validateSignup(input, { create: true });
+		const { values, errors } = validateSignup(input, { form: 'signup' });
 		if (Object.keys(errors).length) return fail(422, { input, errors, attribution });
 
 		try {
@@ -32,7 +32,8 @@ export const actions: Actions = {
 				userAgent: request.headers.get('user-agent')
 			});
 		} catch (error) {
-			// A repeat email is rejected, not updated: the public form isn't verified. Changes go through /status.
+			// A repeat email is rejected, not updated: the public form isn't verified. Changes go through /status. (One
+			// with just an email, from the landing page, is filled in instead: createSignup.)
 			if (error instanceof DuplicateEmail) {
 				return fail(409, { input, errors: {}, attribution, duplicate: true });
 			}

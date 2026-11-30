@@ -1,0 +1,1094 @@
+/* "Let's start exploring!" (StartExploring.svelte). Design pixels from the section's top (y 3333 in the design). */
+
+/* The sky: light blue, with the hero's painted clouds over its first 2779px at 58%, as drawn (first in the section, so
+   under the rest of it). */
+.start {
+	position: relative;
+	background: #d5efff;
+}
+.start::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: calc(2779 * var(--w));
+	background: url("../assets/images/landing/clouds.webp") center top / cover no-repeat;
+	opacity: 0.58;
+}
+
+/* Anything placed by its matrix in the design: --a to --d turn it (around its top left corner), --e and --f place
+   that corner, in design pixels. */
+.start .placed {
+	position: absolute;
+	left: calc(var(--e) * var(--w));
+	top: calc(var(--f) * var(--w));
+	transform: matrix(var(--a), var(--b), var(--c), var(--d), 0, 0);
+	transform-origin: 0 0;
+	margin: 0;
+}
+.start img.at {
+	height: auto;
+	max-width: none;
+}
+
+/* The trails behind everything, from x 44, y 474 (below.css makes their dashes flow). */
+.start-trail {
+	--x: 44;
+	--y: 474;
+	--width: 1838;
+	pointer-events: none;
+}
+
+/* "Let's start" in blue, over "exploring!": white letters outlined in blue, each placed and tilted as drawn (in em,
+   from the word's top left at x 651.7, y 267), with a dashed underline behind them. */
+.start-heading {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: 400;
+	line-height: 1;
+	text-align: center;
+}
+.start-heading-lead {
+	display: block;
+	color: var(--blue);
+	font-size: calc(80 * var(--w));
+}
+.start-exploring {
+	/* On the floating words' layer (landing.css), so it stays over the page wherever it's dragged (and stays there when
+	   the star is out). */
+	position: relative;
+	z-index: 10;
+	display: block;
+	width: 5.1265em;
+	height: 1em;
+	margin: calc(12 * var(--w)) 0 0 calc(651.7 * var(--w));
+	color: #fff;
+	font-size: calc(120 * var(--w));
+	-webkit-text-stroke: 0.1333em var(--blue);
+	paint-order: stroke fill;
+	text-align: center;
+}
+.start-exploring > span {
+	position: absolute;
+	height: 1em;
+}
+.start-exploring > span:nth-child(1) {
+	left: 0;
+	top: -0.1491em;
+	width: 0.575em;
+	rotate: -11.13deg;
+}
+.start-exploring > span:nth-child(2) {
+	left: 0.6165em;
+	top: -0.0534em;
+	width: 0.5417em;
+	rotate: -2.81deg;
+}
+.start-exploring > span:nth-child(3) {
+	left: 1.1972em;
+	top: -0.0015em;
+	width: 0.625em;
+	rotate: 4.53deg;
+}
+.start-exploring > span:nth-child(4) {
+	left: 1.8455em;
+	top: -0.1212em;
+	width: 0.2917em;
+	rotate: -1.32deg;
+}
+.start-exploring > span:nth-child(5) {
+	left: 2.1506em;
+	top: 0;
+	width: 0.6em;
+}
+.start-exploring > span:nth-child(6) {
+	left: 2.7806em;
+	top: -0.1171em;
+	width: 0.4em;
+	rotate: 3.21deg;
+}
+.start-exploring > span:nth-child(7) {
+	left: 3.2423em;
+	top: 0.0253em;
+	width: 0.2917em;
+}
+.start-exploring > span:nth-child(8) {
+	left: 3.5582em;
+	top: -0.0437em;
+	width: 0.6em;
+	rotate: -2.81deg;
+}
+.start-exploring > span:nth-child(9) {
+	left: 4.2183em;
+	top: -0.0089em;
+	width: 0.6em;
+	rotate: 4.99deg;
+}
+.start-exploring > span:nth-child(10) {
+	left: 4.8348em;
+	top: -0.1176em;
+	width: 0.2917em;
+	rotate: -2.98deg;
+}
+/* The underline: 8px thick, dashes every 32px, flowing left to right like the hero's. */
+.start-exploring::before {
+	content: "";
+	position: absolute;
+	left: -0.0142em;
+	top: 0.9083em;
+	width: 5.1667em;
+	height: 0.0667em;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='%230099f3' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
+		0 center / 0.2667em 100% repeat-x;
+	animation: start-underline-flow 5s linear infinite;
+}
+@keyframes start-underline-flow {
+	to {
+		background-position-x: 0.2667em;
+	}
+}
+
+/* The steps: a white box, its text (the first line bold), and the numbered star over them. */
+.start-steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.start-step,
+.start-badge {
+	display: contents;
+}
+.start-box {
+	height: calc(var(--height) * var(--w));
+	border-radius: calc(12 * var(--w));
+	background: #fff;
+}
+.start-text {
+	line-height: 1.2;
+}
+.start-text--right {
+	text-align: right;
+}
+.start-star {
+	width: calc(363.7 * var(--w));
+	height: calc(363.7 * var(--w));
+	overflow: visible;
+}
+/* Hovering a step turns its star slowly (a turn every 24s); leaving holds it where it got to. */
+.start-star polygon {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: start-star-spin 24s linear infinite paused;
+}
+.start-step:hover .start-star polygon {
+	animation-play-state: running;
+}
+@keyframes start-star-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.start-star polygon {
+		animation: none;
+	}
+}
+.start-number {
+	width: calc(var(--width) * var(--w));
+	height: calc(120 * var(--w));
+	color: #fff;
+	font-family: var(--font-heading);
+	font-size: calc(120 * var(--w));
+	line-height: 1;
+	text-align: center;
+	-webkit-text-stroke: calc(16 * var(--w)) var(--navy);
+	paint-order: stroke fill;
+}
+
+/* A group of pictures, laid out in its own design pixels from its top left (--x, --y), --width by --height. */
+.start-group {
+	height: calc(var(--height) * var(--w));
+}
+.start-group ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The example questions: cards with a hard shadow, the caption near the bottom; the featured one in blue. */
+.start-card {
+	width: calc(378 * var(--w));
+	height: calc(324 * var(--w));
+	border-radius: calc(12 * var(--w));
+	background: #fff;
+	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--sky-blue);
+}
+.start-card-caption {
+	position: absolute;
+	top: calc(var(--caption-y) * var(--w));
+	left: calc(40 * var(--w));
+	right: calc(39 * var(--w));
+	line-height: 1.2;
+	text-align: center;
+}
+.start-card--featured {
+	background: var(--sky-blue);
+	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--navy);
+	color: #fff;
+	font-weight: 700;
+}
+.start-card--featured .start-card-caption {
+	left: calc(19 * var(--w));
+	right: calc(20 * var(--w));
+}
+.start-note {
+	width: calc(338.8 * var(--w));
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+}
+
+/* Each card's picture, over a pale star (both in the card's own pixels, so they turn with it). */
+.start-card-star,
+.start-card-art {
+	position: absolute;
+	max-width: none;
+}
+.start-card-star {
+	left: calc(121 * var(--w));
+	top: calc(61 * var(--w));
+	width: calc(135.1 * var(--w));
+	height: calc(156 * var(--w));
+	fill: #d5efff;
+	rotate: -30deg;
+}
+.start-card-art {
+	left: calc(var(--x) * var(--w));
+	top: calc(var(--y) * var(--w));
+	width: calc(var(--width) * var(--w));
+	height: calc(var(--height) * var(--w));
+}
+
+/* Orpheus, against the window's right edge (on windows wider than the design too, past the frame's edge). */
+.start .start-orpheus {
+	right: min(0px, (1920px - 100vw) / 2);
+}
+
+/* Orpheus's speech bubble. */
+.start-bubble {
+	box-sizing: border-box;
+	height: calc(153 * var(--w));
+	padding: calc(33 * var(--w)) calc(18 * var(--w)) 0 calc(19 * var(--w));
+	border-radius: calc(12 * var(--w));
+	background: #fff;
+	line-height: 1.2;
+	text-align: center;
+}
+
+/* Voting: a link to your explorable in a round white bar, and a magenta vote button, both with a hard navy shadow. The
+   button lifts on hover and presses down when clicked, like the RSVP button (a spring). The crowd stands behind them;
+   each figure is placed by its matrix, less the 4px margin of its drawing. */
+.start-voters img {
+	width: calc(157 * var(--w));
+	height: auto;
+	max-width: none;
+	translate: calc(-4 * var(--w)) calc(-4 * var(--w));
+	cursor: pointer;
+}
+/* The voters a vote brings (StartExploring.svelte), over the section's sky and under the rest of it, clipped to it. */
+.start-crowd {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	pointer-events: none;
+}
+.start-crowd img {
+	pointer-events: auto;
+}
+.start-voter {
+	position: absolute;
+	left: calc((var(--fx) - 78.5) * var(--w));
+	top: calc(var(--fy) * var(--w));
+	width: calc(157 * var(--w));
+	height: auto;
+	max-width: none;
+	rotate: var(--tilt);
+	transform-origin: 50% 90%;
+	cursor: pointer;
+}
+/* The hearts a vote sends flying, from where it was clicked (--ox, --oy): out fast, then drifting up as they fade (the way to go and
+   everything else per heart in its custom properties, read by one shared keyframe animation). */
+.start-heart {
+	position: absolute;
+	z-index: 1;
+	left: calc((var(--ox) - var(--size) / 2) * var(--w));
+	top: calc((var(--oy) - var(--size) / 2) * var(--w));
+	width: calc(var(--size) * var(--w));
+	height: calc(var(--size) * var(--w));
+	pointer-events: none;
+	animation: start-heart-fly var(--time) cubic-bezier(0.15, 0.8, 0.3, 1) var(--delay) both;
+}
+@keyframes start-heart-fly {
+	0% {
+		translate: 0 0;
+		scale: 0;
+	}
+	15% {
+		scale: 1.15;
+	}
+	65% {
+		opacity: 1;
+		translate: calc(var(--dx) * var(--w)) calc(var(--dy) * var(--w));
+		rotate: var(--spin);
+		scale: 1;
+	}
+	100% {
+		opacity: 0;
+		translate: calc(var(--dx) * var(--w)) calc((var(--dy) - 40) * var(--w));
+		rotate: var(--spin);
+		scale: 0.8;
+	}
+}
+.start-vote-cursor {
+	--x: 719;
+	--y: 136;
+	--width: 230.5;
+	height: auto;
+	pointer-events: none;
+}
+/* The cursor's trail flows out of the arrow, like the hero's: it starts inside the arrow's stem, so each dash slides
+   out from under it (16 on, 16 off). */
+.steps-cursor-trail {
+	animation: start-cursor-flow 5s linear infinite;
+}
+@keyframes start-cursor-flow {
+	from {
+		stroke-dashoffset: 3.6;
+	}
+	to {
+		stroke-dashoffset: -28.4;
+	}
+}
+.start-url,
+.start-vote-button {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	height: calc(74 * var(--w));
+	font-size: calc(36 * var(--w));
+	font-weight: 700;
+	line-height: 1.2;
+}
+.start-url {
+	gap: calc(22 * var(--w));
+	padding-left: calc(26 * var(--w));
+	border-radius: calc(37 * var(--w));
+	background: #fff;
+	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--navy);
+	color: rgb(0 0 0 / 50%);
+}
+.start-url-icon {
+	width: calc(35.5 * var(--w));
+	height: auto;
+	flex: none;
+}
+.start-vote-button {
+	--lift: 0px;
+	--ring: 0 0 0 transparent;
+	gap: calc(21 * var(--w));
+	margin: 0;
+	padding: 0 0 0 calc(28 * var(--w));
+	border: 0;
+	border-radius: calc(12 * var(--w));
+	background: var(--magenta);
+	box-shadow:
+		var(--ring),
+		calc(8 * var(--w) + var(--lift)) calc(8 * var(--w) + var(--lift)) 0 var(--navy);
+	color: #fff;
+	font-family: inherit;
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	cursor: pointer;
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+@media (hover: hover) {
+	.start-vote-button:hover {
+		--lift: max(calc(3 * var(--w)), 2px);
+	}
+}
+.start-vote-button:active,
+.start-vote-button:hover:active {
+	--lift: calc(-4 * var(--w));
+	transition-duration: 40ms;
+	transition-timing-function: ease-out;
+}
+.start-vote-button:focus-visible {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) #fff;
+}
+.start-vote-heart {
+	width: calc(43 * var(--w));
+	height: auto;
+	flex: none;
+}
+
+/* The guitar string (GuitarString.svelte): an example explorable, so a browser window (below.css) with a hard sky-blue
+   shadow, like the example questions. Its title under the bar (giving way to the notes, which show there) with the
+   sound switch at the right, the guitar filling the middle (the drawing's band, y 100 to 400), and under it the neck's
+   hint (clear of Orpheus's bubble, which overlaps the bottom right). */
+.start-guitar {
+	box-shadow: calc(8 * var(--w)) calc(8 * var(--w)) 0 var(--sky-blue);
+}
+.guitar-title {
+	position: absolute;
+	top: calc(64 * var(--w));
+	left: calc(60 * var(--w));
+	right: calc(60 * var(--w));
+	margin: 0;
+	font-size: calc(24 * var(--w));
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+	transition: opacity 200ms;
+}
+.guitar-title.is-hidden {
+	opacity: 0;
+}
+.guitar-neck {
+	position: absolute;
+	top: calc(100 * var(--w));
+	left: 0;
+	width: 100%;
+	height: calc(300 * var(--w));
+	/* Every touch is the guitar's (fingers held down, strums), so several can play at once. */
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+.guitar-body {
+	fill: #fdeaf3;
+}
+/* "pluck a string", printed on the body under the strings, until it's been played. */
+.guitar-body-label {
+	fill: var(--magenta);
+	font-family: var(--font-heading);
+	font-size: 34px;
+	opacity: 0.35;
+	text-anchor: middle;
+	pointer-events: none;
+	transition: opacity 400ms;
+}
+.guitar-body-label.is-used {
+	opacity: 0;
+}
+.guitar-board {
+	fill: #d5efff;
+	cursor: pointer;
+}
+.guitar-dot {
+	fill: var(--blue);
+	opacity: 0.3;
+}
+.guitar-fret {
+	stroke: var(--blue);
+	stroke-width: 4;
+	stroke-linecap: round;
+}
+.guitar-end {
+	fill: var(--navy);
+}
+.guitar-still,
+.guitar-live {
+	fill: none;
+	stroke: var(--navy);
+	stroke-linecap: round;
+}
+.guitar-still {
+	opacity: 0.4;
+}
+.guitar-string.is-shaking .guitar-live {
+	stroke: var(--magenta);
+}
+.guitar-finger {
+	fill: var(--magenta);
+	stroke: #fff;
+	stroke-width: 3;
+	pointer-events: none;
+}
+.guitar-finger--ghost {
+	opacity: 0.3;
+}
+.guitar-string {
+	outline: none;
+}
+.guitar-string:focus-visible .guitar-live {
+	stroke: var(--sky-blue);
+}
+
+/* Hints and notes: a white bubble over the guitar, its tail pointing down at the spot it's about (--x, in the drawing's
+   design pixels), springing in. The hints are quieter. Neither takes clicks. */
+.guitar-note {
+	position: absolute;
+	bottom: calc((478 - 112) * var(--w));
+	left: clamp(calc(20 * var(--w)), calc((var(--x) - 270) * var(--w)), calc(570 * var(--w)));
+	width: calc(540 * var(--w));
+	box-sizing: border-box;
+	margin: 0;
+	padding: calc(10 * var(--w)) calc(16 * var(--w));
+	border: calc(3 * var(--w)) solid var(--navy);
+	border-radius: calc(12 * var(--w));
+	background: #fff;
+	font-size: calc(18 * var(--w));
+	font-weight: 600;
+	line-height: 1.25;
+	text-align: center;
+	pointer-events: none;
+	animation: guitar-note-in 500ms var(--spring) both;
+}
+.guitar-note::before {
+	content: "";
+	position: absolute;
+	bottom: calc(-14 * var(--w));
+	left: calc(
+		var(--x) *
+		var(--w) -
+		clamp(calc(20 * var(--w)), calc((var(--x) - 270) * var(--w)), calc(570 * var(--w))) -
+		13 *
+		var(--w)
+	);
+	width: calc(20 * var(--w));
+	height: calc(12 * var(--w));
+	background: var(--navy);
+	clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+/* The neck's hint: quieter, under the neck, pointing up. */
+.guitar-note--hint {
+	top: calc(404 * var(--w));
+	bottom: auto;
+	width: calc(340 * var(--w));
+	left: calc((var(--x) - 170) * var(--w));
+	border-color: rgb(31 25 118 / 35%);
+	color: rgb(0 0 0 / 60%);
+	animation-name: guitar-hint-in;
+}
+.guitar-note--hint::before {
+	top: calc(-14 * var(--w));
+	bottom: auto;
+	left: calc(50% - 10 * var(--w));
+	background: rgb(31 25 118 / 35%);
+	clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+@keyframes guitar-hint-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes guitar-note-in {
+	from {
+		opacity: 0;
+		translate: 0 calc(-10 * var(--w));
+	}
+}
+/* The sound switch: a small round button with a speaker, in the title's row (centered on it), its right edge on the
+   bridge's. (The notes there keep clear of it: they end by x 1110.) */
+.guitar-sound {
+	position: absolute;
+	left: calc((1180 - 52) * var(--w));
+	top: calc(52.5 * var(--w));
+	display: grid;
+	place-items: center;
+	width: calc(52 * var(--w));
+	height: calc(52 * var(--w));
+	padding: 0;
+	border: calc(4 * var(--w)) solid var(--navy);
+	border-radius: 50%;
+	background: #fff;
+	cursor: pointer;
+}
+.guitar-sound svg {
+	width: 60%;
+	height: 60%;
+	fill: var(--navy);
+}
+.guitar-sound-waves {
+	fill: none;
+	stroke: var(--navy);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+.guitar-sound[aria-pressed="false"] {
+	opacity: 0.55;
+}
+.guitar-sound:focus-visible {
+	outline: calc(3 * var(--w) + 1px) solid var(--sky-blue);
+	outline-offset: calc(3 * var(--w));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.start-exploring::before,
+	.steps-cursor-trail {
+		animation: none;
+	}
+	.start-vote-button {
+		transition-duration: 100ms;
+		transition-timing-function: ease-out;
+	}
+	.guitar-note {
+		animation: none;
+	}
+}
+
+/* Working in a team: small print over step 3, centered. */
+.start-teams {
+	line-height: 1.2;
+	text-align: center;
+}
+
+/* The prizes' band: blue, dashed above and below (flowing, below.css), running on past the window's edges. */
+.start-band {
+	--x: -281;
+	--y: 3134;
+	--width: 2514;
+	height: auto;
+	max-width: none;
+	overflow: visible;
+	pointer-events: none;
+}
+/* The prizes: pictures as drawn, each name in white outlined in blue, curved round its circle; "and more!" under
+   them. */
+.start-prizes ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.start-prizes img {
+	height: auto;
+	max-width: none;
+}
+.start-prize-names {
+	--x: 0;
+	--y: 3134;
+	--width: 1920;
+	height: calc(970 * var(--w));
+	max-width: none;
+	overflow: visible;
+	pointer-events: none;
+}
+.start-prize-names text {
+	fill: #fff;
+	text-anchor: middle;
+	font-family: var(--font-heading);
+	font-size: 24px;
+}
+.start-prize-names .start-prize-outline {
+	stroke: var(--blue);
+	stroke-width: 16px;
+	stroke-linejoin: round;
+}
+.start-more {
+	color: #fff;
+	line-height: 1.2;
+	text-align: right;
+}
+/* (Straight names, for the one-column layout; here the curved ones show.) */
+.start-prize-name {
+	display: none;
+}
+
+/* Windows under 1120px wide (where the design's small print would drop under 14px): the steps in one column (each star small, next to its box), and each group of
+   pictures scaled down whole to the column's width. */
+@media (max-width: 1119px) {
+	.start-trail,
+	.start-crowd {
+		display: none;
+	}
+	.start-heading {
+		order: -1;
+	}
+	.start-heading-lead {
+		font-size: min(9vw, 3rem);
+	}
+	.start-exploring {
+		--w: calc(min(100vw - 2.5rem, 40rem) / 700);
+		margin: 0.5rem auto 0;
+		font-size: calc(120 * var(--w));
+	}
+	.start-steps {
+		display: contents;
+	}
+	/* Each step: its words in a white card across the column, the numbered star on the card's left edge. */
+	.start-step {
+		position: relative;
+		display: block;
+		width: 100%;
+		max-width: 40rem;
+	}
+	.start-step--1 {
+		order: 1;
+	}
+	.start-questions {
+		order: 2;
+	}
+	.start-step--2 {
+		order: 3;
+	}
+	.start-guitar {
+		order: 4;
+	}
+	.start-help {
+		order: 5;
+	}
+	.start-teams {
+		order: 6;
+	}
+	.start-step--3 {
+		order: 7;
+	}
+	.start-vote {
+		order: 8;
+	}
+	.start-step--4 {
+		order: 9;
+	}
+	.start-prizes {
+		order: 10;
+	}
+	.start {
+		padding-bottom: 2.5rem;
+	}
+	/* The prizes: their own blue block, dashed above and below (flowing), across the window, with every prize whole in
+	   a centered grid, its name straight under it. */
+	.start-band,
+	.start-prize-names {
+		display: none;
+	}
+	.start-prizes {
+		position: relative;
+		align-self: stretch;
+		margin: 1rem calc(50% - 50vw) 0;
+		padding: 2.5rem 1.25rem;
+		background: var(--blue);
+	}
+	.start-prizes::before,
+	.start-prizes::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 6px;
+		background: var(--blue);
+		-webkit-mask:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
+			0 0 / 24px 100% repeat-x;
+		mask:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8'%3E%3Cline x1='4' y1='4' x2='20' y2='4' stroke='black' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E")
+			0 0 / 24px 100% repeat-x;
+		--dash: 24px;
+		animation: below-dashes-flow 5s linear infinite;
+	}
+	.start-prizes::before {
+		top: -16px;
+	}
+	.start-prizes::after {
+		bottom: -16px;
+	}
+	.start-prizes ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 1.5rem 1rem;
+		max-width: 46rem;
+		margin-inline: auto;
+	}
+	.start-prizes li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		width: min(9.5rem, (100% - 1rem) / 2);
+	}
+	.start .start-prizes img {
+		position: static;
+		width: 100%;
+		max-width: none;
+		height: 7.5rem;
+		object-fit: contain;
+	}
+	.start-prize-name {
+		display: block;
+		color: #fff;
+		font-family: var(--font-heading);
+		font-size: 1rem;
+		line-height: 1.15;
+		text-align: center;
+	}
+	.start .start-more {
+		position: static;
+		width: auto;
+		margin-top: 1.5rem;
+		text-align: center;
+	}
+	/* The guitar: words at readable sizes around the fretboard, which fills the width. */
+	.start .start-guitar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		height: auto;
+		padding: calc(var(--bar) + 1rem) 1rem 1rem;
+		box-shadow: 5px 5px 0 var(--sky-blue);
+	}
+	.start-guitar :is(.guitar-title, .guitar-neck, .guitar-sound) {
+		position: static;
+	}
+	.guitar-title {
+		width: 100%;
+		font-size: 0.9375rem;
+	}
+	.guitar-neck {
+		width: 100%;
+		height: auto;
+	}
+	.guitar-note {
+		top: auto;
+		bottom: 0.9rem;
+		left: 3.75rem;
+		right: 0.75rem;
+		width: auto;
+		padding: 0.35rem 0.6rem;
+		border-width: 2px;
+		font-size: 0.75rem;
+	}
+	.guitar-note::before {
+		display: none;
+	}
+	.guitar-note--hint {
+		min-width: 0;
+	}
+	.guitar-note--hint + .guitar-note--hint {
+		display: none;
+	}
+	.guitar-sound {
+		width: 2.5rem;
+		height: 2.5rem;
+		border-width: 3px;
+	}
+	.start-box {
+		display: none;
+	}
+	.start .start-text {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 4.5rem;
+		padding: 1rem 1.125rem 1rem 3.75rem;
+		border-radius: 0.625rem;
+		background: #fff;
+	}
+	.start-text strong {
+		display: block;
+		margin-bottom: 0.2rem;
+		font-size: 1.125rem;
+	}
+	.start-text br {
+		display: none;
+	}
+	.start-text--right {
+		text-align: left;
+	}
+	.start-badge {
+		position: absolute;
+		left: -0.75rem;
+		top: 50%;
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		translate: 0 -50%;
+	}
+	.start-badge .placed {
+		position: absolute;
+		inset: 0;
+		transform: none;
+	}
+	.start-star {
+		width: 100%;
+		height: 100%;
+	}
+	.start-number {
+		display: grid;
+		place-items: center;
+		width: auto;
+		height: auto;
+		font-size: 2.25rem;
+		-webkit-text-stroke-width: 0.35rem;
+	}
+	/* The example questions: the cards themselves, readable, side by side while they fit; the note and arrow stay on
+	   the wide layout. */
+	.start .start-group.start-questions {
+		--w: calc(min(13rem, 100vw - 5rem) / 378);
+		width: 100%;
+		max-width: none;
+		height: auto;
+	}
+	.start-questions ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 1.5rem 1.25rem;
+	}
+	.start .start-group.start-questions .start-card {
+		position: relative;
+		left: auto;
+		top: auto;
+		flex: none;
+		transform-origin: 50% 50%;
+	}
+	@media (min-width: 700px) {
+		.start .start-group.start-questions {
+			--w: calc(min(14rem, (100vw - 7rem) / 3) / 378);
+		}
+		.start-questions ul {
+			flex-wrap: nowrap;
+			gap: 1.25rem;
+		}
+	}
+	.start-questions .start-note,
+	.start-questions > img {
+		display: none;
+	}
+	/* Voting: the link and the button at readable sizes, over the crowd (scaled to the column, behind them). */
+	.start .start-group.start-vote {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1.25rem;
+		width: 100%;
+		height: auto;
+		padding: 0;
+	}
+	/* (The crowd: a row of them under the button.) */
+	.start .start-group.start-vote .start-voters {
+		order: 1;
+		display: flex;
+		justify-content: center;
+		gap: 0.25rem;
+	}
+	.start .start-group.start-vote .start-voters img {
+		position: static;
+		width: 2.75rem;
+		transform: none;
+		translate: none;
+	}
+	.start .start-group.start-vote .start-url,
+	.start .start-group.start-vote .start-vote-button {
+		position: relative;
+		left: auto;
+		top: auto;
+		height: 2.75rem;
+		font-size: 0.9375rem;
+	}
+	.start .start-group.start-vote .start-url {
+		width: 100%;
+		max-width: 26rem;
+		gap: 0.5rem;
+		padding: 0 1rem;
+		border-radius: 1.375rem;
+		box-shadow: 4px 4px 0 var(--navy);
+		overflow: hidden;
+		white-space: nowrap;
+	}
+	.start .start-group.start-vote .start-url span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.start-url-icon {
+		width: 1.1rem;
+	}
+	.start .start-group.start-vote .start-vote-button {
+		width: auto;
+		gap: 0.5rem;
+		padding: 0 1.25rem;
+		border-radius: 0.625rem;
+		box-shadow:
+			var(--ring),
+			calc(4px + var(--lift)) calc(4px + var(--lift)) 0 var(--navy);
+	}
+	.start-vote-heart {
+		width: 1.25rem;
+	}
+	.start-vote-cursor {
+		display: none;
+	}
+	/* Teams: a card like the steps' (its line break is the wide layout's). */
+	.start .start-teams {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 40rem;
+		padding: 1rem 1.125rem;
+		border-radius: 0.625rem;
+		background: #fff;
+		text-align: left;
+	}
+	.start-teams br {
+		display: none;
+	}
+	.start .start-group {
+		--w: calc(min(100vw - 2.5rem, 40rem) / var(--width));
+		position: relative;
+		left: auto;
+		top: auto;
+		width: calc(var(--width) * var(--w));
+		max-width: none;
+	}
+	.start .start-group .at {
+		position: absolute;
+		width: calc(var(--width) * var(--w));
+	}
+	/* Orpheus's bubble stays readable instead: the bubble, then Orpheus, side by side. */
+	.start .start-help {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		max-width: 40rem;
+		height: auto;
+	}
+	.start .start-help .at {
+		position: static;
+	}
+	.start .start-help p.start-bubble {
+		flex: 1;
+		width: auto;
+		height: auto;
+		padding: 1rem 1.125rem;
+		border-radius: 0.625rem;
+		font-size: 1rem;
+		line-height: 1.4;
+		text-align: left;
+		text-wrap: pretty;
+	}
+	.start .start-help img:first-child {
+		display: none;
+	}
+	/* Orpheus peeks in from the window's edge under the bubble. */
+	.start .start-orpheus {
+		display: block;
+		position: static;
+		order: 5;
+		align-self: flex-end;
+		width: 6.5rem;
+		margin: -3.75rem calc(50% - 50vw) -1rem 0;
+	}
+	/* (The other groups' words scale with them.) */
+	.start .start-group .below-small {
+		font-size: calc(24 * var(--w));
+		line-height: 1.2;
+	}
+}

@@ -24,7 +24,8 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/migrate.js",
 		"db:studio": "drizzle-kit studio",
-		"mock-hca": "node scripts/mock-hca.js"
+		"mock-hca": "node scripts/mock-hca.js",
+		"og-image": "node scripts/og-image.js"
 	},
 	"dependencies": {
 		"drizzle-orm": "0.45.4",

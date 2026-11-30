@@ -21,40 +21,61 @@ const address = (values: SignupValues) => ({
 	country: values.country
 });
 
-/** Saves a checked signup. A repeat email (any case) throws DuplicateEmail: the public form never updates a row. */
+/**
+ * Saves a checked signup. A repeat email (any case) throws DuplicateEmail: the public forms never change a signup,
+ * with one exception: one with just an email (from the landing page's email boxes: no project yet) is filled in by a
+ * later /signup or /stickers with the same email, since that's the same as signing up then. (Its first ref/utm stay.)
+ */
 export async function createSignup(
 	values: SignupValues,
 	extra: { attribution: Attribution; ip: string | null; userAgent: string | null }
 ): Promise<Signup> {
 	const { attribution: a } = extra;
+	const details = {
+		firstName: values.first_name ?? '',
+		projectUrl: values.project_url ?? '',
+		projectLab: values.project_lab ?? '',
+		projectId: values.project_id ?? '',
+		ageConfirmed: values.age_confirmed,
+		...address(values),
+		ip: extra.ip,
+		userAgent: extra.userAgent?.slice(0, 500) ?? null
+	};
+	const attribution = {
+		ref: a.ref ?? null,
+		utmSource: a.utm_source ?? null,
+		utmMedium: a.utm_medium ?? null,
+		utmCampaign: a.utm_campaign ?? null,
+		utmTerm: a.utm_term ?? null,
+		utmContent: a.utm_content ?? null
+	};
 	try {
 		const [signup] = await db
 			.insert(signups)
-			.values({
-				firstName: values.first_name ?? '',
-				email: values.email,
-				projectUrl: values.project_url ?? '',
-				projectLab: values.project_lab ?? '',
-				projectId: values.project_id ?? '',
-				ageConfirmed: values.age_confirmed,
-				...address(values),
-				ref: a.ref ?? null,
-				utmSource: a.utm_source ?? null,
-				utmMedium: a.utm_medium ?? null,
-				utmCampaign: a.utm_campaign ?? null,
-				utmTerm: a.utm_term ?? null,
-				utmContent: a.utm_content ?? null,
-				ip: extra.ip,
-				userAgent: extra.userAgent?.slice(0, 500) ?? null
-			})
+			.values({ email: values.email, ...details, ...attribution })
 			.returning();
 		return signup;
 	} catch (error) {
-		if (isUniqueViolation(error) || isUniqueViolation((error as { cause?: unknown }).cause)) {
-			throw new DuplicateEmail();
-		}
-		throw error;
+		if (!isUniqueViolation(error) && !isUniqueViolation((error as { cause?: unknown }).cause)) throw error;
 	}
+	if (values.project_url) {
+		const [filled] = await db
+			.update(signups)
+			.set({
+				...details,
+				ref: sql`coalesce(${signups.ref}, ${attribution.ref})`,
+				utmSource: sql`coalesce(${signups.utmSource}, ${attribution.utmSource})`,
+				utmMedium: sql`coalesce(${signups.utmMedium}, ${attribution.utmMedium})`,
+				utmCampaign: sql`coalesce(${signups.utmCampaign}, ${attribution.utmCampaign})`,
+				utmTerm: sql`coalesce(${signups.utmTerm}, ${attribution.utmTerm})`,
+				utmContent: sql`coalesce(${signups.utmContent}, ${attribution.utmContent})`,
+				updatedAt: new Date()
+			})
+			.where(and(sql`lower(${signups.email}) = lower(${values.email})`, eq(signups.projectUrl, '')))
+			.returning();
+		if (filled) return filled;
+	}
+	throw new DuplicateEmail();
 }
 
 /** Edits from /status: name, project and sticker address. */

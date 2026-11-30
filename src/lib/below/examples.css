@@ -1,0 +1,96 @@
+/* "Some examples..." (SomeExamples.svelte). Design pixels from the blue's top. */
+
+.examples {
+	background: var(--blue);
+	color: #fff;
+}
+.examples-heading {
+	--outline: var(--blue);
+	color: #fff;
+}
+.examples-intro,
+.examples-more {
+	text-align: center;
+}
+.examples-more a {
+	color: inherit;
+	font-weight: 700;
+	text-decoration-thickness: calc(3 * var(--w));
+	text-underline-offset: calc(5 * var(--w));
+}
+
+/* Five cards in a row, 341 wide and 24 apart: the picture, then the title and who made it, centered under it. */
+.examples-list {
+	display: flex;
+	gap: calc(24 * var(--w));
+	padding: 0;
+	list-style: none;
+}
+.examples-list li {
+	width: calc(341 * var(--w));
+	flex: none;
+}
+.examples-card {
+	display: block;
+	color: inherit;
+	text-align: center;
+	text-decoration: none;
+}
+/* Each picture in a small browser window (below.css), with the site's address. */
+.examples-window {
+	position: relative;
+	display: block;
+	padding-top: var(--bar);
+	transition: translate 200ms ease-out;
+}
+.examples-card img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 0 0 calc(9 * var(--w)) calc(9 * var(--w));
+}
+.examples-caption {
+	display: block;
+	margin: calc(21 * var(--w)) calc(-30 * var(--w)) 0;
+}
+/* The title, then the byline a little under it (room for the title's underline on hover). */
+.examples-caption > * {
+	display: block;
+}
+.examples-caption > strong {
+	margin-bottom: 0.3em;
+}
+/* Hovering lifts the picture a little and underlines the title. */
+@media (hover: hover) {
+	.examples-card:hover .examples-window {
+		translate: 0 calc(-6 * var(--w));
+	}
+	.examples-card:hover strong {
+		text-decoration: underline;
+		text-decoration-thickness: calc(2 * var(--w));
+		text-underline-offset: calc(4 * var(--w));
+	}
+}
+.examples-card:focus-visible {
+	outline: calc(3 * var(--w) + 1px) solid #fff;
+	outline-offset: calc(6 * var(--w));
+}
+
+@media (max-width: 1119px) {
+	.examples-heading {
+		order: -1;
+	}
+	/* Two or more to a row, the last row centered. */
+	.below .examples-list {
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 1.5rem 1rem;
+		width: 100%;
+	}
+	.examples-list li {
+		width: min(11rem, (100% - 1rem) / 2);
+	}
+	.examples-caption {
+		margin: 0.5rem 0 0;
+	}
+}
