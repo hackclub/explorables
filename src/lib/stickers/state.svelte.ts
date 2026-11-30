@@ -1,12 +1,13 @@
+import type { Picture } from '@sveltejs/enhanced-img';
+
 // module state is shared across server renders, so only the browser writes it
 
 export type StuckSticker = {
 	id: string;
 	scope: string;
 	layer: string;
-	src: string;
-	naturalWidth: number;
-	naturalHeight: number;
+	src: Picture;
+	sizes: string;
 	holo?: boolean | string;
 	// center from the layer's top left and size, in design pixels (--u)
 	x: number;

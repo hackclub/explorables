@@ -1,8 +1,8 @@
 <script lang="ts">
 	import '#lib/styles/educator-guide.css';
 	import type { Attachment } from 'svelte/attachments';
-	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
-	import foliageRight from '#lib/assets/images/landing/foliage-right.webp';
+	import foliageLeft from '#lib/assets/images/landing/foliage-left.png';
+	import foliageRight from '#lib/assets/images/landing/foliage-right.png';
 	import Head from '#lib/components/Head.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import PartnerLogos from '#lib/components/PartnerLogos.svelte';
@@ -116,7 +116,7 @@
 {#snippet partners()}
 	<div class="guide-partners">
 		<p>in partnership with</p>
-		<PartnerLogos />
+		<PartnerLogos print />
 	</div>
 {/snippet}
 
@@ -357,8 +357,8 @@
 				can keep improving until the end of the challenge.
 			</li>
 			<li>
-				<strong>Play and vote on other students' explorables.</strong> Votes may inform prizes and finalist selection, but
-				they are never the only factor.
+				<strong>Play and favorite other students' explorables.</strong> Favorites and play time may inform prizes and finalist
+				selection, but they are never the only factor.
 			</li>
 			<li>
 				The top 50 US participants are invited to an <strong>all-expenses-paid trip to San Francisco</strong> in March 2027.

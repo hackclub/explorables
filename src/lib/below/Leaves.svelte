@@ -1,9 +1,9 @@
 <script lang="ts">
-	import leaf1 from '#lib/assets/images/below/leaf-1.webp';
-	import leaf2 from '#lib/assets/images/below/leaf-2.webp';
-	import leaf3 from '#lib/assets/images/below/leaf-3.webp';
-	import leaf4 from '#lib/assets/images/below/leaf-4.webp';
-	import leaf5 from '#lib/assets/images/below/leaf-5.webp';
+	import leaf1 from '#lib/assets/images/below/leaf-1.png?format=webp';
+	import leaf2 from '#lib/assets/images/below/leaf-2.png?format=webp';
+	import leaf3 from '#lib/assets/images/below/leaf-3.png?format=webp';
+	import leaf4 from '#lib/assets/images/below/leaf-4.png?format=webp';
+	import leaf5 from '#lib/assets/images/below/leaf-5.png?format=webp';
 
 	type Stem = { d: string; fade?: [x1: number, y1: number, x2: number, y2: number] };
 	type Leaf = { src: string; w: number; h: number; matrix: number[] };

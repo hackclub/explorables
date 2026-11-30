@@ -4,24 +4,11 @@
 	import arrow from '#lib/assets/images/below/steps-arrow.svg';
 	import bubbleTail from '#lib/assets/images/below/steps-bubble-tail.svg';
 	import cursor from '#lib/assets/images/below/steps-cursor.svg?raw';
-	import ideaBus from '#lib/assets/images/below/idea-bus.webp';
-	import ideaGuitar from '#lib/assets/images/below/idea-guitar.webp';
-	import ideaTree from '#lib/assets/images/below/idea-tree.webp';
-	import orpheus from '#lib/assets/images/below/orpheus-peek.webp';
 	import heartIcon from '#lib/assets/images/below/icon-heart.svg?raw';
 	import search from '#lib/assets/images/below/icon-search.svg?raw';
 	import stickFigure from '#lib/assets/images/below/stick-figure.svg';
 	import trail from '#lib/assets/images/below/trail-steps.svg?raw';
 	import band from '#lib/assets/images/below/prizes-band.svg?raw';
-	import cardputer from '#lib/assets/images/below/prize-cardputer.webp';
-	import catPrinter from '#lib/assets/images/below/prize-cat-printer.webp';
-	import charmera from '#lib/assets/images/below/prize-charmera.webp';
-	import magazine from '#lib/assets/images/below/prize-magazine.webp';
-	import otamatone from '#lib/assets/images/below/prize-otamatone.webp';
-	import pinecil from '#lib/assets/images/below/prize-pinecil.webp';
-	import pinetime from '#lib/assets/images/below/prize-pinetime.webp';
-	import stylophone from '#lib/assets/images/below/prize-stylophone.webp';
-	import wacom from '#lib/assets/images/below/prize-wacom.webp';
 	import BrowserBar from './BrowserBar.svelte';
 	import GuitarString from './GuitarString.svelte';
 	import { hopOnClick } from './hop.ts';
@@ -31,6 +18,20 @@
 	import { buttonSound, SOUNDS } from '#lib/sounds.ts';
 	import { inlineSvg } from '#lib/inline-svg.ts';
 	import type { Attachment } from 'svelte/attachments';
+	import type { Picture } from '@sveltejs/enhanced-img';
+
+	const PICTURES = import.meta.glob<Picture>('/src/lib/assets/images/below/{idea-*,prize-*,orpheus-peek}.{png,webp}', {
+		eager: true,
+		import: 'default',
+		query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' }
+	});
+	const picture = (name: string) => {
+		const found = Object.entries(PICTURES).find(([path]) => path.replace(/^.*\/|\.\w+$/g, '') === name);
+		if (!found) throw new Error(`no image named ${name}`);
+		return found[1];
+	};
+	const sizes = (width: number, ...narrow: string[]) =>
+		[`(min-width: 1120px) calc(${width} * min(1px, 100vw / 1920))`, ...narrow].join(', ');
 
 	type Matrix = [number, number, number, number, number, number];
 	const STAR_POINTS =
@@ -78,7 +79,7 @@
 			box: [519, 2368, 904, 194],
 			text: [665, 2405, 709],
 			title: 'Ship it, and let the world try it!',
-			body: 'Check out and vote on explorables built by other teens too :)'
+			body: 'Play and favorite explorables built by other teens too :)'
 		},
 		{
 			n: 4,
@@ -106,22 +107,28 @@
 			text: 'Why do buses always come in pairs?',
 			matrix: [0.996, 0.094, -0.094, 0.996, 34.555, 17.656],
 			captionY: 232,
-			art: { src: ideaBus, box: [56, 77.1, 268, 135.3], turn: -13.35 }
+			art: { src: 'bus', box: [56, 77.1, 268, 135.3], turn: -13.35 }
 		},
 		{
 			text: 'Why does pressing a guitar string make a higher note?',
 			matrix: [0.997, -0.074, 0.074, 0.997, 453.996, 45.59],
 			captionY: 237,
-			art: { src: ideaGuitar, box: [75.5, 36.5, 246, 199], turn: 4.24 },
+			art: { src: 'guitar', box: [75.5, 36.5, 246, 199], turn: 4.24 },
 			featured: true
 		},
 		{
 			text: 'Why is the street hotter than the park?',
 			matrix: [1, 0.024, -0.024, 1, 895.775, 4.656],
 			captionY: 238,
-			art: { src: ideaTree, box: [98.5, 43.9, 178, 183], turn: -18.06 }
+			art: { src: 'tree', box: [98.5, 43.9, 178, 183], turn: -18.06 }
 		}
 	];
+	const cardArtSizes = (width: number) =>
+		sizes(
+			width,
+			`(min-width: 700px) calc(${width} * min(14rem, (100vw - 7rem) / 3) / 378)`,
+			`calc(${width} * min(13rem, 100vw - 5rem) / 378)`
+		);
 	const IDEA_STAR =
 		'M67.55 0L95.24 30.04L135.1 39L122.93 78L135.1 117L95.24 125.96L67.55 156L39.86 125.96L0 117L12.17 78L0 39L39.86 30.04Z';
 
@@ -207,15 +214,15 @@
 		label: [x: number, y: number, radius: number, angle: number];
 	};
 	const PRIZES: Prize[] = [
-		{ name: 'Cat Printer', src: catPrinter, box: [920.6, 3659.9, 347], label: [1047.6, 3813, 109, 322.4] },
-		{ name: 'Stylophone S-1', src: stylophone, box: [670, 3279, 310.2], label: [825, 3430, 109, 228.1] },
-		{ name: 'Pinecil', src: pinecil, box: [642, 3525.6, 485.9], label: [955.6, 3688.9, 109, 265.3] },
-		{ name: 'Kodak Charmera', src: charmera, box: [446.7, 3342.7, 226.6], label: [559.7, 3464.7, 105.3, 267.8] },
-		{ name: 'Otamatone', src: otamatone, box: [192.7, 3200, 350.9], label: [301.7, 3635.1, 105.3, 270.1] },
-		{ name: 'Hack Club Magazine', src: magazine, box: [381, 3527, 290.5], label: [551, 3721, 109, 100.3] },
-		{ name: 'M5Stack Cardputer', src: cardputer, box: [1019, 3292.7, 293.6], label: [1169, 3418.7, 109, 109.7] },
-		{ name: 'PineTime Smartwatch', src: pinetime, box: [1466.4, 3360.3, 204], label: [1568.6, 3479.6, 109, 292.7] },
-		{ name: 'Wacom Intuos S', src: wacom, box: [1195, 3539, 416.7], label: [1383, 3754, 136, 236.8] }
+		{ name: 'Cat Printer', src: 'cat-printer', box: [920.6, 3659.9, 347], label: [1047.6, 3813, 109, 322.4] },
+		{ name: 'Stylophone S-1', src: 'stylophone', box: [670, 3279, 310.2], label: [825, 3430, 109, 228.1] },
+		{ name: 'Pinecil', src: 'pinecil', box: [642, 3525.6, 485.9], label: [955.6, 3688.9, 109, 265.3] },
+		{ name: 'Kodak Charmera', src: 'charmera', box: [446.7, 3342.7, 226.6], label: [559.7, 3464.7, 105.3, 267.8] },
+		{ name: 'Otamatone', src: 'otamatone', box: [192.7, 3200, 350.9], label: [301.7, 3635.1, 105.3, 270.1] },
+		{ name: 'Hack Club Magazine', src: 'magazine', box: [381, 3527, 290.5], label: [551, 3721, 109, 100.3] },
+		{ name: 'M5Stack Cardputer', src: 'cardputer', box: [1019, 3292.7, 293.6], label: [1169, 3418.7, 109, 109.7] },
+		{ name: 'PineTime Smartwatch', src: 'pinetime', box: [1466.4, 3360.3, 204], label: [1568.6, 3479.6, 109, 292.7] },
+		{ name: 'Wacom Intuos S', src: 'wacom', box: [1195, 3539, 416.7], label: [1383, 3754, 136, 236.8] }
 	];
 	function labelPath([x, y, r, angle]: Prize['label']) {
 		const a = ((angle + 180) * Math.PI) / 180;
@@ -357,8 +364,9 @@
 				{#each QUESTIONS as question (question.text)}
 					<li class="placed start-card" class:start-card--featured={question.featured} style={placed(question.matrix)}>
 						<svg class="start-card-star" viewBox="0 0 135.1 156" aria-hidden="true"><path d={IDEA_STAR} /></svg>
-						<img
-							src={question.art.src}
+						<enhanced:img
+							src={picture(`idea-${question.art.src}`)}
+							sizes={cardArtSizes(question.art.box[2])}
 							alt=""
 							class="start-card-art"
 							style:--x={question.art.box[0]}
@@ -414,14 +422,13 @@
 				Don't worry :) We'll have plenty of guides to get you started, and a community to build alongside you!
 			</p>
 		</div>
-		<img
-			src={orpheus}
+		<enhanced:img
+			src={picture('orpheus-peek')}
+			sizes={sizes(251, '6.5rem')}
 			alt=""
 			class="edge edge--right start-orpheus"
 			style:--y="1955"
 			style:--width="251"
-			width="251"
-			height="293"
 			loading="lazy"
 		/>
 
@@ -445,15 +452,15 @@
 			<button
 				type="button"
 				class="at start-vote-button"
-				style:--x="543"
+				style:--x="514"
 				style:--y="105"
-				style:--width="224"
-				aria-label="Vote (an example)"
+				style:--width="282"
+				aria-label="Favorite (an example)"
 				onclick={vote}
 				{@attach buttonSound(SOUNDS.ps5Dull)}
 			>
 				{@html inlineSvg(heartIcon, 'start-vote-heart')}
-				<span>Vote!</span>
+				<span>Favorite!</span>
 			</button>
 			{@html inlineSvg(cursor, 'at start-vote-cursor')}
 			{#each hearts as heart (heart.id)}
@@ -487,8 +494,9 @@
 			<ul aria-label="Some of the prizes">
 				{#each PRIZES as prize (prize.name)}
 					<li>
-						<img
-							src={prize.src}
+						<enhanced:img
+							src={picture(`prize-${prize.src}`)}
+							sizes={sizes(prize.box[2], 'min(9.5rem, (100vw - 3.5rem) / 2)')}
 							alt={prize.name}
 							class="at"
 							style:--x={prize.box[0]}

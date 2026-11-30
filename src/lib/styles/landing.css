@@ -29,7 +29,7 @@ body:has(.landing) {
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: url("../assets/images/landing/clouds.webp") center calc(-64 * var(--u)) / 100% auto no-repeat;
+	background: var(--clouds) center calc(-64 * var(--u)) / 100% auto no-repeat;
 	z-index: -2;
 	opacity: 0.58;
 	pointer-events: none;
@@ -533,16 +533,16 @@ body:has(.landing) {
 		translate 380ms cubic-bezier(0.55, 0, 0.8, 0.4) calc(var(--i, 0) * 30ms),
 		opacity 200ms ease-in calc(150ms + var(--i, 0) * 30ms);
 }
-.landing-sticker--flag-guy {
+.landing-sticker--kite {
 	--i: 0;
 }
-.landing-sticker--japanese {
+.landing-sticker--flower {
 	--i: 1;
 }
 .landing-stickers-copy {
 	--i: 2;
 }
-.landing-sticker--log-on {
+.landing-sticker--pinwheel {
 	--i: 4;
 }
 .landing-stickers .sticker-layer {
@@ -562,24 +562,24 @@ body:has(.landing) {
 .landing-sticker {
 	max-width: none;
 }
-.landing-sticker--flag-guy {
-	left: calc(37.15 * var(--u));
-	top: calc(161.25 * var(--u));
-	width: calc(119.7 * var(--u));
-	height: calc(123.5 * var(--u));
+.landing-sticker--kite {
+	left: calc(36.55 * var(--u));
+	top: calc(170.25 * var(--u));
+	width: calc(119.3 * var(--u));
+	height: calc(123.9 * var(--u));
 	rotate: 22.2deg;
 }
-.landing-sticker--japanese {
-	left: calc(117.4 * var(--u));
-	top: calc(185.6 * var(--u));
-	width: calc(157.2 * var(--u));
-	height: calc(96.8 * var(--u));
+.landing-sticker--flower {
+	left: calc(162.98 * var(--u));
+	top: calc(182.21 * var(--u));
+	width: calc(118 * var(--u));
+	height: calc(117.5 * var(--u));
 }
-.landing-sticker--log-on {
-	left: calc(350 * var(--u));
-	top: calc(355.05 * var(--u));
-	width: calc(106 * var(--u));
-	height: calc(177.9 * var(--u));
+.landing-sticker--pinwheel {
+	left: calc(350.08 * var(--u));
+	top: calc(360.64 * var(--u));
+	width: calc(122.8 * var(--u));
+	height: calc(153.5 * var(--u));
 	rotate: 15.9deg;
 }
 .landing-stickers-copy {
@@ -667,13 +667,13 @@ body:has(.landing) {
 .landing-stickers-panel-form button {
 	--i: 5;
 }
-.landing-panel-sticker--log-on {
+.landing-panel-sticker--pinwheel {
 	--i: 0;
 }
-.landing-panel-sticker--japanese {
+.landing-panel-sticker--flower {
 	--i: 1;
 }
-.landing-panel-sticker--flag-guy {
+.landing-panel-sticker--kite {
 	--i: 2;
 }
 .landing-stickers-panel > * {
@@ -762,25 +762,25 @@ body:has(.landing) {
 .landing-stickers-problem a {
 	color: inherit;
 }
-.landing-panel-sticker--log-on {
-	left: calc(999.45 * var(--u));
-	top: calc(-292.9 * var(--u));
-	width: calc(231.1 * var(--u));
-	height: calc(387.8 * var(--u));
+.landing-panel-sticker--pinwheel {
+	left: calc(981.1 * var(--u));
+	top: calc(-266.35 * var(--u));
+	width: calc(267.8 * var(--u));
+	height: calc(334.7 * var(--u));
 	rotate: -11.91deg;
 }
-.landing-panel-sticker--flag-guy {
-	left: calc(889.1 * var(--u));
-	top: calc(193.95 * var(--u));
-	width: calc(263.8 * var(--u));
-	height: calc(272.1 * var(--u));
+.landing-panel-sticker--kite {
+	left: calc(889.5 * var(--u));
+	top: calc(193.35 * var(--u));
+	width: calc(263 * var(--u));
+	height: calc(273.3 * var(--u));
 	rotate: 16.48deg;
 }
-.landing-panel-sticker--japanese {
-	left: calc(1122.8 * var(--u));
-	top: calc(101.05 * var(--u));
-	width: calc(454.4 * var(--u));
-	height: calc(279.9 * var(--u));
+.landing-panel-sticker--flower {
+	left: calc(1190 * var(--u));
+	top: calc(81 * var(--u));
+	width: calc(320 * var(--u));
+	height: calc(318.7 * var(--u));
 	rotate: 14.75deg;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -985,28 +985,28 @@ body:has(.landing) {
 		opacity: 1;
 		transition: none;
 	}
-	.landing-sticker--flag-guy {
+	.landing-sticker--kite {
 		left: auto;
 		right: -0.75rem;
 		top: -1.5rem;
 		width: 4.25rem;
 		height: auto;
 	}
-	.landing-sticker--japanese {
+	.landing-sticker--flower {
 		left: auto;
-		right: 3.25rem;
+		right: 3.5rem;
 		top: auto;
 		bottom: 0.9rem;
-		width: 4.5rem;
+		width: 3.55rem;
 		height: auto;
 		rotate: -8deg;
 	}
-	.landing-sticker--log-on {
+	.landing-sticker--pinwheel {
 		left: auto;
 		right: 0.6rem;
 		top: auto;
 		bottom: -0.6rem;
-		width: 2.6rem;
+		width: 3rem;
 		height: auto;
 	}
 	.landing-stickers.is-open > :is(.landing-stickers-copy, .sticker-layer) {

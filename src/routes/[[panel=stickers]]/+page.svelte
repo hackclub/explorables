@@ -7,17 +7,13 @@
 	import { pushState } from '$app/navigation';
 	import { page } from '$app/state';
 	import cursorSvg from '#lib/assets/images/landing/cursor.svg?raw';
-	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
-	import foliageRight from '#lib/assets/images/landing/foliage-right.webp';
-	import flagGuy from '#lib/assets/images/stickers/flag-guy.webp';
-	import hackClubJapanese from '#lib/assets/images/stickers/hack-club-japanese.webp';
-	import logOn from '#lib/assets/images/stickers/log-on.webp';
 	import trailLeftSvg from '#lib/assets/images/landing/trail-left.svg?raw';
 	import trailRightSvg from '#lib/assets/images/landing/trail-right.svg?raw';
 	import Head from '#lib/components/Head.svelte';
 	import LandingHeader from '#lib/components/LandingHeader.svelte';
 	import Sticker from '#lib/components/Sticker.svelte';
 	import { insideShape } from '#lib/stickers/controller.ts';
+	import { STICKER_IMAGES } from '#lib/stickers/images.ts';
 	import StickerLayer from '#lib/components/StickerLayer.svelte';
 	import SomeExamples from '#lib/below/SomeExamples.svelte';
 	import StartExploring from '#lib/below/StartExploring.svelte';
@@ -236,12 +232,11 @@
 		</svg>
 		<h2 id="landing-stickers-heading" class="landing-stickers-heading">Finished Hour of AI?</h2>
 		<Sticker
-			id="badge-flag-guy"
+			id="badge-kite"
 			scope="landing"
-			src={flagGuy}
-			width={528}
-			height={545}
-			class="landing-sticker landing-sticker--flag-guy"
+			src={STICKER_IMAGES.kite}
+			sizes="(max-width: 1119px) 68px, (min-width: 1920px) 120px, 6.22vw"
+			class="landing-sticker landing-sticker--kite"
 		/>
 		<p class="landing-stickers-copy">Get <strong>free stickers</strong> by submitting your Hour of AI project!</p>
 		<a
@@ -253,21 +248,18 @@
 			<span>{open ? 'Close' : 'Get stickers!'}</span>
 		</a>
 		<Sticker
-			id="badge-log-on"
+			id="badge-pinwheel"
 			scope="landing"
-			src={logOn}
-			width={416}
-			height={699}
-			class="landing-sticker landing-sticker--log-on"
-			holo
+			src={STICKER_IMAGES.pinwheel}
+			sizes="(max-width: 1119px) 48px, (min-width: 1920px) 123px, 6.4vw"
+			class="landing-sticker landing-sticker--pinwheel"
 		/>
 		<Sticker
-			id="badge-japanese"
+			id="badge-flower"
 			scope="landing"
-			src={hackClubJapanese}
-			width={700}
-			height={432}
-			class="landing-sticker landing-sticker--japanese"
+			src={STICKER_IMAGES.flower}
+			sizes="(max-width: 1119px) 57px, (min-width: 1920px) 118px, 6.15vw"
+			class="landing-sticker landing-sticker--flower"
 		/>
 		<StickerLayer scope="landing" name="badge" zone={() => star} />
 
@@ -333,37 +325,43 @@
 					<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>Get stickers!</button>
 				</form>
 				<Sticker
-					id="panel-log-on"
+					id="panel-pinwheel"
 					scope="landing"
-					src={logOn}
-					width={416}
-					height={699}
-					class="landing-panel-sticker--log-on"
-					holo
+					src={STICKER_IMAGES.pinwheel}
+					sizes="(max-width: 1119px) 1px, (min-width: 1920px) 268px, 13.95vw"
+					class="landing-panel-sticker--pinwheel"
 				/>
 				<Sticker
-					id="panel-flag-guy"
+					id="panel-kite"
 					scope="landing"
-					src={flagGuy}
-					width={528}
-					height={545}
-					class="landing-panel-sticker--flag-guy"
+					src={STICKER_IMAGES.kite}
+					sizes="(max-width: 1119px) 1px, (min-width: 1920px) 263px, 13.7vw"
+					class="landing-panel-sticker--kite"
 				/>
 				<Sticker
-					id="panel-japanese"
+					id="panel-flower"
 					scope="landing"
-					src={hackClubJapanese}
-					width={700}
-					height={432}
-					class="landing-panel-sticker--japanese"
+					src={STICKER_IMAGES.flower}
+					sizes="(max-width: 1119px) 1px, (min-width: 1920px) 320px, 16.67vw"
+					class="landing-panel-sticker--flower"
 				/>
 				<StickerLayer scope="landing" name="panel" zone={() => star} />
 			</div>
 		{/if}
 	</section>
 
-	<img src={foliageLeft} alt="" class="landing-foliage landing-foliage--left" width="612" height="912" />
-	<img src={foliageRight} alt="" class="landing-foliage landing-foliage--right" width="973" height="912" />
+	<enhanced:img
+		src="#lib/assets/images/landing/foliage-left.png?w=96;160;240;320;480;640;960;1280;1920;2560"
+		sizes="(max-width: 1119px) 26vw, (min-width: 1920px) 391px, 20.37vw"
+		alt=""
+		class="landing-foliage landing-foliage--left"
+	/>
+	<enhanced:img
+		src="#lib/assets/images/landing/foliage-right.png?w=96;160;240;320;480;640;960;1280;1920;2560"
+		sizes="(max-width: 1119px) 44vw, (min-width: 1920px) 708px, 36.88vw"
+		alt=""
+		class="landing-foliage landing-foliage--right"
+	/>
 </div>
 
 <div class="below" bind:this={below}>

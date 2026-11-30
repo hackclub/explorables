@@ -3,6 +3,7 @@
 	import '#lib/styles/tokens.css';
 	import { page } from '$app/state';
 	import { Program } from '#lib/program.ts';
+	import clouds from '#lib/assets/images/landing/clouds.png?format=webp';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -10,7 +11,7 @@
 	const plain = $derived(!FULL_BLEED.includes(page.route.id ?? ''));
 </script>
 
-<div class={['site', { wide: page.data.wide, plain }]}>
+<div class={['site', { wide: page.data.wide, plain }]} style:--clouds="url({clouds})">
 	{@render children()}
 
 	{#if plain}

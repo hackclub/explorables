@@ -6,7 +6,7 @@
 	position: absolute;
 	inset: 0 0 auto;
 	height: calc(2779 * var(--w));
-	background: url("../assets/images/landing/clouds.webp") center top / cover no-repeat;
+	background: var(--clouds) center top / cover no-repeat;
 	opacity: 0.58;
 }
 

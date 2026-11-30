@@ -1,4 +1,5 @@
 import adapter from '@sveltejs/adapter-node';
+import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 
@@ -14,6 +15,7 @@ if (process.env.VITEST) {
 
 export default defineConfig({
 	plugins: [
+		enhancedImages(),
 		sveltekit({
 			compilerOptions: {
 				runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)

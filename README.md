@@ -22,7 +22,7 @@ The site uses others' work under these licenses (each license's terms also sit b
 - Fonts (`src/lib/assets/fonts/`): [Tilt Warp](https://github.com/googlefonts/Tilt-Fonts) by Andy Clymer and
   [Instrument Sans](https://github.com/Instrument/instrument-sans) by the Instrument Sans Project Authors, both under
   the [SIL Open Font License 1.1](https://openfontlicense.org) (`OFL.txt` beside each).
-- Example screenshots (`src/lib/assets/images/below/example-*.webp`): pictures of the explorables they link to, by
+- Example screenshots (`src/lib/assets/images/below/example-*.png`): pictures of the explorables they link to, by
   their creators, who are named on the page.
 - Prize photos (`src/lib/assets/images/below/prize-*.webp`): product photos of the prizes, which belong to their
   makers. Cut out, turned and resized.

@@ -2,11 +2,11 @@
 	// scripts/og-image.js shoots this into static/og-image.png
 	import '#lib/styles/landing.css';
 	import cursorSvg from '#lib/assets/images/landing/cursor.svg?raw';
-	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
-	import foliageRight from '#lib/assets/images/landing/foliage-right.webp';
-	import flagGuy from '#lib/assets/images/stickers/flag-guy.webp';
-	import hackClubJapanese from '#lib/assets/images/stickers/hack-club-japanese.webp';
-	import logOn from '#lib/assets/images/stickers/log-on.webp';
+	import foliageLeft from '#lib/assets/images/landing/foliage-left.png';
+	import foliageRight from '#lib/assets/images/landing/foliage-right.png';
+	import flower from '#lib/assets/images/stickers/explorables/flower.png';
+	import kite from '#lib/assets/images/stickers/explorables/kite.png';
+	import pinwheel from '#lib/assets/images/stickers/explorables/pinwheel.png';
 	import Head from '#lib/components/Head.svelte';
 	import LandingHeader from '#lib/components/LandingHeader.svelte';
 	import { inlineSvg } from '#lib/inline-svg.ts';
@@ -45,10 +45,10 @@
 				{/each}
 			</g>
 		</svg>
-		<img src={flagGuy} alt="" class="landing-sticker landing-sticker--flag-guy" width="528" height="545" />
-		<img src={hackClubJapanese} alt="" class="landing-sticker landing-sticker--japanese" width="700" height="432" />
+		<img src={kite} alt="" class="landing-sticker landing-sticker--kite" width="693" height="720" />
+		<img src={flower} alt="" class="landing-sticker landing-sticker--flower" width="720" height="717" />
 		<p class="landing-stickers-copy">Get <strong>free stickers</strong> by submitting your Hour of AI project!</p>
-		<img src={logOn} alt="" class="landing-sticker landing-sticker--log-on" width="416" height="699" />
+		<img src={pinwheel} alt="" class="landing-sticker landing-sticker--pinwheel" width="576" height="720" />
 	</section>
 	<img src={foliageLeft} alt="" class="landing-foliage landing-foliage--left" width="612" height="912" />
 	<img src={foliageRight} alt="" class="landing-foliage landing-foliage--right" width="973" height="912" />

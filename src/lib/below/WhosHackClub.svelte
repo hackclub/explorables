@@ -1,32 +1,26 @@
 <script lang="ts">
 	import './below.css';
 	import './hackclub.css';
-	import cdPlayer from '#lib/assets/images/stickers/hack-club/cd-player.webp';
-	import enjoyHackClub from '#lib/assets/images/stickers/hack-club/enjoy-hack-club.webp';
-	import hackClubInside from '#lib/assets/images/stickers/hack-club/hack-club-inside.webp';
+	import type { Picture } from '@sveltejs/enhanced-img';
 	import hackClubInsideRim from '#lib/assets/images/stickers/hack-club/hack-club-inside-rim.webp';
-	import hackToTheFuture from '#lib/assets/images/stickers/hack-club/hack-to-the-future.webp';
-	import house from '#lib/assets/images/stickers/hack-club/house.webp';
-	import japanese from '#lib/assets/images/stickers/hack-club/japanese.webp';
-	import ramen from '#lib/assets/images/stickers/hack-club/ramen.webp';
-	import stayDetermined from '#lib/assets/images/stickers/hack-club/stay-determined.webp';
-	import tamagotchi from '#lib/assets/images/stickers/hack-club/tamagotchi.webp';
 	import trailLeft from '#lib/assets/images/below/trail-who-left.svg?raw';
 	import trailRight from '#lib/assets/images/below/trail-who-right.svg?raw';
 	import PartnerLogos from '#lib/components/PartnerLogos.svelte';
 	import Sticker from '#lib/components/Sticker.svelte';
 	import { inlineSvg } from '#lib/inline-svg.ts';
+	import { STICKER_IMAGES as IMAGES } from '#lib/stickers/images.ts';
 
-	const STICKERS: { id: string; src: string; side: 'left' | 'right'; w: number; h: number; holo?: string }[] = [
-		{ id: 'cd-player', src: cdPlayer, side: 'left', w: 336, h: 200 },
-		{ id: 'stay-determined', src: stayDetermined, side: 'left', w: 256, h: 111 },
-		{ id: 'tamagotchi', src: tamagotchi, side: 'left', w: 256.2, h: 268.5 },
-		{ id: 'hack-club-inside', src: hackClubInside, side: 'left', w: 199, h: 199, holo: hackClubInsideRim },
-		{ id: 'enjoy-hack-club', src: enjoyHackClub, side: 'left', w: 288, h: 153 },
-		{ id: 'japanese', src: japanese, side: 'right', w: 342, h: 210.7 },
-		{ id: 'hack-to-the-future', src: hackToTheFuture, side: 'right', w: 317.9, h: 180.8 },
-		{ id: 'ramen', src: ramen, side: 'right', w: 332, h: 257 },
-		{ id: 'house', src: house, side: 'right', w: 311, h: 267.7 }
+	// w matches the sticker's --width in hackclub.css
+	const STICKERS: { id: string; src: Picture; side: 'left' | 'right'; w: number; holo?: string }[] = [
+		{ id: 'cd-player', src: IMAGES.cdPlayer, side: 'left', w: 336 },
+		{ id: 'stay-determined', src: IMAGES.stayDetermined, side: 'left', w: 256 },
+		{ id: 'tamagotchi', src: IMAGES.tamagotchi, side: 'left', w: 256.2 },
+		{ id: 'hack-club-inside', src: IMAGES.hackClubInside, side: 'left', w: 199, holo: hackClubInsideRim },
+		{ id: 'enjoy-hack-club', src: IMAGES.enjoyHackClub, side: 'left', w: 288 },
+		{ id: 'japanese', src: IMAGES.japanese, side: 'right', w: 342 },
+		{ id: 'hack-to-the-future', src: IMAGES.hackToTheFuture, side: 'right', w: 317.9 },
+		{ id: 'ramen', src: IMAGES.ramen, side: 'right', w: 332 },
+		{ id: 'house', src: IMAGES.house, side: 'right', w: 311 }
 	];
 	const STATS = [
 		{ number: '4,000+', label: 'high schoolers participated' },
@@ -92,8 +86,7 @@
 			id="who-{sticker.id}"
 			scope="landing"
 			src={sticker.src}
-			width={Math.round(sticker.w * 2)}
-			height={Math.round(sticker.h * 2)}
+			sizes="(max-width: 1119px) 1px, (min-width: 1920px) {Math.ceil(sticker.w)}px, {(sticker.w / 19.2).toFixed(2)}vw"
 			class="who-sticker who-sticker--{sticker.side} who-sticker--{sticker.id}"
 			holo={sticker.holo}
 		/>

@@ -1,33 +1,40 @@
 <script lang="ts">
 	import './below.css';
 	import './examples.css';
-	import ballot from '#lib/assets/images/below/example-ballot.webp';
-	import berlin from '#lib/assets/images/below/example-berlin.webp';
-	import polygons from '#lib/assets/images/below/example-polygons.webp';
-	import puzzle from '#lib/assets/images/below/example-puzzle.webp';
-	import taxicab from '#lib/assets/images/below/example-taxicab.webp';
 	import BrowserBar from './BrowserBar.svelte';
+	import type { Picture } from '@sveltejs/enhanced-img';
+
+	const PICTURES = import.meta.glob<Picture>('/src/lib/assets/images/below/example-*.png', {
+		eager: true,
+		import: 'default',
+		query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' }
+	});
 
 	const EXAMPLES = [
 		{
 			title: 'Parable of the Polygons',
 			by: 'by Vi Hart & Nicky Case',
 			href: 'https://ncase.me/polygons/',
-			image: polygons
+			image: 'polygons'
 		},
-		{ title: 'To Build a Better Ballot', by: 'by Nicky Case', href: 'https://ncase.me/ballot/', image: ballot },
-		{ title: 'The Taxicab Problem', by: 'by Gal Green', href: 'https://galgreen.com/TaxiCabProblem/', image: taxicab },
+		{ title: 'To Build a Better Ballot', by: 'by Nicky Case', href: 'https://ncase.me/ballot/', image: 'ballot' },
+		{
+			title: 'The Taxicab Problem',
+			by: 'by Gal Green',
+			href: 'https://galgreen.com/TaxiCabProblem/',
+			image: 'taxicab'
+		},
 		{
 			title: 'How to Make a Good Puzzle',
 			by: 'by Tom Hermans',
 			href: 'https://auroriax.com/puzzle-explorable/',
-			image: puzzle
+			image: 'puzzle'
 		},
 		{
 			title: 'Berlin 8:00 a.m.',
 			by: 'by Dirk Brockmann',
 			href: 'https://www.complexity-explorables.org/explorables/berlin-8-am/',
-			image: berlin
+			image: 'berlin'
 		}
 	];
 </script>
@@ -53,7 +60,12 @@
 					<a href={example.href} target="_blank" rel="noopener" class="examples-card">
 						<span class="browser browser--small examples-window">
 							<BrowserBar url={new URL(example.href).host.replace(/^www\./, '')} />
-							<img src={example.image} alt="" width="682" height="426" loading="lazy" />
+							<enhanced:img
+								src={PICTURES[`/src/lib/assets/images/below/example-${example.image}.png`]}
+								sizes="(min-width: 1120px) calc(335 * min(1px, 100vw / 1920)), min(11rem, (100vw - 3.5rem) / 2)"
+								alt=""
+								loading="lazy"
+							/>
 						</span>
 						<span class="below-small examples-caption"><strong>{example.title}</strong><span>{example.by}</span></span>
 					</a>

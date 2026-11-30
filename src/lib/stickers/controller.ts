@@ -1,3 +1,4 @@
+import type { Picture } from '@sveltejs/enhanced-img';
 import { prefersReducedMotion } from 'svelte/motion';
 import { stickers } from './state.svelte.ts';
 
@@ -6,7 +7,8 @@ type Registered = {
 	img: HTMLImageElement;
 	id: string;
 	scope: string;
-	src: string;
+	src: Picture;
+	sizes: string;
 	holo?: boolean | string;
 };
 export type Layer = {
@@ -31,10 +33,20 @@ const layers = new Set<Layer>();
 let installed = false;
 
 export function registerSticker(entry: Registered): () => void {
+	const { el, img, src } = entry;
+	// load fires again when the browser picks another candidate
+	const loaded = () => {
+		el.style.setProperty('--sticker-image', `url("${img.currentSrc}")`);
+		readAlpha(img, src);
+	};
+	if (img.complete && img.naturalWidth) loaded();
+	img.addEventListener('load', loaded);
 	registry.add(entry);
-	loadAlpha(entry.img, entry.src);
 	install();
-	return () => registry.delete(entry);
+	return () => {
+		registry.delete(entry);
+		img.removeEventListener('load', loaded);
+	};
 }
 
 export function registerLayer(layer: Layer): () => void {
@@ -42,23 +54,18 @@ export function registerLayer(layer: Layer): () => void {
 	return () => layers.delete(layer);
 }
 
-const alphas = new Map<string, { w: number; h: number; data: Uint8ClampedArray } | null>();
-function loadAlpha(img: HTMLImageElement, src: string) {
-	if (alphas.has(src)) return;
-	alphas.set(src, null);
-	const read = () => {
-		const scale = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight));
-		const w = Math.max(1, Math.round(img.naturalWidth * scale));
-		const h = Math.max(1, Math.round(img.naturalHeight * scale));
-		const g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', {
-			willReadFrequently: true
-		});
-		if (!g) return;
-		g.drawImage(img, 0, 0, w, h);
-		alphas.set(src, { w, h, data: g.getImageData(0, 0, w, h).data });
-	};
-	if (img.complete && img.naturalWidth) read();
-	else img.addEventListener('load', read, { once: true });
+const alphas = new WeakMap<HTMLImageElement, { w: number; h: number; data: Uint8ClampedArray }>();
+// from the file's size, since naturalWidth follows sizes and is 1px for a hidden sticker
+function readAlpha(img: HTMLImageElement, src: Picture) {
+	const scale = Math.min(1, 160 / Math.max(src.img.w, src.img.h));
+	const w = Math.max(1, Math.round(src.img.w * scale));
+	const h = Math.max(1, Math.round(src.img.h * scale));
+	const g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', {
+		willReadFrequently: true
+	});
+	if (!g) return;
+	g.drawImage(img, 0, 0, w, h);
+	alphas.set(img, { w, h, data: g.getImageData(0, 0, w, h).data });
 }
 
 function local(el: HTMLElement, x: number, y: number) {
@@ -80,7 +87,7 @@ function available(entry: Registered) {
 }
 
 function hit(entry: Registered, x: number, y: number) {
-	const map = alphas.get(entry.src);
+	const map = alphas.get(entry.img);
 	const p = local(entry.el, x, y);
 	if (p.x < 0 || p.y < 0 || p.x >= p.w || p.y >= p.h) return false;
 	if (!map) return true;
@@ -153,6 +160,7 @@ type Hand = {
 	pad: number;
 	frame: number;
 	shine: Point; // hover light position at the press, 0 to 1 across
+	art?: HTMLCanvasElement;
 };
 let hand: Hand | null = null;
 let hovered: Registered | null = null;
@@ -277,16 +285,15 @@ function stick(h: Hand, at: Point) {
 	const u = probe.offsetWidth / 1000 || 1;
 	probe.remove();
 	const box = layer.el.getBoundingClientRect();
-	const { img, id, scope, src, holo } = h.entry;
+	const { id, scope, src, sizes, holo } = h.entry;
 	stickers.order += 1;
 	stickers.stuck[id] = {
 		id,
 		scope,
 		layer: layer.name,
 		src,
+		sizes,
 		holo,
-		naturalWidth: img.naturalWidth,
-		naturalHeight: img.naturalHeight,
 		x: (at.x - box.left) / u,
 		y: (at.y - box.top) / u,
 		w: h.w / u,
@@ -297,12 +304,28 @@ function stick(h: Hand, at: Point) {
 	stickers.peeled[id] = true;
 }
 
+type Drawable = HTMLImageElement | HTMLCanvasElement;
+const pixels = (picture: Drawable) =>
+	picture instanceof HTMLImageElement ? [picture.naturalWidth, picture.naturalHeight] : [picture.width, picture.height];
+
+// chrome reads a srcset image's drawImage source rect in file pixels, not naturalWidth ones
+function raster(img: HTMLImageElement, w: number, h: number) {
+	const scale = (devicePixelRatio || 1) * (1 + GROW);
+	const canvas = Object.assign(document.createElement('canvas'), {
+		width: Math.ceil(w * scale),
+		height: Math.ceil(h * scale)
+	});
+	canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+	return canvas;
+}
+
 let scratch: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
 
 function draw(h: Hand) {
 	const g = h.canvas.getContext('2d');
-	const img = h.entry.img;
-	if (!g || !img.naturalWidth) return;
+	if (!g || !h.entry.img.naturalWidth) return;
+	h.art ??= raster(h.entry.img, h.w, h.h);
+	const img = h.art;
 	scratch ??= [document.createElement('canvas'), document.createElement('canvas')];
 	const [face, shade] = scratch;
 	const dpr = devicePixelRatio || 1;
@@ -332,12 +355,8 @@ function draw(h: Hand) {
 		const [dw, dh] = [w * scale, step * scale + 0.75]; // overlapping strips hide seams
 		placed.push({ from: y0 / ht, dx, dy, dw, dh, upHere });
 	}
-	const stripwise = (
-		c: CanvasRenderingContext2D,
-		picture: CanvasImageSource & { naturalWidth: number; naturalHeight: number },
-		shadow?: boolean
-	) => {
-		const [sw, sh] = [picture.naturalWidth, picture.naturalHeight];
+	const stripwise = (c: CanvasRenderingContext2D, picture: Drawable, shadow?: boolean) => {
+		const [sw, sh] = pixels(picture);
 		for (const { from, dx, dy, dw, dh, upHere } of placed) {
 			if (shadow) {
 				if (upHere <= 0.02) continue;
@@ -380,10 +399,11 @@ let glow: HTMLCanvasElement | undefined;
 function shine(
 	h: Hand,
 	f: CanvasRenderingContext2D,
-	stripwise: (c: CanvasRenderingContext2D, picture: HTMLImageElement) => void
+	stripwise: (c: CanvasRenderingContext2D, picture: Drawable) => void
 ) {
-	if (h.phase === 'leaving') return;
-	const { holo, img } = h.entry;
+	if (h.phase === 'leaving' || !h.art) return;
+	const { holo } = h.entry;
+	const img = h.art;
 	const { w, h: ht, pad } = h;
 	const dpr = devicePixelRatio || 1;
 	const x = h.shine.x + (0.5 * (h.at.x - h.start.x)) / w;
@@ -392,7 +412,7 @@ function shine(
 	const canvas = glow;
 	const g = canvas.getContext('2d');
 	if (!g) return;
-	const layer = (mask: HTMLImageElement, spot: number, reach: number, band: number, op: GlobalCompositeOperation) => {
+	const layer = (mask: Drawable, spot: number, reach: number, band: number, op: GlobalCompositeOperation) => {
 		canvas.width = f.canvas.width;
 		canvas.height = f.canvas.height;
 		const grown = 1 + GROW * h.up;

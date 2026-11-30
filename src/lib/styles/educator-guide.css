@@ -18,7 +18,7 @@
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: url("../assets/images/landing/clouds.webp") top / 100% auto no-repeat;
+	background: var(--clouds) top / 100% auto no-repeat;
 	opacity: 0.58;
 }
 .guide-page {

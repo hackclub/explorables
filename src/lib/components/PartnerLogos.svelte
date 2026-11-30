@@ -5,8 +5,22 @@
 	import hourOfAi from '#lib/assets/images/landing/hour-of-ai.png';
 	import hourOfAiWhite from '#lib/assets/images/landing/hour-of-ai-white.png';
 	import openAi from '#lib/assets/images/landing/openai.svg';
+	import type { Picture } from '@sveltejs/enhanced-img';
 
-	let { inverted }: { inverted?: boolean } = $props();
+	let {
+		inverted,
+		print
+	}: {
+		inverted?: boolean;
+		/** shows the full-size files (printing at 1x would pick small srcset candidates) */
+		print?: boolean;
+	} = $props();
+
+	const HOUR_OF_AI = import.meta.glob<Picture>('/src/lib/assets/images/landing/hour-of-ai{,-white}.png', {
+		eager: true,
+		import: 'default',
+		query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' }
+	});
 
 	const PARTNERS = [
 		{
@@ -28,7 +42,16 @@
 	{#each PARTNERS as partner (partner.id)}
 		<li class="partner-logo partner-logo--{partner.id}">
 			<a href={partner.href} target="_blank" rel="noopener">
-				<img src={inverted ? partner.white : partner.src} alt={partner.name} width={partner.w} height={partner.h} />
+				{#if partner.id === 'hour-of-ai' && !print}
+					<!-- sizes of its widest placement, Who's Hack Club (so every placement shares one download) -->
+					<enhanced:img
+						src={HOUR_OF_AI[`/src/lib/assets/images/landing/hour-of-ai${inverted ? '-white' : ''}.png`]}
+						sizes="(min-width: 1120px) calc(398 * min(1px, 100vw / 1920)), calc(234.89 * min(0.75px, (100vw - 2.5rem) / 727))"
+						alt={partner.name}
+					/>
+				{:else}
+					<img src={inverted ? partner.white : partner.src} alt={partner.name} width={partner.w} height={partner.h} />
+				{/if}
 			</a>
 		</li>
 	{/each}

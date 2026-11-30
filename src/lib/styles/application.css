@@ -13,6 +13,13 @@ svg {
 	display: block;
 	max-width: 100%;
 }
+/* enhanced:img wraps each img in a picture */
+picture {
+	display: contents;
+}
+source {
+	display: none;
+}
 input,
 button {
 	font: inherit;
@@ -170,7 +177,7 @@ body:has(.plain) {
 	position: absolute;
 	z-index: -1;
 	inset: 0;
-	background: url("../assets/images/landing/clouds.webp") center top / max(100%, 80rem) auto no-repeat;
+	background: var(--clouds) center top / max(100%, 80rem) auto no-repeat;
 	opacity: 0.58;
 	pointer-events: none;
 }
@@ -181,7 +188,7 @@ body:has(.plain) {
 	align-items: center;
 }
 .header-logo {
-	width: calc(2.75rem * 1078 / 328);
+	width: calc(2.75rem * 539 / 164);
 }
 .plain main {
 	padding: clamp(1.5rem, 5vw, 2.5rem);

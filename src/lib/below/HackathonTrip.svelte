@@ -1,30 +1,38 @@
 <script lang="ts">
 	import './below.css';
 	import './trip.css';
-	import photo1 from '#lib/assets/images/below/trip-photo-1.webp';
-	import photo2 from '#lib/assets/images/below/trip-photo-2.webp';
-	import photo3 from '#lib/assets/images/below/trip-photo-3.webp';
-	import photo4 from '#lib/assets/images/below/trip-photo-4.webp';
-	import photo5 from '#lib/assets/images/below/trip-photo-5.webp';
-	import photo6 from '#lib/assets/images/below/trip-photo-6.webp';
-	import photo7 from '#lib/assets/images/below/trip-photo-7.webp';
 	import trailLeft from '#lib/assets/images/below/trail-trip-left.svg?raw';
 	import trailRight from '#lib/assets/images/below/trail-trip-right.svg?raw';
 	import { inlineSvg } from '#lib/inline-svg.ts';
 	import type { ComponentProps } from 'svelte';
 	import EmailSignup from './EmailSignup.svelte';
+	import type { Picture } from '@sveltejs/enhanced-img';
 
 	type Props = Pick<ComponentProps<typeof EmailSignup>, 'emailMaxLength' | 'attribution' | 'email' | 'rsvp'>;
 	let { emailMaxLength, attribution, email, rsvp }: Props = $props();
 
-	const PHOTOS: { src: string; x: number; y: number; w: number; h: number; edge?: 'left' | 'right' }[] = [
-		{ src: photo1, x: 0, y: 1221.9, w: 362.9, h: 332.7, edge: 'right' },
-		{ src: photo2, x: 1290.5, y: 1286.6, w: 479.4, h: 426.2 },
-		{ src: photo3, x: 664.2, y: 1287, w: 422.9, h: 368.4 },
-		{ src: photo4, x: 309.6, y: 1315.4, w: 424.8, h: 289.5 },
-		{ src: photo5, x: 961.8, y: 1392.4, w: 413.4, h: 270.1 },
-		{ src: photo6, x: 0, y: 1014.5, w: 333.1, h: 391.3, edge: 'left' },
-		{ src: photo7, x: 0, y: 1259.8, w: 421.7, h: 406.1, edge: 'left' }
+	const PICTURES = import.meta.glob<Picture>('/src/lib/assets/images/below/trip-photo-*.webp', {
+		eager: true,
+		import: 'default',
+		query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' }
+	});
+	// the one-column layout's grid has 4, 3, 2 or 1 columns
+	const sizes = (width: number) =>
+		[
+			`(min-width: 1120px) calc(${width} * min(1px, 100vw / 1920))`,
+			'(min-width: 40rem) calc((min(100vw - 5rem, 37.5rem) - 3rem) / 4)',
+			'(min-width: 31rem) calc((100vw - 7rem) / 3)',
+			'(min-width: 22rem) calc((100vw - 6rem) / 2)',
+			'calc(100vw - 5rem)'
+		].join(', ');
+	const PHOTOS: { n: number; x: number; y: number; w: number; edge?: 'left' | 'right' }[] = [
+		{ n: 1, x: 0, y: 1221.9, w: 362.9, edge: 'right' },
+		{ n: 2, x: 1290.5, y: 1286.6, w: 479.4 },
+		{ n: 3, x: 664.2, y: 1287, w: 422.9 },
+		{ n: 4, x: 309.6, y: 1315.4, w: 424.8 },
+		{ n: 5, x: 961.8, y: 1392.4, w: 413.4 },
+		{ n: 6, x: 0, y: 1014.5, w: 333.1, edge: 'left' },
+		{ n: 7, x: 0, y: 1259.8, w: 421.7, edge: 'left' }
 	];
 </script>
 
@@ -69,16 +77,15 @@
 	{@html inlineSvg(trailLeft, 'edge edge--left below-trail trip-trail--left')}
 	{@html inlineSvg(trailRight, 'edge edge--right below-trail trip-trail--right')}
 	<div class="trip-photos">
-		{#each PHOTOS as photo (photo.src)}
-			<img
-				src={photo.src}
+		{#each PHOTOS as photo (photo.n)}
+			<enhanced:img
+				src={PICTURES[`/src/lib/assets/images/below/trip-photo-${photo.n}.webp`]}
+				sizes={sizes(photo.w)}
 				alt=""
 				class={photo.edge ? `edge edge--${photo.edge}` : 'trip-photo'}
 				style:--x={photo.x}
 				style:--y={photo.y}
 				style:--width={photo.w}
-				width={photo.w}
-				height={photo.h}
 				loading="lazy"
 			/>
 		{/each}

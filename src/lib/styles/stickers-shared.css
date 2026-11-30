@@ -34,8 +34,9 @@ html.sticker-grabbing * {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	-webkit-mask: var(--sticker-image) center / 100% 100% no-repeat;
-	mask: var(--sticker-image) center / 100% 100% no-repeat;
+	/* masked out until the controller sets the image the browser picked */
+	-webkit-mask: var(--sticker-image, linear-gradient(transparent 0 0)) center / 100% 100% no-repeat;
+	mask: var(--sticker-image, linear-gradient(transparent 0 0)) center / 100% 100% no-repeat;
 	background: radial-gradient(
 		circle at var(--shine-x, 50%) var(--shine-y, 30%),
 		rgb(255 255 255 / 0.35),

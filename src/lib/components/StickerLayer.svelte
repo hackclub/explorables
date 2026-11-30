@@ -13,14 +13,6 @@
 
 <div class="sticker-layer" {@attach register}>
 	{#each placed as sticker (sticker.id)}
-		<Sticker
-			id={sticker.id}
-			{scope}
-			src={sticker.src}
-			width={sticker.naturalWidth}
-			height={sticker.naturalHeight}
-			holo={sticker.holo}
-			stuck={sticker}
-		/>
+		<Sticker id={sticker.id} {scope} src={sticker.src} sizes={sticker.sizes} holo={sticker.holo} stuck={sticker} />
 	{/each}
 </div>
