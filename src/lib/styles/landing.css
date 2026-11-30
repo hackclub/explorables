@@ -200,7 +200,7 @@ body:has(.landing) {
 	pointer-events: none;
 }
 .landing.star-out > .sticker-layer {
-	z-index: auto;
+	z-index: 0;
 }
 .landing-explorable::before {
 	content: "";
