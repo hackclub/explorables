@@ -1,0 +1,310 @@
+.landing.workshop {
+	--u: min(1px, 100vw / 1920);
+	min-height: 0;
+	overflow: clip;
+}
+.landing.workshop::after {
+	background: linear-gradient(var(--light-blue) calc(986 * var(--u)), #fff calc(2605 * var(--u)));
+}
+
+.workshop-main {
+	position: relative;
+	width: auto;
+	max-width: none;
+	margin-inline: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: calc(333 * var(--u)) 1rem calc(280 * var(--u));
+	text-align: center;
+}
+.workshop-main > * {
+	margin: 0;
+}
+.workshop-headline {
+	font-family: var(--font-heading);
+	font-size: calc(80 * var(--u));
+	font-weight: 400;
+	line-height: 1;
+}
+.workshop-line {
+	display: block;
+}
+.workshop-last-word {
+	position: relative;
+	white-space: nowrap;
+}
+.workshop-cursor {
+	left: auto;
+	right: -2.144em;
+	top: 0.595em;
+	width: 2.8313em;
+}
+.workshop-teens,
+.workshop-links {
+	font-size: max(calc(24 * var(--u)), 0.875rem);
+	line-height: 1.2;
+}
+.workshop-teens {
+	margin-top: calc(39 * var(--u));
+}
+.workshop-teens a {
+	color: var(--blue);
+	text-underline-position: from-font;
+}
+.workshop-copy {
+	max-width: calc(1193 * var(--u));
+	margin-top: calc(33 * var(--u));
+	font-size: max(calc(36 * var(--u)), 1.0625rem);
+	line-height: 1.2;
+}
+.workshop-copy p {
+	margin: 0;
+}
+.workshop-copy p + p {
+	margin-top: 1.2em;
+}
+
+.workshop-form {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: calc(40 * var(--u)) calc(41 * var(--u));
+	width: calc(1119 * var(--u));
+	margin-top: calc(53 * var(--u));
+	text-align: left;
+}
+.workshop-field {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	gap: calc(7 * var(--u));
+}
+.workshop-field--first_name,
+.workshop-field--last_name {
+	grid-column: auto;
+}
+.workshop-field label {
+	margin: 0;
+	font-size: max(calc(36 * var(--u)), 1rem);
+	font-weight: 700;
+	line-height: 1.2;
+}
+.workshop-field input,
+.workshop-submit button {
+	--depth: calc(8 * var(--u));
+	--depth-color: var(--navy);
+	--lift: 0px;
+	--ring: inset 0 0 0 0 transparent;
+	position: relative;
+	height: max(calc(74 * var(--u)), 2.75rem);
+	border: 0;
+	border-radius: calc(12 * var(--u));
+	font-size: max(calc(36 * var(--u)), 1.0625rem);
+	font-weight: 700;
+	translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+	box-shadow:
+		var(--ring),
+		calc(var(--depth) + var(--lift)) calc(var(--depth) + var(--lift)) 0 var(--depth-color);
+	transition:
+		translate var(--spring-duration) var(--spring),
+		box-shadow var(--spring-duration) var(--spring);
+}
+@media (hover: hover) {
+	.workshop-field input:hover,
+	.workshop-submit button:hover {
+		--lift: max(calc(3 * var(--u)), 2px);
+	}
+}
+.workshop-submit button:active,
+.workshop-submit button:hover:active {
+	--lift: calc(-4 * var(--u));
+	transition-duration: 40ms;
+	transition-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+	.workshop-field input,
+	.workshop-submit button {
+		transition-duration: 100ms;
+		transition-timing-function: ease-out;
+	}
+}
+.workshop-field input {
+	width: 100%;
+	padding-inline: calc(24 * var(--u));
+	background: #fff;
+	color: #000;
+}
+.workshop-field input::placeholder {
+	color: #000;
+	opacity: 0.5;
+}
+.workshop-field input:focus {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--blue);
+}
+.workshop-field input[aria-invalid="true"] {
+	--depth-color: var(--magenta);
+}
+.workshop-error {
+	margin: calc(6 * var(--u)) 0 0;
+	color: var(--magenta);
+	font-size: max(calc(24 * var(--u)), 0.875rem);
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.workshop-submit {
+	--tu: var(--u);
+	position: relative;
+	grid-column: 1 / -1;
+	justify-self: center;
+	margin-top: calc(9 * var(--u));
+}
+.workshop-main > :is(.workshop-form, .workshop-submit) + .workshop-links {
+	margin-top: calc(39 * var(--u));
+}
+.workshop-main > .workshop-submit {
+	margin-top: calc(53 * var(--u));
+}
+.workshop-submit button {
+	display: block;
+	width: calc(710 * var(--u));
+	background: var(--blue);
+	color: #fff;
+	cursor: pointer;
+}
+.workshop-submit button:focus-visible {
+	outline: none;
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) #fff;
+}
+.workshop-done {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: calc(710 * var(--u));
+	min-height: max(calc(74 * var(--u)), 2.75rem);
+	margin: 0;
+	padding: 0.25em 0.75em 0.39em;
+	border-radius: calc(12 * var(--u));
+	background: var(--blue);
+	color: #fff;
+	font-size: max(calc(36 * var(--u)), 1.0625rem);
+	font-weight: 700;
+	line-height: 1.2;
+	animation: landing-form-done-pop var(--spring-duration) var(--spring) both;
+}
+@media (prefers-reduced-motion: reduce) {
+	.workshop-done {
+		animation: none;
+	}
+}
+.workshop-trail {
+	--tu: inherit;
+	z-index: 0;
+	-webkit-mask: none;
+	mask: none;
+}
+.workshop-trail--left {
+	left: calc(-94.27 * var(--tu));
+	top: calc(76 * var(--tu));
+	width: calc(247.72 * var(--tu));
+}
+.workshop-trail--right {
+	left: calc(638.09 * var(--tu));
+	top: calc(70.18 * var(--tu));
+	width: calc(176.8 * var(--tu));
+}
+
+.workshop-links {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: calc(20 * var(--u));
+}
+.workshop-links a {
+	color: var(--magenta);
+	text-underline-position: from-font;
+}
+@media (hover: hover) {
+	.workshop-teens a:hover,
+	.workshop-links a:hover {
+		text-decoration-thickness: 0.1em;
+	}
+}
+
+@media (width < 1120px) {
+	.landing.workshop {
+		min-height: 0;
+		padding-bottom: 34vw;
+	}
+	.workshop-main {
+		padding: 2rem 1.25rem 0;
+	}
+	/* keeps "Run an educator workshop" on one line */
+	.workshop-headline {
+		font-size: min(7vw, 3.25rem);
+	}
+	.workshop-teens {
+		margin-top: 1rem;
+	}
+	.workshop-copy {
+		max-width: 32rem;
+		margin-top: 1.25rem;
+		line-height: 1.35;
+	}
+	.workshop-form {
+		width: min(100%, 32rem);
+		gap: 1rem 0.75rem;
+		margin-top: 1.75rem;
+	}
+	.workshop-field {
+		gap: 0.375rem;
+	}
+	.workshop-field input,
+	.workshop-submit button {
+		--depth: 5px;
+		border-radius: 0.625rem;
+	}
+	.workshop-field input {
+		/* sized by padding, not height, so the text centers in every browser */
+		height: auto;
+		padding-inline: 0.875rem;
+		padding-block: calc((2.75rem - 1.3em) / 2);
+		line-height: 1.3;
+	}
+	.workshop-field input:focus {
+		--ring: inset 0 0 0 3px var(--blue);
+	}
+	.workshop-submit button:active,
+	.workshop-submit button:hover:active {
+		--lift: -3px;
+	}
+	.workshop-submit button:focus-visible {
+		--ring: inset 0 0 0 3px #fff;
+	}
+	.workshop-submit {
+		--tu: calc(min(100vw - 2.5rem, 26rem) / 710);
+		margin-top: 0.75rem;
+	}
+	.workshop-submit button {
+		height: auto;
+		min-height: 2.75rem;
+		padding-block: 0.5rem;
+		line-height: 1.2;
+	}
+	.workshop-submit button,
+	.workshop-done {
+		width: calc(710 * var(--tu));
+		padding-inline: 0.75rem;
+		border-radius: 0.625rem;
+	}
+	.workshop-main > .workshop-submit {
+		margin-top: 1.75rem;
+	}
+	.workshop-main > :is(.workshop-form, .workshop-submit) + .workshop-links {
+		margin-top: 1.5rem;
+	}
+	.workshop-links {
+		gap: 0.75rem;
+	}
+}

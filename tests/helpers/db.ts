@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { signups } from '../../src/lib/server/db/schema.ts';
+import { signups, workshopSignups } from '../../src/lib/server/db/schema.ts';
 
 const sql = postgres(process.env.DATABASE_URL ?? '', { max: 2, onnotice: () => {} });
 const db = drizzle(sql);
 
-export const resetDatabase = () => sql`truncate signups, sessions cascade`;
+export const resetDatabase = () => sql`truncate signups, sessions, workshop_signups cascade`;
 
 export const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
@@ -28,3 +28,4 @@ export async function createSignup(overrides?: Partial<typeof signups.$inferInse
 
 export const findSignup = async (id: string) => (await db.select().from(signups).where(eq(signups.id, id)))[0];
 export const allSignups = () => db.select().from(signups);
+export const allWorkshopSignups = () => db.select().from(workshopSignups);

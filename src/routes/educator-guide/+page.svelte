@@ -10,7 +10,7 @@
 
 	// absolute so links in the pdf (printed from a local server) reach the live site
 	const SITE = 'https://explorables.hackclub.com';
-	const WORKSHOP = 'https://hack.club/explorable-teacher-workshop';
+	const WORKSHOP = `${SITE}/educator-workshop`;
 	const EMAIL = `mailto:${Program.CONTACT_EMAIL}`;
 	const DESCRIPTION =
 		'For educators: the Explorables Challenge is a free online challenge where teens build interactive websites that explain ideas through play. Share it with your students, or run a short workshop in your class.';

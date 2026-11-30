@@ -7,7 +7,7 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-	const FULL_BLEED = ['/[[panel=stickers]]', '/og-image', '/educator-guide'];
+	const FULL_BLEED = ['/[[panel=stickers]]', '/og-image', '/educator-guide', '/educator-workshop'];
 	const plain = $derived(!FULL_BLEED.includes(page.route.id ?? ''));
 </script>
 

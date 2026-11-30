@@ -45,6 +45,33 @@ export const signups = pgTable(
 	(t) => [uniqueIndex('signups_lower_email').on(sql`lower(${t.email})`), uniqueIndex('signups_hca_sub').on(t.hcaSub)]
 );
 
+export const workshopSignups = pgTable(
+	'workshop_signups',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		firstName: text('first_name').notNull(),
+		lastName: text('last_name').notNull(),
+		email: text('email').notNull(), // trimmed and lowercased
+		school: text('school').notNull(),
+		role: text('role').notNull(),
+
+		ref: text('ref'),
+		utmSource: text('utm_source'),
+		utmMedium: text('utm_medium'),
+		utmCampaign: text('utm_campaign'),
+		utmTerm: text('utm_term'),
+		utmContent: text('utm_content'),
+
+		// for manual abuse review only
+		ip: text('ip'),
+		userAgent: text('user_agent'),
+
+		createdAt: timestamptz('created_at').notNull().defaultNow(),
+		updatedAt: timestamptz('updated_at').notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('workshop_signups_email').on(t.email)]
+);
+
 export const sessions = pgTable(
 	'sessions',
 	{
@@ -62,3 +89,4 @@ export const sessions = pgTable(
 
 export type Signup = typeof signups.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
+export type WorkshopSignup = typeof workshopSignups.$inferSelect;

@@ -34,4 +34,26 @@ describe('/admin', () => {
 		expect(page.texts('tbody tr td:nth-child(5)')).toEqual(['hourofai', '-']);
 		expect(page.texts('tbody tr:last-child time')).toEqual(['2026-11-20 12:00 UTC']);
 	});
+
+	test('admins see the workshop signups too', async () => {
+		const teacher = new Browser();
+		await teacher.post('/educator-workshop', {
+			first_name: 'Grace',
+			last_name: 'Hopper',
+			email: 'grace@example.edu',
+			school: 'Burlington High',
+			role: 'CS teacher'
+		});
+		const browser = new Browser();
+		await browser.logInAsAdmin();
+		const page = await browser.get('/admin');
+		expect(page.texts('h2')).toContain('Workshop signups (1)');
+		expect(page.texts('.workshop-signups tbody td').slice(1)).toEqual([
+			'Grace Hopper',
+			'grace@example.edu',
+			'Burlington High',
+			'CS teacher',
+			'-'
+		]);
+	});
 });
