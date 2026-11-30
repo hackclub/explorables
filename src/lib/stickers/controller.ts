@@ -79,10 +79,22 @@ function local(el: HTMLElement, x: number, y: number) {
 	return { x: c * dx + s * dy + w / 2, y: -s * dx + c * dy + h / 2, w, h, theta, cx, cy };
 }
 
+// ios safari before 17.4 has no checkVisibility
+function shown(el: Element) {
+	if (typeof el.checkVisibility === 'function')
+		return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+	if (getComputedStyle(el).visibility === 'hidden') return false;
+	for (let node: Element | null = el; node; node = node.parentElement) {
+		const style = getComputedStyle(node);
+		if (style.display === 'none' || style.opacity === '0') return false;
+	}
+	return true;
+}
+
 function available(entry: Registered) {
 	const { el } = entry;
 	if (!el.isConnected || stickers.carrying === entry.id) return false;
-	if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+	if (!shown(el)) return false;
 	return !el.getAnimations().some((animation) => animation.playState === 'running'); // not its pseudo-elements' hover fade
 }
 
@@ -125,7 +137,7 @@ function stickerAt(x: number, y: number) {
 function layerAt(scope: string, x: number, y: number) {
 	const showing = [...layers]
 		.filter((layer) => layer.scope === scope && layer.el.isConnected)
-		.filter((layer) => layer.el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+		.filter((layer) => shown(layer.el))
 		.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1));
 	// boxes first, since they lie over the shapes reaching into them
 	const inside = (shapes: boolean) =>
@@ -183,7 +195,8 @@ function startPress(entry: Registered, event: PointerEvent) {
 	canvas.width = Math.round((p.w + 2 * pad) * dpr);
 	canvas.height = Math.round((p.h + 2 * pad) * dpr);
 	Object.assign(overlay.style, { width: `${p.w + 2 * pad}px`, height: `${p.h + 2 * pad}px` });
-	overlay.showPopover();
+	// ios safari before 17 has no popover, so the overlay's z-index covers for the top layer
+	if (typeof overlay.showPopover === 'function') overlay.showPopover();
 
 	const at = { x: event.clientX, y: event.clientY };
 	hand = {

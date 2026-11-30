@@ -91,6 +91,7 @@ html.sticker-grabbing * {
 /* undoes the popover's ua styles */
 .sticker-hand {
 	position: fixed;
+	z-index: 2147483647;
 	inset: auto;
 	margin: 0;
 	padding: 0;
