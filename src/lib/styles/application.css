@@ -32,6 +32,22 @@ h2,
 h3 {
 	overflow-wrap: break-word;
 }
+/* (From the reset too: no word left alone on a paragraph's last line, and headings broken into even lines.) */
+p,
+li,
+dd,
+figcaption,
+blockquote {
+	text-wrap: pretty;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	text-wrap: balance;
+}
 
 body {
 	margin: 0;
