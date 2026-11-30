@@ -6,14 +6,16 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-	const FULL_BLEED = ['/[[panel=stickers]]', '/og-image'];
+	const FULL_BLEED = ['/[[panel=stickers]]', '/og-image', '/educator-guide'];
 </script>
 
-<!-- plain: every page but the landing page and its link preview, which bring their own look (application.css). -->
+<!-- plain: every page but the landing page, its link preview and the Educator Guide, which bring their own look
+     (application.css). -->
 <div class={['site', { wide: page.data.wide, plain: !FULL_BLEED.includes(page.route.id ?? '') }]}>
 	{@render children()}
 
-	<!-- (The landing page has its own footer, with these links too: LandingFooter. The link preview has none.) -->
+	<!-- (The landing page has its own footer, with these links too: LandingFooter. The link preview and the guide have
+	     none.) -->
 	{#if !FULL_BLEED.includes(page.route.id ?? '')}
 		<footer>
 			<nav aria-label="Hack Club">

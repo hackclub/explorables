@@ -1,13 +1,12 @@
 <script lang="ts">
 	// The plain pages' header: the logo home, then the account links.
 	import { page } from '$app/state';
-	import logo from '#lib/assets/images/landing/logo.png';
-	import { Program } from '#lib/program.ts';
+	import Logo from '#lib/components/Logo.svelte';
 </script>
 
 <header>
 	<nav aria-label="Account">
-		<a href="/" class="header-logo"><img src={logo} alt={Program.NAME} width="1078" height="328" /></a>
+		<Logo class="header-logo" />
 		<ul>
 			{#if page.data.isAdmin}<li><a href="/admin">Admin</a></li>{/if}
 			<li><a href="/status">Your signup</a></li>

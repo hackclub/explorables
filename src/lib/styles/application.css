@@ -87,6 +87,19 @@ footer {
 	width: min(72rem, 100% - 2rem);
 }
 
+/* Hidden from sight, still read out (labels, the logo's "Hack Club" link). */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
 /* Header and footer link rows */
 header nav {
 	display: flex;
@@ -218,9 +231,8 @@ body:has(.plain) {
 .plain > header ul {
 	align-items: center;
 }
-.header-logo img {
-	width: auto;
-	height: 2.75rem;
+.header-logo {
+	width: calc(2.75rem * 1078 / 328);
 }
 .plain main {
 	padding: clamp(1.5rem, 5vw, 2.5rem);

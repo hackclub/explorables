@@ -225,11 +225,9 @@
 				<p>For all teens aged 13&ndash;18, worldwide.</p>
 			{/if}
 		</div>
-		{#if Program.TEACHER_GUIDE}
-			<p class="landing-teacher">
-				<a href={Program.TEACHER_GUIDE} target="_blank" rel="noopener">Teacher? See our edu resources &rarr;</a>
-			</p>
-		{/if}
+		<p class="landing-teacher">
+			<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+		</p>
 	</main>
 
 	<!-- Stickers stuck down on the page itself (on the floating words' layer: landing.css), under the star while it's

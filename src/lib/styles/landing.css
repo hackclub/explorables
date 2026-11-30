@@ -4,18 +4,6 @@
    window, so the next section's heading ("What's an explorable?") always shows above the fold, inviting a scroll.
    Windows under 1120px wide (where the design's small print would drop under 14px) stack instead (see the end of the file). */
 
-.visually-hidden {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-	border: 0;
-}
-
 /* Behind the page, where the phone's status bar and a pull past the top show it: the sky's blue, so the sky goes on
    up to the top of the screen. */
 body:has(.landing) {
@@ -106,19 +94,6 @@ body:has(.landing) {
 	top: calc(38 * var(--u));
 	left: calc(46 * var(--u));
 	width: calc(492 * var(--u));
-}
-.landing-logo img {
-	width: 100%;
-	height: auto;
-}
-/* The "Hack Club" banner in the logo (pixels 30-378 x 198-297 of the 1078x328 image, white edge included). */
-.landing-logo-flag {
-	position: absolute;
-	left: calc(30 / 1078 * 100%);
-	top: calc(198 / 328 * 100%);
-	width: calc(348 / 1078 * 100%);
-	height: calc(99 / 328 * 100%);
-	border-radius: 0.5em;
 }
 /* "in partnership with" is text; each partner logo is its own linked image, from the partners' own logo files, with
    CodeAI and OpenAI tinted from black to #191726 as designed. Smaller than the design draws them (the label 22 instead

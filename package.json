@@ -25,7 +25,8 @@
 		"db:migrate": "node scripts/migrate.js",
 		"db:studio": "drizzle-kit studio",
 		"mock-hca": "node scripts/mock-hca.js",
-		"og-image": "node scripts/og-image.js"
+		"og-image": "node scripts/og-image.js",
+		"educator-guide": "node scripts/educator-guide.js"
 	},
 	"dependencies": {
 		"@plausible-analytics/tracker": "0.4.7",

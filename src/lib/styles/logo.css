@@ -1,0 +1,19 @@
+/* The logo (Logo.svelte). Relative, to hold the banner's link, unless its class places it otherwise (:where adds no
+   weight, so any placing rule wins). */
+:where(.logo) {
+	position: relative;
+}
+.logo img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+/* The "Hack Club" banner in the logo (pixels 30-378 x 198-297 of the 1078x328 image, white edge included). */
+.logo-flag {
+	position: absolute;
+	left: calc(30 / 1078 * 100%);
+	top: calc(198 / 328 * 100%);
+	width: calc(348 / 1078 * 100%);
+	height: calc(99 / 328 * 100%);
+	border-radius: 0.5em;
+}

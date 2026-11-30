@@ -61,11 +61,9 @@
 		>
 			{rsvp.error ?? 'For all teens aged 13–18, worldwide.'}
 		</p>
-		{#if Program.TEACHER_GUIDE}
-			<p class="at below-small explore-teacher" style:--x="0" style:--y="763.3" style:--width="1920">
-				<a href={Program.TEACHER_GUIDE} target="_blank" rel="noopener">Teacher? See our edu resources &rarr;</a>
-			</p>
-		{/if}
+		<p class="at below-small explore-teacher" style:--x="0" style:--y="763.3" style:--width="1920">
+			<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+		</p>
 	</div>
 	<div class="below-dashes below-dashes--bottom" style:--y="1079" style:--color="var(--blue)"></div>
 </section>
