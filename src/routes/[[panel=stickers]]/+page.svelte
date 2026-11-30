@@ -31,7 +31,7 @@
 	import WhosHackClub from '#lib/below/WhosHackClub.svelte';
 	import WhatIsAnExplorable from '#lib/below/WhatIsAnExplorable.svelte';
 	import { inlineSvg } from '#lib/inline-svg.ts';
-	import { ARC_PATH, STAR_PATH } from '#lib/landing-badge.ts';
+	import { ARC_PATH, STAR_CENTER, STAR_PATH, STAR_SLICES } from '#lib/landing-badge.ts';
 	import { keepPlaceOnResize } from '#lib/keep-place.ts';
 	import { floatingWord } from '#lib/floating-word.ts';
 	import { settleWhenHidden } from '#lib/motion.ts';
@@ -132,30 +132,32 @@
 	}
 
 	// The header's white copy shows only where the star covers it: whenever the star isn't small, it's cut to the star's
-	// outline, from the star's own corners as they're drawn (turned and scaled), again each time the star's springs move
-	// (and only then: open and still, nothing is redone). So the partners wipe from dark to white as the pink passes
-	// over them. (The star doesn't spin while it's out: landing.css.)
+	// outline, from the star's own corners as they're drawn (turned and scaled), every frame while it's out (it keeps
+	// turning). So the partners wipe from dark to white as the pink passes over them.
 	const STAR_CORNERS = [...STAR_PATH.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => ({ x: +x, y: +y }));
 	const starIsOut = $derived(open || Math.abs(starGrowth.current) > 0.003);
-	let windowSize = $state(0); // (a resize moves the star too)
+	const starScale = $derived(Math.exp(starGrowth.current));
 	const clipToStar: Attachment<HTMLElement> = (copy) => {
-		void [starGrowth.current, arcTurn.current, windowSize];
-		const matrix = starIsOut && star?.getScreenCTM();
-		if (!matrix) {
+		if (!starIsOut) {
 			copy.style.clipPath = '';
 			return;
 		}
-		const box = copy.getBoundingClientRect();
-		const corners = STAR_CORNERS.map((corner) => new DOMPoint(corner.x, corner.y).matrixTransform(matrix));
-		copy.style.clipPath = `polygon(${corners.map((p) => `${p.x - box.left}px ${p.y - box.top}px`).join(',')})`;
+		let last = '';
+		let frame = requestAnimationFrame(function cut() {
+			const matrix = star?.getScreenCTM();
+			if (matrix) {
+				const box = copy.getBoundingClientRect();
+				const corners = STAR_CORNERS.map((corner) => new DOMPoint(corner.x, corner.y).matrixTransform(matrix));
+				const clip = `polygon(${corners.map((p) => `${p.x - box.left}px ${p.y - box.top}px`).join(',')})`;
+				if (clip !== last) copy.style.clipPath = last = clip;
+			}
+			frame = requestAnimationFrame(cut);
+		});
+		return () => cancelAnimationFrame(frame);
 	};
 </script>
 
-<svelte:window
-	onkeydown={(e) => open && e.key === 'Escape' && closeStickers()}
-	onclick={closeOnClickOutside}
-	onresize={() => (windowSize = innerWidth * 10000 + innerHeight)}
-/>
+<svelte:window onkeydown={(e) => open && e.key === 'Escape' && closeStickers()} onclick={closeOnClickOutside} />
 
 <Head />
 <!-- iPhones only show a button's pressed look (:active) when something on the page listens for touches. -->
@@ -240,8 +242,30 @@
 		class={['landing-stickers', { 'is-open': open }]}
 		aria-labelledby={open ? 'landing-stickers-panel-heading' : 'landing-stickers-heading'}
 	>
+		<!-- The star, drawn in slices (landing-badge.ts says why), each a small SVG around the star's center that draws
+		     outside itself; they all turn and grow together. Over them, the whole star, unseen: the shape that catches clicks, cuts
+		     the header's white copy and holds stickers (`star`). -->
+		{#each STAR_SLICES as slice, i (i)}
+			<svg
+				class="landing-stickers-slice"
+				viewBox="{STAR_CENTER.x - 100} {STAR_CENTER.y - 100} 200 200"
+				aria-hidden="true"
+				focusable="false"
+				style:scale={starScale}
+			>
+				<path d={slice} />
+			</svg>
+		{/each}
+		<svg
+			class="landing-stickers-star landing-stickers-star--unseen"
+			viewBox="-280 680 900 559"
+			aria-hidden="true"
+			focusable="false"
+			style:scale={starScale}
+		>
+			<path d={STAR_PATH} bind:this={star} />
+		</svg>
 		<svg class="landing-stickers-badge" viewBox="-280 680 900 559" aria-hidden="true" focusable="false">
-			<path class="landing-stickers-star" d={STAR_PATH} bind:this={star} style:scale={Math.exp(starGrowth.current)} />
 			<!-- The curved words (landing-badge.ts), twice: the outline layer, then the letters over it. -->
 			<path id="landing-stickers-arc" d={ARC_PATH} fill="none" />
 			<g class="landing-stickers-arc" style:rotate="{arcTurn.current}deg">

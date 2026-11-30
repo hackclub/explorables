@@ -471,6 +471,21 @@ body:has(.landing) {
 		stroke-dashoffset: -32;
 	}
 }
+/* Firefox redraws a whole SVG path to move its dashes, every frame: on these long trails, that's a CPU core. So there
+   (only), the dashes move in steps of about a screen pixel instead: 32 a loop, or 64 on 2x screens. They move so slowly
+   that it looks the same, for a fraction of the redraws. (below.css does the same for the trails down the page.) */
+@supports (-moz-orient: inline) {
+	.landing-trail path,
+	.landing-cursor-trail {
+		animation-timing-function: steps(32);
+	}
+	@media (min-resolution: 1.5dppx) {
+		.landing-trail path,
+		.landing-cursor-trail {
+			animation-timing-function: steps(64);
+		}
+	}
+}
 /* Reduced motion: no flowing dashes (here, after both animations, so it wins). */
 @media (prefers-reduced-motion: reduce) {
 	.landing-trail path,
@@ -542,7 +557,8 @@ body:has(.landing) {
 }
 /* (On the page's own level, so the green section below covers its lower half, and covers it, grown: see the header
    for the page's layers.) */
-/* The star and the curved words, in frame coordinates (viewBox x -280 to 620, y 680 to 1239). */
+/* The star and the curved words, each an SVG in frame coordinates (viewBox x -280 to 620, y 680 to 1239). */
+.landing-stickers-star,
 .landing-stickers-badge {
 	left: calc(-280 * var(--u));
 	top: 0;
@@ -551,17 +567,28 @@ body:has(.landing) {
 	height: calc(559 * var(--u));
 	overflow: visible;
 }
-/* The star turns slowly around its center (153.8, 1163 in frame pixels; a turn a minute, so a spike passes every 4.6s).
-   Its size for "Get stickers!" comes from a spring in +page.svelte (an inline `scale`), as does the curved words'
-   swing (an inline `rotate` on .landing-stickers-arc, around the circle's center). */
+/* The star turns slowly around its center (153.8, 1163 in frame pixels; a turn a minute, so a spike passes every 4.6s),
+   grown too. Its size for "Get stickers!" comes from a spring in +page.svelte (an inline `scale`), as does the curved
+   words' swing (an inline `rotate` on .landing-stickers-arc, around the circle's center). On the page, it's drawn in
+   slices (landing-badge.ts), each a 200-pixel box around the center (in frame pixels; smaller, the browsers' rounding
+   of its size would show) that draws outside itself, turning and growing about its middle; the whole star over them is unseen, but turns and grows with them and takes the clicks. */
 .landing-stickers-star {
-	fill: var(--magenta);
-	transform-origin: 153.8px 1163px;
+	transform-origin: calc(433.8 * var(--u)) calc(483 * var(--u));
 	animation: landing-star-spin 60s linear infinite;
+	fill: var(--magenta);
 }
-/* Out (growing, grown or shrinking), it holds still: turning, a window-sized star would be redrawn every frame. */
-.landing.star-out .landing-stickers-star {
-	animation-play-state: paused;
+.landing-stickers-slice {
+	left: calc(53.8 * var(--u));
+	top: calc(383 * var(--u));
+	width: calc(200 * var(--u));
+	max-width: none;
+	height: calc(200 * var(--u));
+	overflow: visible;
+	animation: landing-star-spin 60s linear infinite;
+	fill: var(--magenta);
+}
+.landing-stickers-star--unseen {
+	opacity: 0;
 }
 @keyframes landing-star-spin {
 	to {
@@ -569,7 +596,7 @@ body:has(.landing) {
 	}
 }
 /* Open, it catches clicks, so nothing under the magenta reacts (a click there doesn't close it; outside it does). */
-.landing-stickers.is-open .landing-stickers-star {
+.landing-stickers.is-open .landing-stickers-star path {
 	pointer-events: auto;
 }
 .landing-stickers-arc {
@@ -924,7 +951,8 @@ body:has(.landing) {
 /* Reduced motion: no turning (the springs jump straight to where they're going, +page.svelte), and things only fade in
    and out. */
 @media (prefers-reduced-motion: reduce) {
-	.landing-stickers-star {
+	.landing-stickers-star,
+	.landing-stickers-slice {
 		animation: none;
 	}
 	.landing-stickers.is-open > :is(.landing-stickers-copy, .sticker, .sticker-layer) {
@@ -1099,6 +1127,8 @@ body:has(.landing) {
 	.landing-stickers > * {
 		position: static;
 	}
+	.landing-stickers-star,
+	.landing-stickers-slice,
 	.landing-stickers-badge {
 		display: none;
 	}

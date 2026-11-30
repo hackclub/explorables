@@ -209,6 +209,17 @@
 		stroke-dashoffset: -32;
 	}
 }
+/* Firefox only: the trails' dashes move in steps of about a screen pixel, as the hero's do (landing.css says why). */
+@supports (-moz-orient: inline) {
+	:root :is(.below-trail path, .steps-cursor-trail) {
+		animation-timing-function: steps(32);
+	}
+	@media (min-resolution: 1.5dppx) {
+		:root :is(.below-trail path, .steps-cursor-trail) {
+			animation-timing-function: steps(64);
+		}
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	.below-dashes,
 	.below-trail path {

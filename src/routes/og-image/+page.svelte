@@ -41,8 +41,8 @@
 		<p class="landing-copy">RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
 	</main>
 	<section class="landing-stickers">
+		<svg class="landing-stickers-star" viewBox="-280 680 900 559" aria-hidden="true"><path d={STAR_PATH} /></svg>
 		<svg class="landing-stickers-badge" viewBox="-280 680 900 559" aria-hidden="true">
-			<path class="landing-stickers-star" d={STAR_PATH} />
 			<path id="og-stickers-arc" d={ARC_PATH} fill="none" />
 			<g class="landing-stickers-arc">
 				{#each ['outline', 'text'] as layer (layer)}
