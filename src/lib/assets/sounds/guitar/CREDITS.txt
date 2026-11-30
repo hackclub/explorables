@@ -3,7 +3,3 @@ Guitar samples (one file per note, named by MIDI note number: 40 is E2).
 acoustic/: from tonejs-instruments by Nicholaus P. Brosowsky (https://github.com/nbrosowsky/tonejs-instruments),
 "guitar-acoustic", licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Trimmed to 4 seconds with a
 1-second fade out, mixed to mono and re-encoded.
-
-steel/ and nylon/: the FluidR3_GM soundfont's acoustic guitars (steel and nylon) as rendered by Benjamin Gleitzman
-(https://github.com/gleitz/midi-js-soundfonts), licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
-Unchanged.
