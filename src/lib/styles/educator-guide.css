@@ -1,15 +1,8 @@
-/* The Educator Guide (routes/educator-guide): one layout for screen and paper. Every size is in --pt: a point when
-   printed, a bit more on screen. One rhythm throughout (.guide-text): a body line (--gap) between paragraphs and
-   lists, two above each heading, none at the top of a printed page (the page break is the space). Paper differs only
-   where it has to: the cover is page 1, the rest flows onto US Letter sheets (.guide-paper, laid out by the page's
-   paginate()) under the logo header, and the foliage grows from the cover's bottom edge instead of the guide's last
-   one (the last page may have no room for it). */
-
 .guide,
 .guide-paper {
 	--margin: calc(72 * var(--pt));
 	--gap: calc(13.5 * var(--pt));
-	--u: calc(0.385 * var(--pt)); /* (the logo header's unit, as in landing.css) */
+	--u: calc(0.385 * var(--pt)); /* the landing header's design unit */
 	font-size: calc(11 * var(--pt));
 }
 .guide {
@@ -21,7 +14,6 @@
 	font-family: var(--font-body);
 	line-height: normal;
 }
-/* The sky: the landing page's painted clouds at 58%, from the top of the guide (they fade out on their own). */
 .guide::before {
 	content: "";
 	position: absolute;
@@ -40,9 +32,6 @@
 	text-decoration-skip-ink: none;
 }
 
-/* Text: the rhythm, the headings (Tilt Warp at 18, bolded: it has no bold, so the browser makes one; options at 14
-   in bold Instrument Sans), and lists (text 30 in, the bullet or number 18 before it). (Margins meet rather than add
-   up, so the bigger one counts.) */
 .guide-text > :is(p, ul, ol) {
 	margin: 0 0 var(--gap);
 }
@@ -50,14 +39,12 @@
 	margin: calc(2 * var(--gap)) 0 calc(0.75 * var(--gap));
 	font-family: var(--font-heading);
 	font-size: calc(18 * var(--pt));
-	font-weight: 700;
-	line-height: normal;
+	font-weight: 700; /* tilt warp has no bold, so the browser synthesizes it */
 }
 .guide-text > h3 {
 	margin: calc(1.5 * var(--gap)) 0 calc(0.75 * var(--gap));
 	font-size: calc(14 * var(--pt));
 	font-weight: 700;
-	line-height: normal;
 }
 .guide-text > h2 + h3 {
 	margin-top: 0;
@@ -89,7 +76,6 @@
 	content: counter(guide-step) ".";
 }
 
-/* The cover: the logo with the partners under it, the title, the letter. */
 .guide-page--cover {
 	max-width: none;
 	padding: var(--margin) max(var(--margin), 50% - 234 * var(--pt)) 0;
@@ -105,7 +91,7 @@
 }
 .guide-partners p {
 	margin: 0;
-	font-size: calc(29 * var(--u)); /* (a third bigger than the site header's) */
+	font-size: calc(29 * var(--u));
 	line-height: 1.22;
 	color: var(--ink);
 }
@@ -130,8 +116,6 @@
 	font-weight: 700;
 }
 
-/* "Open the PDF" (on screen): a magenta button on a hard navy shadow, lifting on hover and pressing down when clicked,
-   like the site's plain pages' buttons. It opens the PDF in the browser, to read before saving. */
 .guide-text > .guide-open-pdf {
 	margin: calc(1.5 * var(--gap)) 0 0;
 }
@@ -162,12 +146,9 @@
 }
 .guide-open-pdf a:focus-visible {
 	outline: 3px solid var(--blue);
+	outline-offset: 2px;
 }
 
-/* The foliage: the landing page's, in the bottom corners at the size it has on a printed page (a third and almost two
-   thirds of its width), set low enough that the edge crops their strip of ground (10 of 213 and 13 of 385), which
-   would otherwise run into the gap between them. On screen it grows from the guide's last edge, under the end of
-   the text (below). */
 .guide-page--end {
 	--foliage-left: min(213 * var(--pt), 34.8%);
 	--foliage-right: min(385 * var(--pt), 62.9%);
@@ -175,35 +156,33 @@
 	max-width: none;
 	padding: 0 max(var(--margin), 50% - 234 * var(--pt)) min(33.2%, 305px);
 }
-/* How far up the foliage reaches under the text (and a line either side of it), so the text stops a line above it
-   and otherwise runs down between the two: measured from the art, every painted shape bigger than a speck, at every
-   window width, each step at least what it needs (and 20px later than measured, for a scrollbar). */
-@media screen and (max-width: 700px) {
+/* room for the foliage under the text, measured from the art (breakpoints 20px late for a scrollbar) */
+@media screen and (width <= 700px) {
 	.guide-page--end {
 		padding-bottom: 48.6%;
 	}
 }
-@media screen and (min-width: 1040px) {
+@media screen and (width >= 1040px) {
 	.guide-page--end {
 		padding-bottom: 243px;
 	}
 }
-@media screen and (min-width: 1148px) {
+@media screen and (width >= 1148px) {
 	.guide-page--end {
 		padding-bottom: 197px;
 	}
 }
-@media screen and (min-width: 1293px) {
+@media screen and (width >= 1293px) {
 	.guide-page--end {
 		padding-bottom: 170px;
 	}
 }
-@media screen and (min-width: 1453px) {
+@media screen and (width >= 1453px) {
 	.guide-page--end {
 		padding-bottom: 110px;
 	}
 }
-@media screen and (min-width: 1586px) {
+@media screen and (width >= 1586px) {
 	.guide-page--end {
 		padding-bottom: calc(4 * var(--gap));
 	}
@@ -213,6 +192,7 @@
 	max-width: none;
 	height: auto;
 }
+/* sunk so the edge crops each piece's strip of ground (10 of 213, 13 of 385) */
 .guide-foliage--left {
 	left: 0;
 	bottom: calc(var(--foliage-left, 213pt) * -10 / 213);
@@ -230,8 +210,6 @@
 	display: none;
 }
 
-/* The printed pages after the cover, laid out off screen until printed: each sheet a US Letter page, its text under
-   the logo header, starting with no space above it. */
 .guide-paper {
 	--pt: 1pt;
 	position: fixed;
@@ -239,13 +217,9 @@
 	left: 0;
 	visibility: hidden;
 	pointer-events: none;
-	color: #000;
-	font-family: var(--font-body);
-	line-height: normal;
 }
 .guide-sheet {
 	position: relative;
-	box-sizing: border-box;
 	width: 8.5in;
 	height: 11in;
 	padding: 96pt var(--margin) var(--margin);
@@ -261,7 +235,7 @@
 .guide-sheet-body > :first-child {
 	margin-top: 0;
 }
-/* (Links in lists stay whole on paper, where every line is wide enough for them.) */
+/* every list line on paper is wide enough for a whole link */
 .guide-sheet-body li a {
 	white-space: nowrap;
 }
@@ -281,7 +255,7 @@
 	justify-content: flex-end;
 }
 
-@media screen and (max-width: 700px) {
+@media screen and (width <= 700px) {
 	.guide {
 		--pt: 1.4px;
 		--margin: 1.25rem;

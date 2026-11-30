@@ -3,7 +3,6 @@
 	import Head from '#lib/components/Head.svelte';
 	import Header from '#lib/components/Header.svelte';
 
-	// Errors outside the (site) pages, like an unknown address.
 	const title = $derived(page.status === 404 ? 'Page not found' : 'Something went wrong');
 </script>
 

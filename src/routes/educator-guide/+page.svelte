@@ -1,10 +1,4 @@
 <script lang="ts">
-	// The Educator Guide: a page to read (the "Teacher?" links' destination), and, printed (pnpm educator-guide,
-	// scripts/educator-guide.js), its PDF (static/educator-guide.pdf, behind the "Open the PDF" button). One layout for
-	// both, styled by styles/educator-guide.css: the landing page's sky behind the cover, its foliage at the very end.
-	// On paper the cover is page 1 and the rest flows onto US Letter pages, each under the logo header: paginate() lays
-	// them out (.guide-paper, hidden on screen). Links are absolute, so they still go to the site from the PDF (printed
-	// from a local copy, a link to "/" would go to that copy).
 	import '#lib/styles/educator-guide.css';
 	import type { Attachment } from 'svelte/attachments';
 	import foliageLeft from '#lib/assets/images/landing/foliage-left.webp';
@@ -14,16 +8,14 @@
 	import PartnerLogos from '#lib/components/PartnerLogos.svelte';
 	import { Program } from '#lib/program.ts';
 
+	// absolute so links in the pdf (printed from a local server) reach the live site
 	const SITE = 'https://explorables.hackclub.com';
 	const WORKSHOP = 'https://hack.club/explorable-teacher-workshop';
 	const EMAIL = `mailto:${Program.CONTACT_EMAIL}`;
 	const DESCRIPTION =
 		'For educators: the Explorables Challenge is a free online challenge where teens build interactive websites that explain ideas through play. Share it with your students, or run a short workshop in your class.';
 
-	// Pages for paper: the text after the cover (the flow), copied block by block onto sheets the size of a printed
-	// page, a new one whenever the next block wouldn't fit. A paragraph that doesn't fit splits between words (as many
-	// lines as fit), a list between its items; a heading never ends a sheet, going over with what follows it. Laid out in print sizes all along (.guide-paper is off screen
-	// until printed), once the fonts are in, so it's ready for printing from the browser too.
+	// copies the flow onto letter-size sheets for print, splitting paragraphs between words and lists between items
 	const paginate: Attachment<HTMLElement> = (flow) => {
 		const paper = flow.parentElement?.querySelector('.guide-paper');
 		const header = flow.parentElement?.querySelector('.guide-header-source > *');
@@ -43,8 +35,7 @@
 			const last = body.lastElementChild;
 			return !last || last.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 0.5;
 		};
-		const isHeading = (el: Element | null) => !!el && /^H[1-6]$/.test(el.tagName);
-		// (A paragraph: the most words that fit stay here, the rest is returned for the next sheet; all of it if none fit.)
+		// keeps the most words that fit on this sheet and returns the rest (all of it if none fit)
 		const splitParagraph = (copy: HTMLElement) => {
 			const spaces: [Text, number][] = [];
 			const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
@@ -88,7 +79,6 @@
 				body.append(copy);
 				if (fits()) continue;
 				copy.remove();
-				// (A list: as many of its items as fit here, the rest on the next sheet, numbered on from them.)
 				let rest = copy;
 				if (copy.tagName === 'P') rest = splitParagraph(copy);
 				else if (/^[OU]L$/.test(copy.tagName)) {
@@ -109,7 +99,8 @@
 					rest.append(...items.slice(n));
 					if (copy.tagName === 'OL' && n > 0) rest.style.counterReset = `guide-step ${n}`;
 				}
-				const carried = isHeading(body.lastElementChild) ? [body.lastElementChild as Element] : [];
+				const last = body.lastElementChild;
+				const carried = last && /^H[1-6]$/.test(last.tagName) ? [last] : [];
 				newSheet();
 				body.append(...carried, rest);
 			}
@@ -129,17 +120,9 @@
 	</div>
 {/snippet}
 
-<!-- The logo header over each printed page after the cover (paginate copies it). -->
-{#snippet header()}
-	<div class="guide-header" aria-hidden="true">
-		<Logo href={SITE} class="guide-header-logo" />
-		{@render partners()}
-	</div>
-{/snippet}
-
 <div class="guide">
 	<article class="guide-page guide-page--cover guide-text">
-		<!-- (On paper, the foliage grows from the cover's bottom edge: the last page may have no room for it.) -->
+		<!-- on paper the foliage is on the cover (the last page may have no room for it) -->
 		<img src={foliageLeft} alt="" width="612" height="912" class="guide-foliage guide-foliage--left" />
 		<img src={foliageRight} alt="" width="973" height="912" class="guide-foliage guide-foliage--right" />
 		<div class="guide-lockup">
@@ -199,11 +182,11 @@
 				<a href={SITE} target="_blank" rel="noopener">explorables.hackclub.com</a>
 			</li>
 			<li>
-				<strong>Teacher workshop signup</strong>:
+				<strong>Teacher workshop signup:</strong>
 				<a href={WORKSHOP} target="_blank" rel="noopener"> hack.club/explorable-teacher-workshop </a>
 			</li>
 			<li>
-				<strong>Email</strong>: <a href={EMAIL}>{Program.CONTACT_EMAIL}</a> (we aim to reply within two business days)
+				<strong>Email:</strong> <a href={EMAIL}>{Program.CONTACT_EMAIL}</a> (we aim to reply within two business days)
 			</li>
 		</ul>
 
@@ -267,7 +250,7 @@
 		<ul>
 			<li>
 				<strong>Parable of the Polygons</strong>, by Vi Hart and Nicky Case (<a
-					href="http://ncase.me/polygons"
+					href="https://ncase.me/polygons"
 					target="_blank"
 					rel="noopener"
 				>
@@ -277,7 +260,7 @@
 			</li>
 			<li>
 				<strong>To Build a Better Ballot</strong>, by Nicky Case (<a
-					href="http://ncase.me/ballot"
+					href="https://ncase.me/ballot"
 					target="_blank"
 					rel="noopener"
 				>
@@ -287,7 +270,7 @@
 			</li>
 			<li>
 				<strong>The Taxicab Problem</strong>, by Gal Green (<a
-					href="http://galgreen.com/TaxiCabProblem"
+					href="https://galgreen.com/TaxiCabProblem"
 					target="_blank"
 					rel="noopener"
 				>
@@ -297,7 +280,7 @@
 			</li>
 			<li>
 				<strong>How to Make a Good Puzzle</strong>, by Tom Hermans (<a
-					href="http://auroriax.com/puzzle-explorable"
+					href="https://auroriax.com/puzzle-explorable"
 					target="_blank"
 					rel="noopener"
 				>
@@ -306,7 +289,7 @@
 			</li>
 			<li>
 				<strong>Berlin 8:00 a.m.</strong>, by Dirk Brockmann (<a
-					href="http://complexity-explorables.org/explorables/berlin-8-am"
+					href="https://complexity-explorables.org/explorables/berlin-8-am"
 					target="_blank"
 					rel="noopener"
 				>
@@ -317,7 +300,7 @@
 		</ul>
 		<p>
 			More than a hundred others, across every subject, are available at <a
-				href="http://explorabl.es"
+				href="https://explorabl.es"
 				target="_blank"
 				rel="noopener"
 			>
@@ -353,7 +336,7 @@
 				them.
 			</li>
 			<li>
-				<strong>Sign up at explorables.hackclub.com with an email address</strong>. Participants must be 13 to 18.
+				<strong>Sign up at explorables.hackclub.com with an email address.</strong> Participants must be 13 to 18.
 			</li>
 			<li>
 				<strong>Build their website with any tool:</strong> plain HTML and JavaScript, p5.js, or any other frameworks
@@ -374,14 +357,14 @@
 				can keep improving until the end of the challenge.
 			</li>
 			<li>
-				<strong>Play and vote on other students' explorables</strong>. Votes may inform prizes and finalist selection,
-				but they are never the only factor.
+				<strong>Play and vote on other students' explorables.</strong> Votes may inform prizes and finalist selection, but
+				they are never the only factor.
 			</li>
 			<li>
 				The top 50 US participants are invited to an <strong>all-expenses-paid trip to San Francisco</strong> in March 2027.
 			</li>
 		</ol>
-		<h2>CSTA Standards</h2>
+		<h2>CSTA standards</h2>
 		<p>
 			Building an explorable is a computational artifact, a model, and a piece of explanatory writing at once. In the
 			2026 CSTA standards it maps to HS-ALG-PS-01, HS-ALG-IM-09 (inclusive, accessible design, with a website as CSTA's
@@ -415,7 +398,7 @@
 			</li>
 			<li>
 				<strong>Anything else?</strong> Email <a href={EMAIL}>{Program.CONTACT_EMAIL}</a> with "Teacher" in the subject. We
-				will get back to you within 2 business days!
+				will get back to you within two business days!
 			</li>
 		</ul>
 		<h2>Example kickoff script</h2>
@@ -438,11 +421,15 @@
 			the Hour of AI activity, you can submit that and get free stickers. Check it out tonight, and if you make
 			something, show me."
 		</p>
-		<!-- (On screen, the foliage grows from the guide's last edge.) -->
 		<img src={foliageLeft} alt="" width="612" height="912" class="guide-foliage guide-foliage--left" />
 		<img src={foliageRight} alt="" width="973" height="912" class="guide-foliage guide-foliage--right" />
 	</div>
 
-	<div class="guide-header-source" hidden>{@render header()}</div>
+	<div class="guide-header-source" hidden>
+		<div class="guide-header" aria-hidden="true">
+			<Logo href={SITE} class="guide-header-logo" />
+			{@render partners()}
+		</div>
+	</div>
 	<div class="guide-paper" aria-hidden="true"></div>
 </div>

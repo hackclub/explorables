@@ -7,16 +7,13 @@
 
 	let { children }: LayoutProps = $props();
 	const FULL_BLEED = ['/[[panel=stickers]]', '/og-image', '/educator-guide'];
+	const plain = $derived(!FULL_BLEED.includes(page.route.id ?? ''));
 </script>
 
-<!-- plain: every page but the landing page, its link preview and the Educator Guide, which bring their own look
-     (application.css). -->
-<div class={['site', { wide: page.data.wide, plain: !FULL_BLEED.includes(page.route.id ?? '') }]}>
+<div class={['site', { wide: page.data.wide, plain }]}>
 	{@render children()}
 
-	<!-- (The landing page has its own footer, with these links too: LandingFooter. The link preview and the guide have
-	     none.) -->
-	{#if !FULL_BLEED.includes(page.route.id ?? '')}
+	{#if plain}
 		<footer>
 			<nav aria-label="Hack Club">
 				<ul>

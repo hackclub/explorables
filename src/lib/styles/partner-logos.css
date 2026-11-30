@@ -1,7 +1,4 @@
-/* The partners' logos (PartnerLogos.svelte): their widths against each other and the gap between them, as drawn in the
-   header, in --partner-unit (set by the parent: one of the header's design pixels at the size wanted). Bottoms line
-   up: the Hour of AI and OpenAI files run below their ink (Hour of AI by 0.8 units, OpenAI by 11: its wordmark keeps
-   room under the "p"), so they hang that far below the row. */
+/* --partner-unit is one design pixel of the header's row, set by the parent */
 .partner-logos {
 	display: flex;
 	flex-wrap: nowrap;
@@ -20,14 +17,14 @@
 }
 .partner-logo--hour-of-ai img {
 	width: calc(234.89 * var(--partner-unit));
-	margin-bottom: calc(-0.79 * var(--partner-unit));
+	margin-bottom: calc(-0.79 * var(--partner-unit)); /* the file runs below its ink */
 }
 .partner-logo--codeai img {
 	width: calc(219.63 * var(--partner-unit));
 }
 .partner-logo--openai img {
 	width: calc(187.56 * var(--partner-unit));
-	margin-bottom: calc(-11.09 * var(--partner-unit));
+	margin-bottom: calc(-11.09 * var(--partner-unit)); /* the file runs below its ink */
 }
 .partner-logos--inverted .partner-logo--openai img {
 	filter: brightness(0) invert(1);

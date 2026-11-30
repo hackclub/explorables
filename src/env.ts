@@ -1,13 +1,7 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
-// Every setting is an environment variable, read when the server starts (never baked into the build). Server-only:
-// import them from $app/env/private. See .env.example.
 const optional = (value: string | undefined) => value?.trim() || undefined;
-const list = (value: string | undefined) =>
-	(value ?? '')
-		.split(/[\s,]+/)
-		.map((item) => item.trim())
-		.filter(Boolean);
+const list = (value: string | undefined) => (value ?? '').split(/[\s,]+/).filter(Boolean);
 
 export const variables = defineEnvVars({
 	DATABASE_URL: { description: 'Postgres connection string.' },

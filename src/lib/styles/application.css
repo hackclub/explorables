@@ -1,8 +1,3 @@
-/* Every page's base, and the plain pages' look (.plain: all but the landing page and its link preview, which bring
-   their own): the landing page's in its simplest form, until those pages get a design. Brand tokens: tokens.css. */
-
-/* Josh Comeau's CSS reset (joshwcomeau.com/css/custom-css-reset), minus the
-   margin reset: default spacing is what keeps this unstyled page readable. */
 *,
 *::before,
 *::after {
@@ -13,27 +8,19 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 img,
-picture,
-video,
 canvas,
 svg {
 	display: block;
 	max-width: 100%;
 }
 input,
-button,
-textarea,
-select {
+button {
 	font: inherit;
 }
-/* (Older Safari on iPhone draws a field's text and placeholder off-center when it inherits a tall line-height.) */
-input,
-textarea,
-select {
+/* older ios safari draws field text off-center under a tall inherited line-height */
+input {
 	line-height: normal;
 }
-/* Tapping a button or link fast (the vote button, the friends counter's arrows) shouldn't zoom the page in;
-   pinching still zooms. */
 button,
 a,
 label,
@@ -47,20 +34,13 @@ h2,
 h3 {
 	overflow-wrap: break-word;
 }
-/* (From the reset too: no word left alone on a paragraph's last line, and headings broken into even lines.) */
 p,
-li,
-dd,
-figcaption,
-blockquote {
+li {
 	text-wrap: pretty;
 }
 h1,
 h2,
-h3,
-h4,
-h5,
-h6 {
+h3 {
 	text-wrap: balance;
 }
 
@@ -75,19 +55,16 @@ li {
 	overflow-wrap: anywhere;
 }
 
-/* One centered column with a 1rem gutter on small screens. */
 header,
 main,
 footer {
 	width: min(40rem, 100% - 2rem);
 	margin-inline: auto;
 }
-/* Wide pages widen header, main and footer together so they stay aligned. */
 .site.wide :is(header, main, footer) {
 	width: min(72rem, 100% - 2rem);
 }
 
-/* Hidden from sight, still read out (labels, the logo's "Hack Club" link). */
 .visually-hidden {
 	position: absolute;
 	width: 1px;
@@ -100,7 +77,6 @@ footer {
 	border: 0;
 }
 
-/* Header and footer link rows */
 header nav {
 	display: flex;
 	flex-wrap: wrap;
@@ -110,8 +86,7 @@ header nav {
 	padding-block: 1rem;
 }
 header ul,
-footer ul,
-.filters {
+footer ul {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.25rem 1rem;
@@ -128,7 +103,6 @@ footer {
 	padding-block: 1.5rem;
 }
 
-/* Forms: one field per row, hints and errors on their own line. */
 label {
 	display: block;
 	margin-bottom: 0.25rem;
@@ -154,11 +128,6 @@ form span[id$="_error"] {
 	font-weight: bold;
 }
 
-/* Messages, on the plain pages (the landing page styles its own). */
-.plain :is([role="alert"], [role="status"]) {
-	padding: 0.75rem 1rem;
-	border: 1px solid;
-}
 .plain [role="alert"] > :first-child {
 	margin-top: 0;
 }
@@ -166,7 +135,6 @@ form span[id$="_error"] {
 	margin-bottom: 0;
 }
 
-/* Admin table */
 .table-scroll {
 	overflow-x: auto;
 }
@@ -184,25 +152,7 @@ td {
 th {
 	white-space: nowrap;
 }
-td form {
-	margin: 0;
-}
-td form.inline {
-	display: inline;
-}
-td button {
-	white-space: nowrap;
-}
-.filters {
-	margin-block: 1rem;
-}
-.filters [aria-current="page"] {
-	font-weight: bold;
-}
 
-/* The plain pages: the sky behind (the landing page's light blue, with its painted clouds at 58%), the page in a white
-   card with a hard purple shadow, Tilt Warp headings, links in the logo's blue, and the landing page's buttons and
-   fields. */
 .plain {
 	position: relative;
 	isolation: isolate;
@@ -211,7 +161,6 @@ td button {
 	min-height: 100svh;
 	background: var(--light-blue);
 	color: var(--ink);
-	line-height: 1.5;
 }
 body:has(.plain) {
 	background: var(--light-blue);
@@ -275,8 +224,6 @@ body:has(.plain) {
 	color: var(--navy);
 }
 
-/* Buttons: magenta, on a hard purple shadow; they lift on hover and press down when clicked, like the RSVP. In the
-   header (Log out), a quiet outlined one. */
 .plain button {
 	--lift: 0px;
 	padding: 0.6rem 1.25rem;
@@ -313,11 +260,10 @@ body:has(.plain) {
 	outline-offset: 2px;
 }
 
-/* Fields: white, outlined in purple; labels in semibold. */
 .plain label {
 	font-weight: 600;
 }
-.plain :is(input[type="text"], input[type="email"], input[type="url"]) {
+.plain :is(input[type="text"], input[type="email"]) {
 	padding: 0.6rem 0.85rem;
 	border: 2px solid var(--navy);
 	border-radius: 0.625rem;
@@ -340,8 +286,8 @@ body:has(.plain) {
 	cursor: pointer;
 }
 
-/* Messages: problems in pink, news in blue. */
 .plain :is([role="alert"], [role="status"]) {
+	padding: 0.75rem 1rem;
 	border: 2px solid var(--blue);
 	border-radius: 0.625rem;
 	background: #eaf6ff;
@@ -351,7 +297,6 @@ body:has(.plain) {
 	background: #fdeaf2;
 }
 
-/* The admin table: light rules, the header row in sky blue. */
 .plain :is(th, td) {
 	border-color: #c4dcef;
 }
