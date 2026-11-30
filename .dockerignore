@@ -1,4 +1,3 @@
-# Only what the image build needs: sources, config and the lockfile.
 /.git/
 /.gitignore
 /.github

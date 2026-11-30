@@ -1,4 +1,3 @@
-// Prettier formats only the .svelte files (`pnpm format`); Biome does everything else (biome.json), the same way.
 /** @type {import("prettier").Config} */
 const config = {
 	useTabs: true,

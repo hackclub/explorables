@@ -1,7 +1,3 @@
-// Shoots the link preview's picture (static/og-image.png, 1200 by 630) from the site's /og-image page, in a headless
-// browser (browser.js). Start the site first (pnpm dev), then: pnpm og-image [url of the page, default
-// http://localhost:4321/og-image]. Shoot it again whenever the top of the landing page changes (its copy, layout,
-// logos or stickers).
 import { fileURLToPath } from 'node:url';
 import { runHeadless } from './browser.js';
 

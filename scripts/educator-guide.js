@@ -1,7 +1,3 @@
-// Prints the Educator Guide's PDF (static/educator-guide.pdf, behind the guide's "Open the PDF" button) from the
-// site's /educator-guide page, in a headless browser (browser.js). Start the site first (pnpm dev), then:
-// pnpm educator-guide [url of the page, default http://localhost:4321/educator-guide]. Print it again whenever the page
-// changes.
 import { fileURLToPath } from 'node:url';
 import { runHeadless } from './browser.js';
 
