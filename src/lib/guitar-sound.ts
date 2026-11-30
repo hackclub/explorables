@@ -3,6 +3,7 @@
 // A note between samples plays the nearest one, sped up or slowed down. Everything goes through one volume, so
 // turning the sound off silences notes already ringing; each voice (a string) stops its old note when it plays a new
 // one, as a real string does. Files load only when asked (preload), never with the page.
+import { audioContext, playThroughSilentMode } from '#lib/sounds.ts';
 
 export type GuitarSound = { name: string; credit?: string; notes: Map<number, string> | null };
 
@@ -36,17 +37,19 @@ export const GUITAR_SOUNDS = {
 } satisfies Record<string, GuitarSound>;
 export type GuitarSoundName = keyof typeof GUITAR_SOUNDS;
 
+// The page's one audio context (sounds.ts), so a tap anywhere on the page has already unlocked it by the time the
+// guitar is played; a note played before then waits and sounds the moment it unlocks (iPhones: lifting the finger).
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
 let level = 1;
 function audio() {
-	context ??= new AudioContext();
+	context ??= audioContext();
+	if (context.state !== 'running') context.resume().catch(() => {});
 	if (!master) {
 		master = context.createGain();
 		master.gain.value = level;
 		master.connect(context.destination);
 	}
-	if (context.state === 'suspended') context.resume();
 	return { context, master };
 }
 
@@ -106,6 +109,7 @@ function synthesized(context: AudioContext, hz: number) {
 const ringing = new Map<string, AudioBufferSourceNode>();
 /** Plays a note (Hz) on a voice (say, a string's name): the voice's last note stops, quickly but softly. */
 export async function playGuitar(name: GuitarSoundName, hz: number, voice: string) {
+	playThroughSilentMode(); // (someone's playing it: it should sound even with the phone on silent)
 	const { context, master } = audio();
 	const old = ringing.get(voice);
 	if (old) {

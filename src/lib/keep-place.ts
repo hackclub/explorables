@@ -2,7 +2,9 @@
 // (design pixels), so on a resize everything above moves by a different amount and the browser's own scroll position
 // (and its scroll anchoring) lands somewhere else. Instead: whenever the page is scrolled, note where the middle of the
 // window is within the section there (as a fraction of the section's height, which scales with it); after a resize,
-// scroll so that the same point is in the middle again.
+// scroll so that the same point is in the middle again. Only a change of width counts: the page doesn't scale with the
+// height, and on phones the height changes all the time while scrolling (the browser's bars hiding and showing), where
+// scrolling back would fight the reader's own scrolling.
 
 export function keepPlaceOnResize(): () => void {
 	const root = document.documentElement;
@@ -10,6 +12,7 @@ export function keepPlaceOnResize(): () => void {
 	root.style.overflowAnchor = 'none'; // (ours instead of the browser's: the two would fight)
 	let place: { section: Element; at: number } | null = null;
 	let resizing = 0;
+	let width = innerWidth;
 
 	const middle = () => innerHeight / 2;
 	function note() {
@@ -21,6 +24,8 @@ export function keepPlaceOnResize(): () => void {
 		if (box.height) place = { section, at: (middle() - box.top) / box.height };
 	}
 	function restore() {
+		if (innerWidth === width) return;
+		width = innerWidth;
 		if (place?.section.isConnected) {
 			const box = place.section.getBoundingClientRect();
 			const off = box.top + place.at * box.height - middle();

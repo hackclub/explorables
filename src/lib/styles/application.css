@@ -26,6 +26,21 @@ textarea,
 select {
 	font: inherit;
 }
+/* (Older Safari on iPhone draws a field's text and placeholder off-center when it inherits a tall line-height.) */
+input,
+textarea,
+select {
+	line-height: normal;
+}
+/* Tapping a button or link fast (the vote button, the friends counter's arrows) shouldn't zoom the page in;
+   pinching still zooms. */
+button,
+a,
+label,
+summary,
+input {
+	touch-action: manipulation;
+}
 p,
 h1,
 h2,
@@ -126,16 +141,15 @@ form span[id$="_error"] {
 	font-weight: bold;
 }
 
-/* Messages */
-[role="alert"],
-[role="status"] {
+/* Messages, on the plain pages (the landing page styles its own). */
+.plain :is([role="alert"], [role="status"]) {
 	padding: 0.75rem 1rem;
 	border: 1px solid;
 }
-[role="alert"] > :first-child {
+.plain [role="alert"] > :first-child {
 	margin-top: 0;
 }
-[role="alert"] > :last-child {
+.plain [role="alert"] > :last-child {
 	margin-bottom: 0;
 }
 
@@ -200,6 +214,9 @@ body:has(.plain) {
 }
 .plain > header nav {
 	padding-block: 1.25rem 0.75rem;
+}
+.plain > header ul {
+	align-items: center;
 }
 .header-logo img {
 	width: auto;

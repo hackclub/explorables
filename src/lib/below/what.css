@@ -205,15 +205,15 @@
 	.what-stepper {
 		--w: calc(1rem / 32);
 	}
-	/* The crowd: the row across the card, and everyone after it in rows under it, the card growing to hold them
-	   (FriendsCounter.svelte). */
+	/* The crowd's box: the row's width, across the card, and 330 tall for the pile (FriendsCounter.svelte); more people
+	   spill out over the page, as on wide screens. */
 	.what-imagine > .what-crowd {
 		--w: calc(min(100vw - 4.5rem, 38rem) / 1050);
 		position: relative;
 		top: auto;
 		left: auto;
 		width: calc(1050 * var(--w));
-		height: calc(var(--crowd-height) * var(--w));
+		height: calc(330 * var(--w));
 		margin-top: 0.25rem;
 	}
 }

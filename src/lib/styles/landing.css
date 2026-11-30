@@ -16,8 +16,10 @@
 	border: 0;
 }
 
+/* Behind the page, where the phone's status bar and a pull past the top show it: the sky's blue, so the sky goes on
+   up to the top of the screen. */
 body:has(.landing) {
-	background: #fff;
+	background: var(--light-blue);
 }
 
 .landing {
@@ -417,7 +419,8 @@ body:has(.landing) {
 		transition-timing-function: ease-out;
 	}
 }
-/* Signed up: the field and button become one blue box, as wide as both, that says so; it pops in with the spring. */
+/* Signed up: the field and button become one flat blue box (nothing to press any more), as wide as both, that says
+   so; it pops in with the spring. */
 .landing-form-done {
 	position: relative;
 	display: grid;
@@ -427,7 +430,6 @@ body:has(.landing) {
 	margin: 0;
 	border-radius: calc(12 * var(--u));
 	background: var(--logo-blue);
-	box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 var(--dark-purple);
 	/* (Lifted a little, so it looks centered: it's mostly lowercase letters, which sit low in the line.) */
 	padding-bottom: 0.14em;
 	color: #fff;
@@ -1032,6 +1034,10 @@ body:has(.landing) {
 		min-width: 0;
 		width: auto;
 		padding-inline: 0.875rem;
+		/* (Sized by its text, with equal room above and below, so the text sits in the middle in every browser.) */
+		height: auto;
+		padding-block: calc((2.75rem - 1.3em) / 2);
+		line-height: 1.3;
 	}
 	.landing-form button {
 		flex: none;
@@ -1053,7 +1059,6 @@ body:has(.landing) {
 		flex: 1;
 		width: auto;
 		border-radius: 0.625rem;
-		box-shadow: 5px 5px 0 var(--dark-purple);
 	}
 	/* The trails come along, scaled to the form (768 design pixels wide), still starting under the field and button. */
 	.landing-trail {
@@ -1260,6 +1265,10 @@ body:has(.landing) {
 		box-sizing: border-box;
 		width: 100%;
 		padding-inline: 1rem;
+		/* (Sized by its text, with equal room above and below, so the text sits in the middle in every browser.) */
+		height: auto;
+		padding-block: calc((2.75rem - 1.3em) / 2);
+		line-height: 1.3;
 	}
 	.landing-stickers-panel-form input + label + input {
 		margin-top: 0.75rem;

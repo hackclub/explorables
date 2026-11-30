@@ -128,6 +128,9 @@ function load(sound: Sound) {
 	else addEventListener('load', fetchIt, { once: true });
 }
 
+// One audio context for the whole page (these sounds and the guitar's: guitar-sound.ts), so a tap anywhere unlocks
+// all of it. Browsers only let it start in answer to a tap, click or key (iPhones: on lifting a finger), so every one
+// of those tries again, which also brings it back after the phone suspends it (a call, the page in the background).
 let ctx: AudioContext | null = null;
 let unlocking = false;
 function listenForUnlock() {
@@ -142,6 +145,22 @@ function listenForUnlock() {
 	for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) {
 		addEventListener(type, unlock, { capture: true, passive: true });
 	}
+}
+/** The page's audio context (made now if need be; it runs once a tap, click or key unlocks it). */
+export function audioContext(): AudioContext {
+	listenForUnlock();
+	ctx ??= new AudioContext();
+	if (ctx.state !== 'running') ctx.resume().catch(() => {});
+	return ctx;
+}
+/**
+ * Lets the page's sound play with an iPhone's ring switch on silent, like a video does (Safari's Audio Session API;
+ * elsewhere it does nothing). Only for sound someone asked for, like playing the guitar: it also pauses any music
+ * they had playing, so the buttons' clicks don't do it (they stay quiet on silent, like the phone's own keyboard).
+ */
+export function playThroughSilentMode() {
+	const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+	if (session && session.type !== 'playback') session.type = 'playback';
 }
 
 const randomSample = (sound: Sound) => Math.floor(Math.random() * sound.samples);

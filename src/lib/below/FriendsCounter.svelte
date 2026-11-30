@@ -61,9 +61,10 @@
 			y0: -(box.top + scrollY) / px - 96
 		};
 	}
-	// In one column (windows under 1120px wide: below.css) the card is only as wide as the row, so after the design's 12
-	// everyone stands in rows of 12 under it, evenly spread but at random, each row in front of the last, and the card
-	// grows to hold them. (Switching layouts lays everyone out again.)
+	// In one column (windows under 1120px wide: below.css) the room is a different shape: the card is only as wide as the
+	// row, with nothing beside it, so the pile fills a rectangle across the card instead (the crowd's box: 1050 by 330,
+	// tops from 0 to 137), and the oval starts that shape too. Then it spills out over the page just the same.
+	// (Switching layouts lays everyone out again.)
 	let narrow = $state(false);
 	$effect(() => {
 		const query = matchMedia('(max-width: 1119px)');
@@ -77,20 +78,23 @@
 		query.addEventListener('change', update);
 		return () => query.removeEventListener('change', update);
 	});
-	function rowSpot(i: number, tilt: number): Spot {
-		const band = Math.floor((i - ROW.length) / ROW.length);
-		return { x: 78.5 + ((i * 0.618034) % 1) * 893, y: 55 + band * 48 + random(i, 2) * 40, tilt, layer: 'front' };
-	}
-	// The oval: its middle, and its size when it starts (fitting the pile's room: 1292 by 68), wide like the pile at
-	// first and rounder as it grows.
-	const [MIDDLE_X, MIDDLE_Y, START] = [525, 26, Math.PI * 646 * 34];
+	// The oval: its middle, its size when it starts (fitting the pile's room: 1292 by 68, or the one column's 1050 by
+	// 274), and how much wider than tall it starts, getting rounder as it grows.
+	const oval = () =>
+		narrow
+			? { x: 525, y: 68, start: Math.PI * 525 * 137, aspect: 3.8 }
+			: { x: 525, y: 26, start: Math.PI * 646 * 34, aspect: 19 };
 	function nextSpot(i: number): Spot {
 		if (i < ROW.length) {
 			const at = JOIN_ORDER[i];
 			return { x: 85 + 80 * at, y: ROW[at][1], tilt: ROW[at][0], layer: 'row' };
 		}
 		const tilt = 6.8 + (random(i, 3) - 0.5) * 30;
-		if (narrow) return rowSpot(i, tilt);
+		if (i < PILE && narrow) {
+			// Evenly across the card (a person's half-width in from its sides), at random heights in its box.
+			const x = 78.5 + ((i * 0.618034) % 1) * 893;
+			return { x, y: random(i, 2) * 137, tilt, layer: random(i, 1) < 0.5 ? 'back' : 'front' };
+		}
 		if (i < PILE) {
 			// Evenly along the card, from x -121 to 1171 (a person's half-width in from its edges), by the golden ratio;
 			// tops from just under the sentence above (higher at the sides, past its ends) to just over the one below.
@@ -103,8 +107,9 @@
 		// The oval's area after k more people, each adding 1200 square design pixels at first and more as it grows
 		// (1200 * (1 + k / 400)^0.7, added up).
 		const k = i - PILE;
-		const area = START + 282_353 * ((1 + k / 400) ** 1.7 - 1);
-		const aspect = 1 + 18 * (START / area);
+		const { x: MIDDLE_X, y: MIDDLE_Y, start, aspect: wide } = oval();
+		const area = start + 282_353 * ((1 + k / 400) ** 1.7 - 1);
+		const aspect = 1 + (wide - 1) * (start / area);
 		const [rx, ry] = [Math.sqrt((area / Math.PI) * aspect), Math.sqrt(area / Math.PI / aspect)];
 		// Anywhere inside it (every other person), or around its edge, from 80% to 115% of the way out; in a direction
 		// that stays on the page (a few tries; else the nearest place that does).
@@ -127,8 +132,6 @@
 		while (spots.length < people) spots.push(nextSpot(spots.length));
 		return spots.slice(0, people);
 	});
-	// How tall the crowd stands (design pixels), for the one-column card to grow by.
-	const crowdHeight = $derived(crowd.reduce((tallest, spot) => Math.max(tallest, spot.y + 193), 287));
 	const count = (n: number) => n.toLocaleString('en-US');
 
 	// New people pop up from their feet with a little bounce (pop.ts), one after another, all within about 0.7s however
@@ -171,7 +174,7 @@
 	{friends === 1 ? 'Your friend high-fives' : 'Each of them high-fives'}
 	{count(friends)} more {s(friends, 'person', 'people')}.
 </p>
-<div class="what-crowd" aria-hidden="true" bind:this={crowdEl} style:--crowd-height={crowdHeight}>
+<div class="what-crowd" aria-hidden="true" bind:this={crowdEl}>
 	{#each crowd as spot, i (i)}
 		<img
 			src={stickFigure}

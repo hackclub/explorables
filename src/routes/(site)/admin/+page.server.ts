@@ -4,7 +4,7 @@ import { db } from '#lib/server/db/index.ts';
 import { signups } from '#lib/server/db/schema.ts';
 import type { PageServerLoad } from './$types';
 
-// Basic admin: the waitlist signups, newest first. Access: Slack IDs in ADMIN_SLACK_IDS (hooks.server.ts).
+// Basic admin: the signups, newest first. Access: Slack IDs in ADMIN_SLACK_IDS (hooks.server.ts).
 
 const LIMIT = 500;
 
@@ -23,11 +23,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 		limit: LIMIT,
 		rows: rows.map((signup) => ({
 			id: signup.id,
-			date: signup.createdAt.toISOString().slice(0, 10),
-			firstName: signup.firstName,
+			at: signup.createdAt.toISOString(),
 			email: signup.email,
-			projectUrl: signup.projectUrl,
-			projectLabel: `${signup.projectLab}/${signup.projectId.slice(0, 8)}...`,
+			// (RSVPs have no project: just the email.)
+			project: signup.projectUrl
+				? { url: signup.projectUrl, label: `${signup.projectLab}/${signup.projectId.slice(0, 8)}...` }
+				: null,
 			stickers: signup.addressLine1 ? signup.country : null,
 			ref: signup.ref
 		}))
