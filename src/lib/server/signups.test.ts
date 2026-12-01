@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { readSignupForm, validateSignup } from '#lib/signup-form.ts';
-import { findSignup, createSignup as insertSignup, PROJECT } from '../../../tests/helpers/db.ts';
-import { createSignup, DuplicateEmail, signupForLogin } from './signups.ts';
+import { findSignup, createSignup as insertSignup, PROJECT, statsSignups } from '../../../tests/helpers/db.ts';
+import { createSignup, DuplicateEmail, setExcludedFromStats, signupForLogin } from './signups.ts';
 
 const extra = { attribution: {}, ip: null, userAgent: null };
 const formOf = (fields: Record<string, string>) => {
@@ -48,5 +48,18 @@ describe('signups', () => {
 
 		expect((await signupForLogin({ sub: 'hca-1', email: 'new@example.com' }))?.id).toBe(signup.id);
 		expect(await signupForLogin({ sub: 'hca-2', email: 'ada@example.com' })).toBeNull();
+	});
+
+	test('stats leave out excluded signups and lowercase the ref', async () => {
+		const rsvp = validateSignup(readSignupForm(formOf({ email: 'grace@example.com' })), { form: 'rsvp' }).values;
+		await createSignup(rsvp, { ...extra, attribution: { ref: 'HourOfAI' } });
+		await createSignup(values('ada@example.com'), extra);
+		const lin = await createSignup(values('lin@example.com'), extra);
+		await setExcludedFromStats(lin.id, true);
+
+		expect(await statsSignups()).toEqual([
+			{ ref: 'hourofai', has_project: false },
+			{ ref: null, has_project: true }
+		]);
 	});
 });

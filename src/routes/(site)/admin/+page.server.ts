@@ -2,15 +2,20 @@ import { error } from '@sveltejs/kit';
 import { count, desc } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { signups, workshopSignups } from '#lib/server/db/schema.ts';
-import type { PageServerLoad } from './$types';
+import { setExcludedFromStats } from '#lib/server/signups.ts';
+import type { Actions, PageServerLoad } from './$types';
 
 const LIMIT = 500;
 
-export const load: PageServerLoad = async ({ locals }) => {
+const requireAdmin = (locals: App.Locals) => {
 	if (!locals.isAdmin) {
 		if (locals.user) error(403, 'Not an admin.', { problem: 'not_admin' });
 		error(401, 'Log in to see this.', { problem: 'logged_out' });
 	}
+};
+
+export const load: PageServerLoad = async ({ locals }) => {
+	requireAdmin(locals);
 	const [rows, [{ total }], teachers, [{ total: teacherTotal }]] = await Promise.all([
 		db.select().from(signups).orderBy(desc(signups.createdAt)).limit(LIMIT),
 		db.select({ total: count() }).from(signups),
@@ -29,7 +34,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				? { url: signup.projectUrl, label: `${signup.projectLab}/${signup.projectId.slice(0, 8)}...` }
 				: null,
 			stickers: signup.addressLine1 ? signup.country : null,
-			ref: signup.ref
+			ref: signup.ref,
+			excluded: signup.excludedFromStats
 		})),
 		teacherTotal,
 		teachers: teachers.map((teacher) => ({
@@ -42,4 +48,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 			ref: teacher.ref
 		}))
 	};
+};
+
+export const actions: Actions = {
+	exclude: async ({ request, locals }) => {
+		requireAdmin(locals);
+		const form = await request.formData();
+		const id = form.get('id');
+		if (typeof id !== 'string') error(400, 'Missing signup id.');
+		await setExcludedFromStats(id, form.get('excluded') === 'on');
+	}
 };

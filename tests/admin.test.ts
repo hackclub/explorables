@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
-import { createSignup } from './helpers/db.ts';
+import { createSignup, findSignup } from './helpers/db.ts';
 
 describe('/admin', () => {
 	test('logged out gets the login button; a non-admin gets a 403', async () => {
@@ -55,5 +55,25 @@ describe('/admin', () => {
 			'CS teacher',
 			'-'
 		]);
+	});
+
+	test('admins can exclude a signup from stats and count it again', async () => {
+		const signup = await createSignup();
+		const browser = new Browser();
+		await browser.logInAsAdmin();
+		const checkbox = async () => (await browser.get('/admin')).all('input[name=excluded]')[0]?.hasAttribute('checked');
+		expect(await checkbox()).toBe(false);
+
+		await browser.post('/admin?/exclude', { id: signup.id, excluded: 'on' });
+		expect(await checkbox()).toBe(true);
+		expect((await findSignup(signup.id)).excludedFromStats).toBe(true);
+
+		await browser.post('/admin?/exclude', { id: signup.id });
+		expect((await findSignup(signup.id)).excludedFromStats).toBe(false);
+
+		const outsider = new Browser();
+		await outsider.logIn({ slackId: 'UNOTADMIN' });
+		expect((await outsider.post('/admin?/exclude', { id: signup.id, excluded: 'on' })).status).toBe(403);
+		expect((await findSignup(signup.id)).excludedFromStats).toBe(false);
 	});
 });

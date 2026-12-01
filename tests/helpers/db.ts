@@ -28,4 +28,5 @@ export async function createSignup(overrides?: Partial<typeof signups.$inferInse
 
 export const findSignup = async (id: string) => (await db.select().from(signups).where(eq(signups.id, id)))[0];
 export const allSignups = () => db.select().from(signups);
+export const statsSignups = () => sql`select ref, has_project from stats.signups order by created_at`;
 export const allWorkshopSignups = () => db.select().from(workshopSignups);

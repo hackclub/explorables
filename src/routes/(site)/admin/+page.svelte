@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { enhance } from '$app/forms';
 	import Head from '#lib/components/Head.svelte';
 	import type { PageProps } from './$types';
 
@@ -23,7 +24,9 @@
 	<div class="table-scroll">
 		<table>
 			<thead>
-				<tr><th>Signed up</th><th>Email</th><th>Project</th><th>Stickers</th><th>Ref</th></tr>
+				<tr>
+					<th>Signed up</th><th>Email</th><th>Project</th><th>Stickers</th><th>Ref</th><th>Excluded from stats</th>
+				</tr>
 			</thead>
 			<tbody>
 				{#each data.rows as row (row.id)}
@@ -37,6 +40,24 @@
 						</td>
 						<td>{row.stickers ?? '-'}</td>
 						<td>{row.ref ?? '-'}</td>
+						<td>
+							<form
+								method="post"
+								action="?/exclude"
+								use:enhance={() =>
+									({ update }) =>
+										update({ reset: false })}
+							>
+								<input type="hidden" name="id" value={row.id} />
+								<input
+									type="checkbox"
+									name="excluded"
+									checked={row.excluded}
+									aria-label="Exclude {row.email} from stats"
+									onchange={(event) => event.currentTarget.form?.requestSubmit()}
+								/>
+							</form>
+						</td>
 					</tr>
 				{/each}
 			</tbody>

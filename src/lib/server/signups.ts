@@ -97,3 +97,7 @@ export async function signupForLogin({ sub, email }: { sub: string; email: strin
 		.returning();
 	return claimed ?? null;
 }
+
+export async function setExcludedFromStats(id: string, excluded: boolean): Promise<void> {
+	await db.update(signups).set({ excludedFromStats: excluded }).where(eq(signups.id, id));
+}

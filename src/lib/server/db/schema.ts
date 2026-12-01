@@ -32,6 +32,9 @@ export const signups = pgTable(
 		utmTerm: text('utm_term'),
 		utmContent: text('utm_content'),
 
+		// left out of the stats schema views
+		excludedFromStats: boolean('excluded_from_stats').notNull().default(false),
+
 		hcaSub: text('hca_sub'),
 		emailVerifiedAt: timestamptz('email_verified_at'),
 

@@ -11,6 +11,7 @@ export default async function setup() {
 	try {
 		await sql`drop schema if exists public cascade`;
 		await sql`drop schema if exists drizzle cascade`;
+		await sql`drop schema if exists stats cascade`;
 		await sql`create schema public`;
 		await migrate(drizzle(sql), { migrationsFolder: 'drizzle' });
 	} finally {
