@@ -273,7 +273,7 @@
 				</h2>
 				<p class="landing-stickers-panel-copy">
 					Welcome to Hack Club!<br /><br />
-					Submit the link to your Hour of AI project, and we'll send you stickers and swag &mdash;
+					Submit the link to your Hour of AI project, and we'll send you stickers and swag,
 					<strong>completely for free</strong> :)
 				</p>
 				<form method="post" action="?/stickers" class="landing-stickers-panel-form" use:enhance>

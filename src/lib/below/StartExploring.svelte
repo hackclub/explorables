@@ -486,8 +486,8 @@
 
 		<p class="at below-small start-teams" style:--x="413" style:--y="2093" style:--width="1082">
 			You can make your project by yourself, or work in <strong>teams of up to 3</strong>.<br />
-			Your explorable should have approx. 10 minutes of engaging content per team member &mdash; that is, if you have 2 team
-			members, your explorable should have 20 minutes of engaging content.
+			Your explorable should have approx. 10 minutes of engaging content per team member. That is, if you have 2 team members,
+			your explorable should have 20 minutes of engaging content.
 		</p>
 
 		<div class="start-prizes">
