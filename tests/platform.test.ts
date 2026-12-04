@@ -355,7 +355,7 @@ describe('teams', () => {
 describe('home', () => {
 	test('before launch the platform is hidden from everyone but admins', async () => {
 		const closed = new Browser(BARE);
-		for (const path of ['/explore', '/prizes', '/resources', '/projects/new']) {
+		for (const path of ['/explore', '/prizes', '/resources', '/tutorial', '/projects/new']) {
 			expect((await closed.get(path)).status, path).toBe(404);
 		}
 		expect((await closed.post('/prizes/magazine', {})).status).toBe(404);
@@ -364,6 +364,16 @@ describe('home', () => {
 		expect(landing.all('a[href="/explore"]')).toHaveLength(0);
 		const open = await new Browser().get('/');
 		expect(open.texts('.landing-form button')).toEqual(['Get started!']);
+		expect((await new Browser().get('/tutorial')).status).toBe(200);
+	});
+
+	test('beginners find the tutorial from Explore, the new project form and Information', async () => {
+		const browser = await explorer();
+		for (const path of ['/explore', '/projects/new', '/resources']) {
+			expect((await browser.get(path)).all('main a[href="/tutorial"]'), path).toHaveLength(1);
+		}
+		const tutorial = await browser.get('/tutorial');
+		expect(tutorial.texts('.platform-nav a[aria-current="page"]')).toEqual(['Information']);
 	});
 
 	test('explorers land on Explore, and the landing stays at /about', async () => {

@@ -5,6 +5,7 @@
 	import { Program } from '#lib/program.ts';
 
 	const DOCS = [
+		{ title: 'Build your first explorable', href: '/tutorial' },
 		{ title: 'About the Explorables Challenge', href: '/about' },
 		{ title: 'Educator Guide', href: Program.EDUCATOR_GUIDE }
 	];

@@ -4,13 +4,19 @@
 	import PageTitle from './PageTitle.svelte';
 	import PlatformHeader from './PlatformHeader.svelte';
 
-	let { title, color, children, band }: { title: string; color: string; children?: Snippet; band?: Snippet } = $props();
+	let {
+		title,
+		color,
+		titleWidth,
+		children,
+		band
+	}: { title: string; color: string; titleWidth?: string; children?: Snippet; band?: Snippet } = $props();
 </script>
 
 <div class="sky">
 	<PlatformHeader />
 	<div class="sky-body">
-		<PageTitle text={title} {color} />
+		<PageTitle text={title} {color} width={titleWidth} />
 		{@render children?.()}
 	</div>
 	{#if band}<Dashes {color} />{/if}

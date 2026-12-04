@@ -40,6 +40,7 @@
 		{#if error}<span class="field-error" id="{id}-error" role="alert">{error}</span>
 		{:else}<span class="field-hint" id="{id}-hint">You can change it later.</span>{/if}
 	</div>
+	<p class="new-project-tutorial">New to coding? <a href="/tutorial">Try our beginner tutorial first.</a></p>
 	<div class={['actions', { 'new-project-actions': cancel }]}>
 		{#if cancel}<button type="button" class="platform-text-button" onclick={cancel}>Cancel</button>{/if}
 		<button class="button button--small" disabled={busy}>Create</button>
@@ -47,6 +48,14 @@
 </form>
 
 <style>
+	.new-project-tutorial {
+		margin: 1rem 0 0;
+		font-size: 0.9375rem;
+	}
+	.new-project-tutorial a {
+		color: var(--blue);
+		text-underline-offset: 0.15em;
+	}
 	.new-project-actions {
 		justify-content: flex-end;
 		gap: 0.75rem;
