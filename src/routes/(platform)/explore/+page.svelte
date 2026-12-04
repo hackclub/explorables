@@ -45,6 +45,7 @@
 	{#if data.firstProject}
 		<p>Check out explorables made by other teens.</p>
 		<div class="sky-lead"><NewProjectButton class="button" label="Start your first explorable!" /></div>
+		<p>New to coding? <a href="/tutorial">Try our beginner tutorial.</a></p>
 	{:else}
 		<div class="sky-lead">
 			Check out explorables made by other teens. <NewProjectButton label="Wanna make one yourself?" />

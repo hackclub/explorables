@@ -39,8 +39,16 @@
 		text,
 		color = 'var(--blue)',
 		tag = 'h1',
-		id
-	}: { text: string; color?: string; tag?: 'h1' | 'h2'; id?: string } = $props();
+		id,
+		width
+	}: {
+		text: string;
+		color?: string;
+		tag?: 'h1' | 'h2';
+		id?: string;
+		/** wraps a long title onto more lines */
+		width?: string;
+	} = $props();
 
 	const words = $derived.by(() => {
 		const shape = SHAPES[text] ?? SHAPES['Explore!'];
@@ -54,7 +62,7 @@
 	});
 </script>
 
-<svelte:element this={tag} {id} class="page-title" style:--stroke={color} aria-label={text}>
+<svelte:element this={tag} {id} class="page-title" style:--stroke={color} style:max-width={width} aria-label={text}>
 	{#each words as letters, w (w)}
 		<!-- no whitespace between the letter spans -->
 		<!-- prettier-ignore -->

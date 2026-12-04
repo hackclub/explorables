@@ -70,6 +70,7 @@
 
 	--font-heading: "Tilt Warp", system-ui, sans-serif;
 	--font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-mono: ui-monospace, "Roboto Mono", "SF Mono", Menlo, Consolas, monospace;
 
 	--spring: cubic-bezier(0.3, 0.7, 0.4, 1.5);
 	--spring-duration: 600ms;
