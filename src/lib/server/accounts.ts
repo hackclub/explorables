@@ -35,7 +35,7 @@ export async function createAccount(identity: { sub: string; slackId: string | n
 
 export async function updateProfile(
 	userId: string,
-	values: { username: string; bio: string; location: string; featuredProjectId: number | null }
+	values: Partial<Pick<User, 'username' | 'bio' | 'location' | 'featuredProjectId'>>
 ) {
 	await db
 		.update(users)

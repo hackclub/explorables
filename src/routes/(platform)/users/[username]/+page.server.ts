@@ -1,7 +1,14 @@
-import { error, redirect } from '@sveltejs/kit';
-import { findAccountByUsername } from '#lib/server/accounts.ts';
+import { error, fail, redirect } from '@sveltejs/kit';
+import {
+	BIO_MAX,
+	findAccountByUsername,
+	LOCATION_MAX,
+	requireAccount,
+	updateProfile,
+	usernameProblem
+} from '#lib/server/accounts.ts';
 import { activityOf, favoritesOf, projectsBy } from '#lib/server/projects.ts';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const user = await findAccountByUsername(params.username);
@@ -27,6 +34,39 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		projects,
 		favorites,
 		featured,
+		featuredChoice: mine ? (shipped.find((p) => p.id === user.featuredProjectId)?.publicId ?? '') : '',
+		featuredOptions: mine ? shipped.map(({ publicId, title }) => ({ publicId, title })) : [],
 		activity: activity.map((a) => ({ ...a, at: a.at.toISOString() }))
 	};
+};
+
+export const actions: Actions = {
+	edit: async ({ locals, request, url, params }) => {
+		const account = requireAccount(locals, url);
+		if (params.username.toLowerCase() !== account.username.toLowerCase()) error(403, "That's not your profile.");
+		const form = await request.formData();
+		const field = form.get('field');
+		if (field !== 'username' && field !== 'bio' && field !== 'location' && field !== 'featured') {
+			error(400, 'Unknown profile field.');
+		}
+		const raw = form.get(field);
+		const value = typeof raw === 'string' ? raw.trim().replace(/\r\n/g, '\n') : '';
+		if (field === 'username') {
+			const problem = await usernameProblem(value, account.id);
+			if (problem) return fail(400, { field, value, problem });
+			if (value === account.username) return;
+			await updateProfile(account.id, { username: value });
+			redirect(303, `/users/${value}`);
+		}
+		if (field === 'featured') {
+			const shipped = value ? await projectsBy(account.id, { drafts: false }) : [];
+			const featured = shipped.find((p) => p.publicId === value);
+			if (value && !featured) return fail(400, { field, value, problem: 'Choose one of your shipped projects.' });
+			await updateProfile(account.id, { featuredProjectId: featured?.id ?? null });
+			return;
+		}
+		const max = field === 'bio' ? BIO_MAX : LOCATION_MAX;
+		if (value.length > max) return fail(400, { field, value, problem: `Too long (max ${max} characters).` });
+		await updateProfile(account.id, { [field]: value });
+	}
 };

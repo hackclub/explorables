@@ -1,8 +1,8 @@
-import { error, fail } from '@sveltejs/kit';
-import { MAX_THUMBNAIL_BYTES, type ProjectErrors, readProjectForm, validateProject } from '#lib/project-form.ts';
+import { error } from '@sveltejs/kit';
+import { MAX_THUMBNAIL_BYTES } from '#lib/project-form.ts';
 import { EMBED_CHECK } from '$app/env/private';
 import { checkEmbeddable } from './embed-check.ts';
-import { type FullProject, getProject, isAuthor, saveThumbnail } from './projects.ts';
+import { type FullProject, getProject, isAuthor } from './projects.ts';
 import { sniffImage } from './storage.ts';
 
 export const OWN_HOSTS = (url: URL) => [url.hostname, 'explorables.hackclub.com'];
@@ -21,20 +21,6 @@ export async function readThumbnail(form: FormData) {
 	return { image: { bytes, type }, problem: null };
 }
 
-// validates the form, and on errors returns what fail() needs to redraw it
-export async function readProjectSubmission(request: Request, url: URL) {
-	const form = await request.formData();
-	const input = readProjectForm(form);
-	const ship = form.get('intent') === 'ship';
-	const { values, errors } = validateProject(input, OWN_HOSTS(url), { shipping: ship });
-	const thumbnail = await readThumbnail(form);
-	if (thumbnail.problem) errors.thumbnail = thumbnail.problem;
-	return { input, values, errors, image: thumbnail.image, ship };
-}
-
-export const invalid = (input: ReturnType<typeof readProjectForm>, errors: ProjectErrors) =>
-	fail(400, { values: input, errors });
-
 export async function loadOwnProject(
 	publicId: string,
 	account: { id: string },
@@ -45,5 +31,3 @@ export async function loadOwnProject(
 	if (!isAuthor(project, account.id) && !isAdmin) error(403, "That's not your explorable.");
 	return project;
 }
-
-export { saveThumbnail };

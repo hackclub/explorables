@@ -12,68 +12,16 @@
 
 <Head title="Settings" />
 <FormPage labelledby="settings-heading">
-	<h1 id="settings-heading">Edit your profile</h1>
-	<form method="post" action="?/profile">
-		<div class="field">
-			<label for="username">Username</label>
-			<input
-				id="username"
-				name="username"
-				type="text"
-				value={form?.username ?? data.username}
-				minlength="3"
-				maxlength="20"
-				pattern="[A-Za-z0-9_\-]+"
-				required
-				aria-invalid={form?.problems?.username ? 'true' : undefined}
-				aria-describedby={form?.problems?.username ? 'username_error' : undefined}
-			/>
-			{#if form?.problems?.username}<span class="field-error" id="username_error">{form.problems.username}</span>{/if}
-		</div>
-		<div class="field">
-			<label for="bio">About me</label>
-			<textarea
-				id="bio"
-				name="bio"
-				maxlength="500"
-				aria-invalid={form?.problems?.bio ? 'true' : undefined}
-				aria-describedby={form?.problems?.bio ? 'bio_error' : 'bio_hint'}>{form?.bio ?? data.bio}</textarea
-			>
-			<span class="field-hint" id="bio_hint">Skip personal details like your school or full name</span>
-			{#if form?.problems?.bio}<span class="field-error" id="bio_error">{form.problems.bio}</span>{/if}
-		</div>
-		<div class="field">
-			<label for="location">Location <span class="field-hint">(optional)</span></label>
-			<input
-				id="location"
-				name="location"
-				type="text"
-				value={form?.location ?? data.location}
-				maxlength="60"
-				aria-invalid={form?.problems?.location ? 'true' : undefined}
-				aria-describedby={form?.problems?.location ? 'location_error' : undefined}
-			/>
-			{#if form?.problems?.location}<span class="field-error" id="location_error">{form.problems.location}</span>{/if}
-		</div>
+	<h1 id="settings-heading">Settings</h1>
+	<form method="post" action="?/shipping" use:enhance>
 		<AddressBox
 			legend="Shipping address"
 			values={form?.shipping ?? data.shipping}
 			errors={form?.shippingErrors ?? {}}
 		/>
-		{#if data.projects.length}
-			<div class="field">
-				<label for="featured_project_id">Featured project</label>
-				<select id="featured_project_id" name="featured_project_id">
-					<option value="">Your newest</option>
-					{#each data.projects as project (project.id)}
-						<option value={project.id} selected={project.id === data.featuredProjectId}>{project.title}</option>
-					{/each}
-				</select>
-			</div>
-		{/if}
 		<div class="actions">
-			<button class="button">Save</button>
-			<a href="/users/{data.username}">Cancel</a>
+			<button class="button">Save address</button>
+			{#if form?.shippingSaved}<span role="status">Saved.</span>{/if}
 		</div>
 	</form>
 	{#if data.slack}

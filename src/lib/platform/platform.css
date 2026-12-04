@@ -46,12 +46,12 @@
 	padding: clamp(1.5rem, 4.5vw, 4rem) 0 clamp(2rem, 3.3vw, 3rem);
 	text-align: center;
 }
-.sky-body p {
+.sky-body > :is(p, .sky-lead) {
 	margin: 1.5rem 0 0;
 	font-size: clamp(1.0625rem, 1.7vw, 1.5rem);
 	line-height: 1.25;
 }
-.sky-body a:not(.button) {
+.sky-body :is(a:not(.button), .inline-create-link) {
 	color: var(--blue);
 	text-underline-offset: 0.15em;
 }
@@ -128,6 +128,7 @@
 }
 .platform-nav ul {
 	display: flex;
+	flex-wrap: nowrap;
 	align-items: stretch;
 	gap: 0;
 	min-height: 5rem;
@@ -144,8 +145,9 @@
 .platform-nav a {
 	display: flex;
 	align-items: center;
-	padding: 0 clamp(0.75rem, 2.25vw, 2rem);
+	padding: 0 clamp(0.55rem, 1.5vw, 1.45rem);
 	text-decoration: none;
+	white-space: nowrap;
 }
 .platform-nav a > span {
 	display: inline-block;
@@ -157,22 +159,36 @@
 	text-underline-offset: 0.2em;
 }
 .platform-account {
+	--header-avatar-size: 3rem;
+	--header-icon-size: 1.875rem;
 	position: relative;
 	display: flex;
 	align-items: center;
 	justify-self: end;
+	gap: 0.5rem;
 	min-height: 5rem;
-	padding: 0 0.75rem 0 1.25rem;
+	padding: 0 0.75rem;
+}
+/* the plus, avatar and chevron are three equal buttons */
+.platform-new,
+.platform-profile,
+.platform-menu summary {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	min-width: calc(var(--header-avatar-size) + 0.5rem);
 }
 .platform-new {
-	display: grid;
-	align-self: stretch;
-	place-items: center;
-	padding: 0 0.75rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-family: inherit;
 	font-size: 4rem;
 	font-weight: 700;
 	line-height: 0.75;
 	text-decoration: none;
+	cursor: pointer;
 }
 .platform-login {
 	padding: 0.5rem 1rem;
@@ -187,23 +203,23 @@
 .platform-account form {
 	margin: 0;
 }
-.platform-account:has(.platform-menu[open]) {
-	border-radius: var(--radius) var(--radius) 0 0;
-	box-shadow: 6px 6px 0 var(--navy);
+.platform-menu {
+	display: flex;
+	align-self: stretch;
+}
+.platform-profile {
+	text-decoration: none;
+}
+.platform-menu summary svg {
+	width: var(--header-icon-size);
+	height: var(--header-icon-size);
 }
 .platform-menu summary {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 0.75rem;
 	list-style: none;
 	cursor: pointer;
 }
 .platform-menu summary::-webkit-details-marker {
 	display: none;
-}
-.platform-menu summary svg {
-	transition: rotate var(--spring-duration) var(--spring);
 }
 .platform-menu[open] summary svg {
 	rotate: 180deg;
@@ -211,14 +227,15 @@
 .platform-menu ul {
 	position: absolute;
 	z-index: 20;
-	top: 100%;
+	top: calc(100% + 0.4rem);
 	right: 0;
-	left: 0;
+	min-width: 9.5rem;
 	display: grid;
 	gap: 0.25rem;
 	margin: 0;
 	padding: 0.75rem 0;
-	border-radius: 0 0 var(--radius) var(--radius);
+	border: 2px solid var(--navy);
+	border-radius: var(--radius);
 	background: #fff;
 	box-shadow: 6px 6px 0 var(--navy);
 	list-style: none;
@@ -234,19 +251,11 @@
 	text-decoration: none;
 	cursor: pointer;
 }
-.platform-menu ul::before {
-	content: "";
-	position: absolute;
-	top: 0;
-	inset-inline: 1rem;
-	height: 2px;
-	background: var(--light-blue);
-}
 .platform-menu :is(a, button):hover {
 	background: var(--light-blue);
 }
 
-@media (width < 50rem) {
+@media (width < 58rem) {
 	.platform-header {
 		grid-template-columns: auto auto;
 		padding-top: 1rem;
@@ -260,30 +269,37 @@
 		min-height: 3.5rem;
 	}
 	.platform-account {
+		--header-avatar-size: 2.5rem;
 		min-height: 3.5rem;
 		padding: 0 0.5rem;
+	}
+}
+@media (width < 29rem) {
+	.platform-nav ul {
+		padding: 0 0.25rem;
+		font-size: clamp(0.875rem, 4vw, 1.125rem);
+	}
+	.platform-nav a {
+		padding: 0 0.32rem;
 	}
 }
 @media (width < 23rem) {
 	.platform-logo {
 		width: 7.5rem;
 	}
-	.platform-nav ul {
+	.platform-account {
+		gap: 0.25rem;
 		padding: 0 0.25rem;
-		font-size: 1rem;
-	}
-	.platform-nav a {
-		padding: 0 0.55rem;
 	}
 	.platform-account {
-		padding: 0 0.25rem;
+		--header-icon-size: 1.4rem;
 	}
 	.platform-new {
-		padding: 0 0.5rem;
 		font-size: 3rem;
 	}
-	.platform-menu summary {
-		padding: 0.5rem;
+	.platform-login {
+		padding-inline: 0.5rem;
+		font-size: 0.875rem;
 	}
 }
 
@@ -715,10 +731,25 @@
 	margin-bottom: 0.75rem;
 }
 
+.platform-text-button {
+	padding: 0.4rem 0.75rem;
+	border: 0;
+	border-radius: 0.5rem;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+.platform-text-button:hover {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
 .chip,
 .card,
 .platform-nav a > span,
 .platform-new > span,
+.platform-menu summary svg,
 .row-arrow svg,
 .avatar {
 	transition:
@@ -727,6 +758,10 @@
 		scale var(--spring-duration) var(--spring),
 		background-color 150ms,
 		color 150ms;
+}
+/* arriving on a page under the pointer shows the hover state without replaying its motion */
+.platform-header--arriving * {
+	transition: none !important;
 }
 /* what's hovered stays put and something inside it moves, so the pointer can't fall off mid-animation */
 @media (hover: hover) {
@@ -742,9 +777,16 @@
 		rotate: 90deg;
 		scale: 1.1;
 	}
-	.platform-menu summary:hover .avatar {
+	.platform-profile:hover .avatar {
 		rotate: -8deg;
 		scale: 1.06;
+	}
+	.platform-menu summary:hover svg {
+		translate: 0 3px;
+		scale: 1.1;
+	}
+	.platform-menu[open] summary:hover svg {
+		translate: 0 -3px;
 	}
 	.row-arrow--left:not(:disabled):hover svg {
 		translate: -4px 0;
@@ -755,6 +797,8 @@
 }
 li:active > .chip,
 .platform-new:active > span,
+.platform-profile:active .avatar,
+.platform-menu summary:active svg,
 .row-arrow:active svg {
 	scale: 0.92;
 	transition-duration: 40ms;
@@ -779,6 +823,7 @@ li:active > .chip,
 	.card,
 	.platform-nav a > span,
 	.platform-new > span,
+	.platform-menu summary svg,
 	.row-arrow svg,
 	.avatar,
 	.button {

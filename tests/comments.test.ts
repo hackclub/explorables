@@ -72,17 +72,23 @@ const threaded = async () => {
 	return createProject(owner.id, { slackChannel: CHANNEL, slackThreadTs: THREAD });
 };
 
+async function shipDraft(browser: Browser, path: string) {
+	for (const field of ['play_url', 'source_url'] as const) {
+		expect((await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] })).status).toBe(200);
+	}
+	expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(200);
+	expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+}
+
 describe('comments', () => {
 	test('shipping posts the thread, and drafts get none', async () => {
 		const browser = await explorer('ada', 'UADA');
-		const path = (await browser.postFiles('/projects/new', { ...FIELDS, intent: 'save' })).location ?? '';
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
 		expect(await slackCalls('chat.postMessage')).toEqual([]);
 		expect((await browser.get(path)).all('.explorables-comments')).toHaveLength(0);
 		expect((await browser.get(`${path}/comments`)).status).toBe(404);
 
-		expect((await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: PNG })).location).toBe(
-			path
-		);
+		await shipDraft(browser, path);
 		const [post] = await slackCalls('chat.postMessage');
 		expect(post).toMatchObject({ bot: true, args: { channel: CHANNEL } });
 		expect(post.args.text).toBe(`*<http://localhost:${PORTS.app}${path}|Why is toast brown?>* by <@UADA>`);
@@ -98,9 +104,9 @@ describe('comments', () => {
 	test("a Slack outage doesn't stop shipping, and an admin can post the thread later", async () => {
 		const browser = await explorer('ada', 'UADA');
 		await fetch(`${SLACK}/mock/outage?on=1`, { method: 'POST' });
-		const shipped = await browser.postFiles('/projects/new', { ...FIELDS, intent: 'ship', thumbnail: PNG });
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		await shipDraft(browser, path);
 		const [project] = await allProjects();
-		expect(shipped.location).toBe(`/projects/${project.publicId}`);
 		expect(project.shippedAt).not.toBeNull();
 		expect([project.slackThreadTs, project.slackError]).toEqual([null, 'chat.postMessage: http_503']);
 		expect((await browser.get(`/projects/${project.publicId}`)).all('.explorables-comments')).toHaveLength(0);

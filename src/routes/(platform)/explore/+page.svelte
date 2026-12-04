@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Head from '#lib/components/Head.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
+	import NewProjectButton from '#lib/platform/NewProjectButton.svelte';
 	import PageHero from '#lib/platform/PageHero.svelte';
 	import PageTitle from '#lib/platform/PageTitle.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
@@ -43,9 +44,11 @@
 <PageHero title="Explore!" color="var(--blue)">
 	{#if data.firstProject}
 		<p>Check out explorables made by other teens.</p>
-		<p><a class="button" href="/projects/new">Start your first explorable!</a></p>
+		<div class="sky-lead"><NewProjectButton class="button" label="Start your first explorable!" /></div>
 	{:else}
-		<p>Check out explorables made by other teens. <a href="/projects/new">Wanna make one yourself?</a></p>
+		<div class="sky-lead">
+			Check out explorables made by other teens. <NewProjectButton label="Wanna make one yourself?" />
+		</div>
 	{/if}
 	{#snippet band()}
 		<SearchBar action="/explore" label="Search explorables" placeholder="Search for a project..." value={data.q} />

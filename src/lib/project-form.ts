@@ -16,8 +16,8 @@ export const STARTER_TAGS = [
 	'games',
 	'language'
 ];
-export type ProjectField = 'title' | 'description' | 'play_url' | 'source_url' | 'tags' | 'thumbnail';
-export type ProjectErrors = Partial<Record<ProjectField, string>>;
+type ProjectField = keyof typeof PROJECT_MAX;
+type ProjectErrors = Partial<Record<ProjectField, string>>;
 export type ProjectInput = {
 	title: string;
 	description: string;
@@ -60,11 +60,9 @@ function httpsUrl(value: string, ownHosts: string[]): URL | 'invalid' | 'own' {
 	return url;
 }
 
-/** a draft needs only a title; shipping also needs the play and source links */
 export function validateProject(
 	input: ProjectInput,
-	ownHosts: string[],
-	{ shipping }: { shipping: boolean }
+	ownHosts: string[]
 ): { values: ProjectValues; errors: ProjectErrors } {
 	const errors: ProjectErrors = {};
 	const add = (field: ProjectField, message: string) => {
@@ -76,13 +74,11 @@ export function validateProject(
 	if (!input.title) add('title', 'Give your explorable a title.');
 
 	const play = input.play_url ? httpsUrl(input.play_url, ownHosts) : null;
-	if (!input.play_url && shipping) add('play_url', 'Add the link where your explorable runs.');
-	else if (play === 'own') add('play_url', 'Link to where your explorable is hosted, not this site.');
+	if (play === 'own') add('play_url', 'Link to where your explorable is hosted, not this site.');
 	else if (play === 'invalid') add('play_url', 'Use a full https:// link, like https://you.github.io/project.');
 
 	const source = input.source_url ? httpsUrl(input.source_url, []) : null;
-	if (!input.source_url && shipping) add('source_url', 'Add the link to your source code.');
-	else if (source === 'invalid') add('source_url', 'Use a full https:// link, like https://github.com/you/project.');
+	if (source === 'invalid') add('source_url', 'Use a full https:// link, like https://github.com/you/project.');
 
 	const tags = parseTags(input.tags);
 	if (tags.length > MAX_TAGS) add('tags', `Use at most ${MAX_TAGS} tags.`);

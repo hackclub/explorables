@@ -61,7 +61,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return new Response('Not Found', { status: 404 });
 	}
 
-	const response = await resolve(event);
+	// the regular faces, so a reload paints in them instead of flashing the fallback
+	const response = await resolve(event, {
+		preload: ({ type, path }) =>
+			type !== 'font' || /\/(tilt-warp-latin-400|instrument-sans-latin-wght)-normal\./.test(path)
+	});
 	if (url.protocol === 'https:') {
 		response.headers.set('strict-transport-security', 'max-age=63072000; includeSubDomains');
 	}

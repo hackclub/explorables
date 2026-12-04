@@ -1,27 +1,22 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
+import { validateProject } from '#lib/project-form.ts';
 import { requireAccount } from '#lib/server/accounts.ts';
-import { embeddable, invalid, readProjectSubmission } from '#lib/server/project-actions.ts';
-import { createProject, saveThumbnail, shipProject, tagSuggestions } from '#lib/server/projects.ts';
+import { createProject } from '#lib/server/projects.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireAccount(locals, url);
-	return { suggestions: await tagSuggestions() };
 };
 
 export const actions: Actions = {
 	default: async ({ request, locals, url }) => {
 		const account = requireAccount(locals, url);
-		const { input, values, errors, image, ship } = await readProjectSubmission(request, url);
-		if (ship && !image) errors.thumbnail ??= 'Add a thumbnail before you ship.';
-		if (Object.keys(errors).length) return invalid(input, errors);
+		const raw = (await request.formData()).get('title');
+		const title = typeof raw === 'string' ? raw.trim() : '';
+		const { values, errors } = validateProject({ title, description: '', play_url: '', source_url: '', tags: '' }, []);
+		if (errors.title) return fail(400, { title, problem: errors.title });
 
-		const project = await createProject(account.id, {
-			...values,
-			embed: (await embeddable(values.playUrl, url)) ?? true
-		});
-		if (image) await saveThumbnail(project, image.bytes, image.type);
-		if (ship) await shipProject(project.id, url.origin);
+		const project = await createProject(account.id, { ...values, embed: true });
 		redirect(303, `/projects/${project.publicId}`);
 	}
 };

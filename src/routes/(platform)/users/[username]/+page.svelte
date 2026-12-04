@@ -2,6 +2,8 @@
 	import Head from '#lib/components/Head.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
+	import InlineEdit from '#lib/platform/InlineEdit.svelte';
+	import NewProjectButton from '#lib/platform/NewProjectButton.svelte';
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectRow from '#lib/platform/ProjectRow.svelte';
 	import flag from '#lib/assets/images/platform/icon-flag.svg?raw';
@@ -12,7 +14,7 @@
 	import { timeAgo } from '#lib/time-ago.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const user = $derived(data.user);
 	const count = (list: unknown[]) => (list.length ? ` (${list.length})` : '');
 	const VERBS = {
@@ -30,12 +32,35 @@
 	<div class="profile-head page-width">
 		<Avatar username={user.username} slackId={user.slackId} size="clamp(5rem, 9vw, 8.25rem)" />
 		<div class="profile-text">
-			<h1>{user.username}</h1>
+			<InlineEdit
+				class="profile-name"
+				field="username"
+				label="Username"
+				value={user.username}
+				editable={data.mine}
+				heading
+				maxlength={20}
+				required
+				failure={form}
+			>
+				<h1>{user.username}</h1>
+			</InlineEdit>
 			<p>Explorer | Joined {timeAgo(user.joinedAt)}</p>
-			{#if user.location}<p>{user.location}</p>{/if}
+			<InlineEdit
+				class="profile-location"
+				field="location"
+				label="Location (public, optional)"
+				trigger={user.location ? 'Edit location' : 'Add location'}
+				value={user.location}
+				editable={data.mine}
+				inline
+				maxlength={60}
+				failure={form}
+			>
+				{#if user.location}<p>{user.location}</p>{/if}
+			</InlineEdit>
 		</div>
 		<div class="profile-links">
-			{#if data.mine}<a class="edit" href="/settings">Edit profile</a>{/if}
 			{#if user.slackId}
 				<a class="button" href="https://hackclub.slack.com/team/{user.slackId}" target="_blank" rel="noopener">
 					Slack
@@ -51,9 +76,27 @@
 		<section class="box" aria-labelledby="about-heading">
 			<h2 id="about-heading">About me</h2>
 			<div class="box-body">
-				{#if user.bio}<p class="bio">{user.bio}</p>
-				{:else if data.mine}<p><a href="/settings">Add a bio</a></p>
-				{:else}<p>Nothing here yet.</p>{/if}
+				<InlineEdit
+					field="bio"
+					label="Bio"
+					trigger={user.bio ? 'Edit bio' : 'Add a bio'}
+					value={user.bio}
+					editable={data.mine}
+					failure={form}
+				>
+					{#if user.bio}<p class="bio">{user.bio}</p>
+					{:else}<p>Nothing here yet.</p>{/if}
+					{#snippet control(id, value, errorId)}
+						<textarea
+							{id}
+							name="bio"
+							{value}
+							maxlength="500"
+							aria-invalid={Boolean(errorId) || undefined}
+							aria-describedby={errorId ?? `${id}-hint`}></textarea>
+						<span id="{id}-hint" class="field-hint">Skip personal details like your school or full name</span>
+					{/snippet}
+				</InlineEdit>
 			</div>
 		</section>
 		<section class="box" aria-labelledby="featured-heading">
@@ -73,11 +116,37 @@
 					</a>
 				{:else}
 					<div class="featured">
-						<span class="card-thumb empty-thumb">
-							{#if data.mine}<a class="button button--small" href="/projects/new">New project</a>
+						<div class="card-thumb empty-thumb">
+							{#if data.mine}<NewProjectButton class="button button--small" label="New project" />
 							{:else}Nothing shipped yet.{/if}
-						</span>
+						</div>
 					</div>
+				{/if}
+				{#if data.mine && data.featuredOptions.length}
+					<InlineEdit
+						class="featured-edit"
+						field="featured"
+						label="Featured project"
+						value={data.featuredChoice}
+						empty={false}
+						trigger="Change featured project"
+						failure={form}
+					>
+						{#snippet control(id, value, errorId)}
+							<select
+								{id}
+								name="featured"
+								{value}
+								aria-invalid={Boolean(errorId) || undefined}
+								aria-describedby={errorId}
+							>
+								<option value="">Your newest</option>
+								{#each data.featuredOptions as project (project.publicId)}
+									<option value={project.publicId}>{project.title}</option>
+								{/each}
+							</select>
+						{/snippet}
+					</InlineEdit>
 				{/if}
 			</div>
 		</section>
@@ -104,8 +173,11 @@
 			projects={data.projects}
 			empty="Nothing shipped yet."
 		>
+			{#snippet after()}
+				{#if data.mine}<a class="profile-view-all" href="/projects">View all</a>{/if}
+			{/snippet}
 			{#snippet emptyAction()}
-				{#if data.mine}<a class="button button--small" href="/projects/new">New project</a>{:else}Nothing shipped yet.{/if}
+				{#if data.mine}<NewProjectButton class="button button--small" label="New project" />{:else}Nothing shipped yet.{/if}
 			{/snippet}
 		</ProjectRow>
 		<ProjectRow
@@ -127,6 +199,7 @@
 	}
 	.profile-text {
 		flex: 1;
+		min-width: min(15rem, 100%);
 	}
 	h1 {
 		margin: 0 0 0.25rem;
@@ -134,23 +207,56 @@
 		font-size: clamp(2.25rem, 3.3vw, 3rem);
 		font-weight: 400;
 		line-height: 1.1;
+		overflow-wrap: anywhere;
+	}
+	.profile-text :global(.profile-name) {
+		margin-bottom: 0.25rem;
+		font-size: clamp(2.25rem, 3.3vw, 3rem);
+	}
+	.profile-text :global(.profile-location) {
+		--location-line: calc(clamp(1.125rem, 1.7vw, 1.5rem) * 1.5);
+		margin: 0.35rem 0;
+		font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+		container-type: inline-size;
+	}
+	.profile-text :global(.profile-location p) {
+		margin: 0;
+	}
+	.profile-text :global(.profile-location .inline-edit-add) {
+		font-size: 1.125rem;
+		/* the button keeps its 2.5rem click target but hangs into the margins, so its row is exactly one location line */
+		margin-block: calc((var(--location-line) - 2.5rem) / 2);
+	}
+	/* when there's room, keep Save and Cancel beside the location instead of dropping them below */
+	@container (min-width: 30rem) {
+		.profile-text :global(.profile-location.inline-edit--inline form) {
+			flex-wrap: nowrap;
+		}
+		.profile-text :global(.profile-location.inline-edit--inline .field) {
+			flex: 1 1 0;
+			max-width: none;
+		}
+	}
+	/* once they drop below, don't let them overhang the line above */
+	@container (width < 30rem) {
+		.profile-text :global(.profile-location.inline-edit--inline .actions) {
+			margin-top: 0.35rem;
+		}
 	}
 	.profile-text p {
-		margin: 0;
+		margin: 0.35rem 0;
 		font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+		overflow-wrap: anywhere;
 	}
 	.profile-links {
 		display: flex;
 		align-items: center;
 		gap: 2rem;
 	}
-	.edit {
-		margin: -0.5rem -0.75rem;
-		padding: 0.5rem 0.75rem;
-		color: var(--magenta);
-		font-size: clamp(1.125rem, 1.7vw, 1.5rem);
-		font-weight: 700;
-		text-decoration: none;
+	.profile-view-all {
+		margin-left: 0.75rem;
+		font: 700 1rem var(--font-body);
+		white-space: nowrap;
 	}
 	.boxes {
 		display: grid;
@@ -186,6 +292,12 @@
 	}
 	.box-body p {
 		margin: 0;
+	}
+	.box-body :global(.featured-edit) {
+		margin-top: 0.75rem;
+	}
+	.box-body :global(.field-hint) {
+		color: rgb(255 255 255 / 80%);
 	}
 	.bio {
 		white-space: pre-line;

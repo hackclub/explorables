@@ -68,10 +68,10 @@
 	<div class="address-box">
 		{#each SHIPPING_FIELDS as field (field)}
 			<div class={['address-cell', `address-cell--${field}`, { 'is-invalid': errors[field] }]}>
-				<label for="signup_{field}">{LABELS[field][0]}</label>
+				<label for="shipping_{field}">{LABELS[field][0]}</label>
 				{#if field === 'address_line1'}
 					<input
-						id="signup_{field}"
+						id="shipping_{field}"
 						name={field}
 						type="text"
 						value={fields[field] ?? ''}
@@ -87,7 +87,7 @@
 						aria-controls="address-suggestions"
 						aria-activedescendant={open && active >= 0 ? `address-suggestion-${active}` : undefined}
 						aria-invalid={errors[field] ? 'true' : undefined}
-						aria-describedby={errors[field] ? `signup_${field}_error` : undefined}
+						aria-describedby={errors[field] ? `shipping_${field}_error` : undefined}
 						aria-busy={loading}
 					/>
 					{#if loading}<span class="address-spinner" aria-hidden="true"></span>{/if}
@@ -111,7 +111,7 @@
 					{/if}
 				{:else}
 					<input
-						id="signup_{field}"
+						id="shipping_{field}"
 						name={field}
 						type={field === 'phone' ? 'tel' : 'text'}
 						value={fields[field] ?? ''}
@@ -120,14 +120,14 @@
 						maxlength={SHIPPING_MAX[field]}
 						required={required && field !== 'address_line2'}
 						aria-invalid={errors[field] ? 'true' : undefined}
-						aria-describedby={errors[field] ? `signup_${field}_error` : undefined}
+						aria-describedby={errors[field] ? `shipping_${field}_error` : undefined}
 					/>
 				{/if}
 			</div>
 		{/each}
 	</div>
 	{#each problems as field (field)}
-		<p class="address-error" id="signup_{field}_error">{LABELS[field][0]}: {errors[field]}</p>
+		<p class="address-error" id="shipping_{field}_error">{LABELS[field][0]}: {errors[field]}</p>
 	{/each}
 </fieldset>
 

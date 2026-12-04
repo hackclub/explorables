@@ -28,6 +28,21 @@ const FIELDS = {
 	source_url: 'https://github.com/ada/toast',
 	description: 'Maillard!'
 };
+const ADDRESS = {
+	ship_name: 'Ada L.',
+	phone: '+1 802 555 0100',
+	address_line1: '15 Falls Rd',
+	city: 'Shelburne',
+	state: 'VT',
+	postal_code: '05482',
+	country: 'USA'
+};
+
+async function editLinks(browser: Browser, path: string) {
+	for (const field of ['play_url', 'source_url'] as const) {
+		expect((await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] })).status).toBe(200);
+	}
+}
 
 // logged in with a username picked
 async function explorer(username = 'ada') {
@@ -57,18 +72,39 @@ describe('accounts', () => {
 		expect((await browser.post('/welcome', { username: 'a b' })).status).toBe(400);
 	});
 
-	test('settings change the username and bio', async () => {
+	test('public profile edits and private shipping saves do not overwrite each other', async () => {
 		const browser = await explorer();
-		const saved = await browser.post('/settings?/profile', {
-			username: 'ada_l',
-			bio: 'I like engines.',
-			location: 'London'
-		});
+		expect((await browser.post('/settings?/shipping', ADDRESS)).status).toBe(200);
+		expect((await browser.post('/users/ada?/edit', { field: 'bio', bio: 'I like engines.' })).status).toBe(200);
+		expect((await browser.post('/users/ada?/edit', { field: 'location', location: 'London' })).status).toBe(200);
+		const saved = await browser.post('/users/ada?/edit', { field: 'username', username: 'ada_l' });
 		expect(saved.location).toBe('/users/ada_l');
-		const profile = await browser.follow(saved);
+		const profile = await new Browser().follow(saved);
 		expect(profile.texts('h1')).toEqual(['ada_l']);
 		expect(profile.texts('.bio')).toEqual(['I like engines.']);
 		expect(profile.texts('.profile-text p')).toContain('London');
+		expect(profile.text).not.toContain(ADDRESS.address_line1);
+		expect(profile.all('form[action="?/edit"]')).toHaveLength(0);
+		expect((await browser.get('/users/ada_l')).all('input[name=address_line1]')).toHaveLength(0);
+		const settings = await browser.get('/settings');
+		expect(settings.all('input[name=username]')).toHaveLength(0);
+		expect(settings.all(`input[name=address_line1][value="${ADDRESS.address_line1}"]`)).toHaveLength(1);
+		expect((await browser.post('/settings?/shipping', { ...ADDRESS, city: 'Burlington' })).status).toBe(200);
+		expect((await browser.get('/users/ada_l')).texts('.profile-text p')).toContain('London');
+	});
+
+	test('only you can change your featured project, and it must be shipped by your team', async () => {
+		const ada = await explorer();
+		const ben = await explorer('ben');
+		const { id } = await findUser('ada');
+		const older = await createProject(id, { title: 'Old one', shippedAt: new Date('2026-12-01') });
+		await createProject(id, { title: 'New one', shippedAt: new Date('2026-12-02') });
+		const draft = await createProject(id, { title: 'Still a draft', shippedAt: null });
+		const payload = { field: 'featured', featured: older.publicId };
+		expect((await ben.post('/users/ada?/edit', payload)).status).toBe(403);
+		expect((await ada.post('/users/ada?/edit', { ...payload, featured: draft.publicId })).status).toBe(400);
+		expect((await ada.post('/users/ada?/edit', payload)).status).toBe(200);
+		expect((await ben.get('/users/ada')).texts('.featured strong')).toEqual(['Old one']);
 	});
 
 	test('your signup moved from /status into settings', async () => {
@@ -91,18 +127,21 @@ describe('accounts', () => {
 describe('projects', () => {
 	test('a draft stays private until it ships with a thumbnail', async () => {
 		const browser = await explorer();
-		const draft = await browser.postFiles('/projects/new', { ...FIELDS, intent: 'save' });
+		const draft = await browser.post('/projects/new', { title: FIELDS.title });
 		const path = draft.location ?? '';
 		expect(path).toMatch(/^\/projects\/[2-9a-hjkmnp-z]{8}$/);
 		expect((await new Browser().get(path)).status).toBe(404);
-		expect((await browser.get(path)).texts('.draft p')).toEqual(['Draft. Only you can see it. To ship it, add:']);
+		expect((await browser.get(path)).texts('.draft p')).toEqual(['Draft. Only you can see it.']);
 
-		const noThumbnail = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship' });
+		await editLinks(browser, path);
+		const noThumbnail = await browser.post(`${path}?/ship`);
 		expect(noThumbnail.status).toBe(400);
-		expect(noThumbnail.texts('#thumbnail_error')).toEqual(['Add a thumbnail before you ship.']);
+		expect(noThumbnail.texts('.draft [role=alert]')).toEqual([
+			'Add a play link, source link, and thumbnail before shipping.'
+		]);
 
-		const shipped = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: PNG });
-		expect(shipped.location).toBe(path);
+		expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(200);
+		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
 		const [project] = await allProjects();
 		expect(project.shippedAt).not.toBeNull();
 		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.png$/);
@@ -111,57 +150,57 @@ describe('projects', () => {
 		expect(explore.texts('.card-title')).toContain('Why is toast brown?');
 		const thumbnail = await new Browser().get(`/uploads/${project.thumbnailKey}`);
 		expect(thumbnail.headers.get('content-type')).toBe('image/png');
+		expect((await browser.post(`${path}?/edit`, { field: 'play_url', play_url: '' })).status).toBe(400);
 	});
 
 	test('a new project needs only a title, and shipping needs the links', async () => {
 		const browser = await explorer();
-		expect((await browser.postFiles('/projects/new', { intent: 'save' })).texts('#title_error')).toEqual([
+		expect((await browser.post('/projects/new', { title: '  ' })).texts('.field-error')).toEqual([
 			'Give your explorable a title.'
 		]);
-		const path =
-			(await browser.postFiles('/projects/new', { title: 'Why do cats purr?', intent: 'save' })).location ?? '';
-		expect((await browser.get(path)).texts('.todo li')).toEqual([
-			'a link to play it',
-			'a link to the source code',
-			'a thumbnail'
-		]);
-		expect((await browser.post(`${path}?/ship`, {})).location).toBe(`${path}/edit`);
-		const noLinks = await browser.postFiles(`${path}/edit`, {
-			title: 'Why do cats purr?',
-			intent: 'ship',
-			thumbnail: PNG
+		const path = (await browser.post('/projects/new', { title: 'Why do cats purr?' })).location ?? '';
+		const empty = await browser.get(path);
+		expect(empty.texts('.links summary')).toEqual(['Add play link', 'Add source link', 'Add thumbnail']);
+		expect(empty.all('#invite-link')).toHaveLength(1);
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		expect((await browser.post(`${path}?/ship`, {})).status).toBe(400);
+		await browser.post(`${path}?/edit`, { field: 'description', description: FIELDS.description });
+		await browser.post(`${path}?/edit`, {
+			field: 'source_url',
+			source_url: FIELDS.source_url,
+			title: 'Must not change'
 		});
-		expect([noLinks.texts('#play_url_error'), noLinks.texts('#source_url_error')]).toEqual([
-			['Add the link where your explorable runs.'],
-			['Add the link to your source code.']
-		]);
+		const draft = await browser.get(path);
+		expect(draft.texts('h1')).toEqual(['Why do cats purr?']);
+		expect(draft.texts('.description')).toEqual([FIELDS.description]);
+		expect((await browser.post(`${path}?/ship`, {})).status).toBe(400);
 	});
 
 	test('links must be https and somewhere else', async () => {
 		const browser = await explorer();
-		const path = (await browser.postFiles('/projects/new', { title: 'Why is toast brown?', intent: 'save' })).location;
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location;
 		for (const [play_url, message] of [
 			['http://ada.github.io/toast/', 'Use a full https:// link, like https://you.github.io/project.'],
 			['javascript:alert(1)', 'Use a full https:// link, like https://you.github.io/project.'],
 			['https://explorables.hackclub.com/explore', 'Link to where your explorable is hosted, not this site.']
 		]) {
-			const page = await browser.postFiles(`${path}/edit`, { ...FIELDS, play_url, intent: 'save' });
+			const page = await browser.post(`${path}?/edit`, { field: 'play_url', play_url });
 			expect(page.texts('#play_url_error'), play_url).toEqual([message]);
 		}
 		const notImage = new Blob(['<svg onload=alert(1)>'], { type: 'image/png' });
-		const page = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'save', thumbnail: notImage });
+		const page = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: notImage });
 		expect(page.texts('#thumbnail_error')).toEqual(['Use a PNG, JPEG, WebP or GIF image.']);
 		expect((await allProjects()).map((p) => p.playUrl)).toEqual(['']);
 	});
 
 	test('takes a thumbnail of a few megabytes, as a phone screenshot can be', async () => {
 		const browser = await explorer();
-		const path = (await browser.postFiles('/projects/new', { title: 'Why is toast brown?', intent: 'save' })).location;
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location;
 		const big = new Blob([await PNG.arrayBuffer(), new Uint8Array(4 * 1024 * 1024)], { type: 'image/png' });
-		const page = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: big });
-		expect(page.location).toBe(path);
+		const page = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: big });
+		expect(page.status).toBe(200);
 		const tooBig = new Blob([await PNG.arrayBuffer(), new Uint8Array(5.5 * 1024 * 1024)], { type: 'image/png' });
-		const rejected = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'save', thumbnail: tooBig });
+		const rejected = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: tooBig });
 		expect(rejected.texts('#thumbnail_error')).toEqual(['Use an image under 5 MB.']);
 	});
 
@@ -179,10 +218,9 @@ describe('projects', () => {
 		const owner = await createUser('heidi');
 		const project = await createProject(owner.id);
 		const browser = await explorer();
-		expect((await browser.get(`/projects/${project.publicId}/edit`)).status).toBe(403);
-		expect((await browser.postFiles(`/projects/${project.publicId}/edit`, { ...FIELDS, intent: 'save' })).status).toBe(
-			403
-		);
+		const path = `/projects/${project.publicId}`;
+		expect((await browser.get(path)).all('form[action="?/edit"]')).toHaveLength(0);
+		expect((await browser.post(`${path}?/edit`, { field: 'title', title: FIELDS.title })).status).toBe(403);
 		expect((await findProject(project.id)).title).toBe('Why is the sky blue?');
 	});
 
@@ -247,7 +285,7 @@ describe('teams', () => {
 
 	async function draftWithInvite() {
 		const ada = await explorer('ada');
-		const path = (await ada.postFiles('/projects/new', { ...FIELDS, intent: 'save' })).location ?? '';
+		const path = (await ada.post('/projects/new', { title: FIELDS.title })).location ?? '';
 		const invite = (await ada.get(path)).document.querySelector<HTMLInputElement>('#invite-link')?.value ?? '';
 		return { ada, path, invite: new URL(invite).pathname };
 	}
@@ -260,8 +298,9 @@ describe('teams', () => {
 		expect((await ben.get(path)).status).toBe(404);
 		expect((await ben.get(invite)).texts('.join-lead')).toEqual(['Why is toast brown? by ada']);
 		expect((await ben.post(invite, {})).location).toBe(path);
-		expect((await ben.get(path)).texts('.draft p')).toEqual(['Draft. Only your team can see it. To ship it, add:']);
-		expect((await ben.postFiles(`${path}/edit`, { ...FIELDS, title: 'Toast!', intent: 'save' })).location).toBe(path);
+		expect((await ben.get(path)).texts('.draft p')).toEqual(['Draft. Only your team can see it.']);
+		expect((await ben.post(`${path}?/edit`, { field: 'title', title: 'Toast!' })).status).toBe(200);
+		expect((await ada.get(path)).texts('h1')).toEqual(['Toast!']);
 
 		const cy = await explorer('cyd');
 		await cy.post(invite, {});
@@ -301,7 +340,9 @@ describe('teams', () => {
 
 		const fresh = new URL((await ada.get(path)).document.querySelector<HTMLInputElement>('#invite-link')?.value ?? '')
 			.pathname;
-		await ada.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: PNG });
+		await editLinks(ada, path);
+		await ada.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		expect((await ada.post(`${path}?/ship`)).status).toBe(200);
 		expect((await ada.get(path)).all('.team')).toHaveLength(0);
 		const cy = await explorer('cyd');
 		expect((await cy.get(fresh)).texts('.join-problem')).toEqual(['It already shipped.']);
@@ -337,14 +378,17 @@ describe('home', () => {
 	test('explorers without a project get a big start button on Explore', async () => {
 		const browser = await explorer();
 		expect((await browser.get('/explore')).texts('.sky-body .button')).toEqual(['Start your first explorable!']);
-		await browser.postFiles('/projects/new', { title: 'Why do cats purr?', intent: 'save' });
+		await browser.post('/projects/new', { title: 'Why do cats purr?' });
 		expect((await browser.get('/explore')).texts('.sky-body .button')).toEqual([]);
 	});
 
 	test('my projects lists drafts too', async () => {
 		const browser = await explorer();
-		await browser.postFiles('/projects/new', { ...FIELDS, intent: 'save' });
+		await browser.post('/projects/new', { title: FIELDS.title });
 		const page = await browser.get('/projects');
+		expect(page.texts('.platform-nav a')).toEqual(['Explore', 'My projects', 'Prizes', 'Information']);
+		expect(page.texts('.platform-nav [aria-current=page]')).toEqual(['My projects']);
+		expect((await browser.get('/users/ada')).all('#projects a[href="/projects"]')).toHaveLength(1);
 		expect(page.texts('.card-title')).toEqual(['Why is toast brown?']);
 		expect(page.texts('.card-draft')).toEqual(['Draft']);
 	});
@@ -368,16 +412,6 @@ describe('embedding', () => {
 });
 
 describe('prizes', () => {
-	const ADDRESS = {
-		ship_name: 'Ada L.',
-		phone: '+1 802 555 0100',
-		address_line1: '15 Falls Rd',
-		city: 'Shelburne',
-		state: 'VT',
-		postal_code: '05482',
-		country: 'USA'
-	};
-
 	test('claims spend reviewed tokens one prize at a time, never more than you have', async () => {
 		const browser = await explorer();
 		const ada = await findUser('ada');

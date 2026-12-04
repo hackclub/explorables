@@ -2,11 +2,12 @@
 	import { MAX_TAGS, parseTags } from '#lib/project-form.ts';
 
 	let {
+		id,
 		value,
 		suggestions,
 		invalid,
 		describedby
-	}: { value: string; suggestions: string[]; invalid?: boolean; describedby?: string } = $props();
+	}: { id: string; value: string; suggestions: string[]; invalid?: boolean; describedby?: string } = $props();
 
 	let tags = $derived(parseTags(value));
 	let text = $state('');
@@ -47,7 +48,7 @@
 		{/each}
 		{#if !full}
 			<input
-				id="tags"
+				{id}
 				name="tags_text"
 				type="text"
 				bind:this={input}

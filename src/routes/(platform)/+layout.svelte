@@ -6,8 +6,9 @@
 	import type { LayoutProps } from './$types';
 
 	const PRESS_SOUNDS: Record<string, (typeof SOUNDS)[keyof typeof SOUNDS] | Toggle> = {
+		'.inline-edit-cancel': { ...GUITAR_TOGGLE, isOn: () => true },
 		'.button': SOUNDS.ps5Dull,
-		'a[href], .chip, .row-arrow': SOUNDS.mxMaster3,
+		'a[href], .chip, .row-arrow, .platform-new, .inline-create-link, .platform-text-button': SOUNDS.mxMaster3,
 		summary: { ...GUITAR_TOGGLE, isOn: (el) => Boolean(el.closest('details')?.open) },
 		'[aria-pressed]:not(.c-wysiwyg_container *)': {
 			...GUITAR_TOGGLE,

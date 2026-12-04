@@ -7,5 +7,5 @@
 </script>
 
 <div class={['logo', className]}>
-	<a {href}><img src={logo} alt={Program.NAME} width="539" height="164" /></a>
+	<a {href}><img src={logo} alt={Program.NAME} width="539" height="164" decoding="sync" fetchpriority="high" /></a>
 </div>

@@ -3,61 +3,88 @@
 	import Logo from '#lib/components/Logo.svelte';
 	import { GUITAR_TOGGLE, tap } from '#lib/sounds.ts';
 	import Avatar from './Avatar.svelte';
+	import NewProjectButton from './NewProjectButton.svelte';
 
 	const NAV = [
 		['Explore', '/explore'],
+		['My projects', '/projects'],
 		['Prizes', '/prizes'],
 		['Information', '/resources']
 	] as const;
 
 	const me = $derived(page.data.me as { username: string; slackId: string | null } | null);
 	let menu: HTMLDetailsElement | undefined = $state();
+	// each page renders its own header, so hold hover motion until the pointer moves instead of replaying it on arrival
+	let settled = $state(false);
+	$effect(() => {
+		const settle = () => (settled = true);
+		addEventListener('pointermove', settle, { once: true });
+		addEventListener('pointerdown', settle, { once: true });
+		return () => {
+			removeEventListener('pointermove', settle);
+			removeEventListener('pointerdown', settle);
+		};
+	});
+	function escape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !menu?.open) return;
+		event.preventDefault();
+		menu.open = false;
+		menu.querySelector('summary')?.focus();
+		tap(GUITAR_TOGGLE.off);
+	}
 
 	$effect(() => {
+		const current = menu;
+		if (!current) return;
 		const close = (event: Event) => {
-			if (!menu?.open || menu.contains(event.target as Node)) return;
-			menu.open = false;
+			if (!current.open || current.contains(event.target as Node)) return;
+			current.open = false;
 			tap(GUITAR_TOGGLE.off);
 		};
+		current.addEventListener('keydown', escape);
 		document.addEventListener('click', close);
-		return () => document.removeEventListener('click', close);
+		return () => {
+			current.removeEventListener('keydown', escape);
+			document.removeEventListener('click', close);
+		};
 	});
 </script>
 
-<header class="platform-header">
+<header class={['platform-header', { 'platform-header--arriving': !settled }]}>
 	<Logo class="platform-logo" href={me ? '/about' : '/'} />
 	<nav class="pill platform-nav" aria-label="Explorables">
 		<ul>
 			{#each NAV as [label, href] (href)}
-				<li>
-					<a {href} aria-current={page.url.pathname.startsWith(href) ? 'page' : undefined}><span>{label}</span></a>
-				</li>
+				{#if href !== '/projects' || me}
+					<li>
+						<a
+							{href}
+							aria-current={page.url.pathname === href ||
+							(href === '/prizes' && page.url.pathname.startsWith('/prizes/'))
+								? 'page'
+								: undefined}
+						>
+							<span>{label}</span>
+						</a>
+					</li>
+				{/if}
 			{/each}
 		</ul>
 	</nav>
 	<div class="pill platform-account">
-		<a class="platform-new" href="/projects/new" title="New explorable">
-			<span aria-hidden="true">+</span><span class="visually-hidden">New explorable</span>
-		</a>
+		<NewProjectButton class="platform-new" label="New explorable" icon popover={true} />
 		{#if me}
+			<a class="platform-profile" aria-label="Your profile" href="/users/{me.username}">
+				<Avatar username={me.username} slackId={me.slackId} size="var(--header-avatar-size)" />
+			</a>
 			<details class="platform-menu" bind:this={menu}>
 				<summary>
-					<Avatar username={me.username} slackId={me.slackId} size="3rem" />
-					<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true">
-						<path
-							d="M2 2l7 8 7-8"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="3"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						/>
+					<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
+						<path d="M3.5 8l11.5 11.5L26.5 8" fill="none" stroke="currentColor" stroke-width="7" />
 					</svg>
 					<span class="visually-hidden">Your account</span>
 				</summary>
 				<ul>
-					<li><a href="/users/{me.username}">Profile</a></li>
-					<li><a href="/projects">My projects</a></li>
 					<li><a href="/settings">Settings</a></li>
 					<li>
 						<form method="post" action="/logout"><button type="submit">Log out</button></form>

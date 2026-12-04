@@ -1,13 +1,16 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { PROJECT_MAX, type ProjectInput, readProjectForm, validateProject } from '#lib/project-form.ts';
 import { requireAccount } from '#lib/server/accounts.ts';
 import { listComments, postThread, resyncComments } from '#lib/server/comments.ts';
-import { embeddable, loadOwnProject } from '#lib/server/project-actions.ts';
+import { embeddable, loadOwnProject, OWN_HOSTS, readThumbnail } from '#lib/server/project-actions.ts';
 import {
 	getProject,
 	isAuthor,
+	saveThumbnail,
 	setReaction,
 	shipProject,
 	similarProjects,
+	tagSuggestions,
 	updateProject
 } from '#lib/server/projects.ts';
 import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
@@ -18,6 +21,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
 	const mine = Boolean(project && isAuthor(project, locals.account?.id));
 	if (!project || (!project.shippedAt && !mine && !locals.isAdmin)) error(404, 'No explorable here.');
+	const canEdit = Boolean(locals.account && (mine || locals.isAdmin));
 	const code = mine && !project.shippedAt ? await inviteCodeFor(project.id) : null;
 	return {
 		project: {
@@ -28,6 +32,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			slackError: locals.isAdmin ? project.slackError : null
 		},
 		mine,
+		canEdit,
+		suggestions: canEdit ? await tagSuggestions() : [],
 		team: code
 			? {
 					invite: `${url.origin}/join/${code}`,
@@ -55,11 +61,44 @@ async function react(kind: 'like' | 'favorite', { request, locals, url, params }
 export const actions: Actions = {
 	like: (event) => react('like', event),
 	favorite: (event) => react('favorite', event),
+	edit: async ({ request, locals, url, params }) => {
+		const account = requireAccount(locals, url);
+		const project = await loadOwnProject(params.id, account, locals.isAdmin);
+		const form = await request.formData();
+		const field = String(form.get('field') ?? '');
+		if (field === 'thumbnail') {
+			const { image, problem } = await readThumbnail(form);
+			if (!image) return fail(400, { field, value: '', problem: problem ?? 'Choose a thumbnail.' });
+			await saveThumbnail(project, image.bytes, image.type);
+			return;
+		}
+		if (!Object.hasOwn(PROJECT_MAX, field)) error(400, 'Unknown project field.');
+		const key = field as keyof ProjectInput;
+		const value = readProjectForm(form)[key];
+		if (project.shippedAt && !value && (key === 'play_url' || key === 'source_url')) {
+			return fail(400, { field, value, problem: 'Keep a link on your shipped explorable.' });
+		}
+		const input = { title: project.title, description: '', play_url: '', source_url: '', tags: '', [key]: value };
+		const { values, errors } = validateProject(input, OWN_HOSTS(url));
+		const problem = errors[key];
+		if (problem) return fail(400, { field, value, problem });
+
+		if (key === 'play_url') {
+			await updateProject(project.id, {
+				playUrl: values.playUrl,
+				embed: (await embeddable(values.playUrl, url)) ?? project.embed
+			});
+		} else if (key === 'source_url') {
+			await updateProject(project.id, { sourceUrl: values.sourceUrl });
+		} else {
+			await updateProject(project.id, { [key]: values[key] });
+		}
+	},
 	ship: async ({ locals, url, params }) => {
 		const account = requireAccount(locals, url);
 		const project = await loadOwnProject(params.id, account, locals.isAdmin);
 		if (!project.thumbnailUrl || !project.playUrl || !project.sourceUrl) {
-			redirect(303, `/projects/${project.publicId}/edit`);
+			return fail(400, { shipProblem: 'Add a play link, source link, and thumbnail before shipping.' });
 		}
 		await shipProject(project.id, url.origin);
 	},

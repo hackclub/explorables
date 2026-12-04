@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Head from '#lib/components/Head.svelte';
+	import NewProjectButton from '#lib/platform/NewProjectButton.svelte';
 	import PageHero from '#lib/platform/PageHero.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
 	import type { PageProps } from './$types';
@@ -10,7 +11,7 @@
 <Head title="My projects" />
 
 <PageHero title="My projects" color="var(--magenta)">
-	<p><a class="button" href="/projects/new">New project</a></p>
+	<div class="sky-lead"><NewProjectButton class="button" label="New project" /></div>
 </PageHero>
 
 <div class="page-width mine">

@@ -70,9 +70,9 @@
 	{:else}
 		<ul class="row-track row-ghost">
 			<li>
-				<span class="card-thumb">
+				<div class="card-thumb">
 					{#if emptyAction}{@render emptyAction()}{:else}{empty}{/if}
-				</span>
+				</div>
 			</li>
 			{#each [1, 2, 3] as i (i)}<li aria-hidden="true"><span class="card-thumb"></span></li>{/each}
 		</ul>
