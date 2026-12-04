@@ -26,7 +26,11 @@
 	{#if data.saved && !form}<p role="status">Saved.</p>{/if}
 
 	<h2>You're signed up</h2>
-	<p>We'll email <strong>{data.signup.email}</strong> when the {Program.NAME} launches on {Program.LAUNCH_DATE}.</p>
+	{#if data.platform}
+		<p>The {Program.NAME} is open! <a href="/explore">Start building</a>.</p>
+	{:else}
+		<p>We'll email <strong>{data.signup.email}</strong> when the {Program.NAME} launches on {Program.LAUNCH_DATE}.</p>
+	{/if}
 	<!-- the saved values, even while an invalid edit is showing -->
 	<ul>
 		{#if data.signup.project_link}

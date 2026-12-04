@@ -9,3 +9,5 @@ vite.config.ts.timestamp-*
 
 /test-results
 .DS_Store
+
+/.uploads

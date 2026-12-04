@@ -7,12 +7,3 @@
 	width: 100%;
 	height: auto;
 }
-/* the "Hack Club" banner's box in the 539x164 logo */
-.logo-flag {
-	position: absolute;
-	left: calc(15 / 539 * 100%);
-	top: calc(99 / 164 * 100%);
-	width: calc(174 / 539 * 100%);
-	height: calc(49.5 / 164 * 100%);
-	border-radius: 0.5em;
-}

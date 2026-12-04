@@ -6,10 +6,11 @@ import {
 	readAttribution,
 	serializeAttribution
 } from '#lib/attribution.ts';
+import { findAccount } from '#lib/server/accounts.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { findSession } from '#lib/server/sessions.ts';
 import { dev } from '$app/env';
-import { ADMIN_SLACK_IDS, EXTRA_HOSTS } from '$app/env/private';
+import { ADMIN_SLACK_IDS, EXTRA_HOSTS, PLATFORM } from '$app/env/private';
 
 // only our hosts, since absolute URLs (link previews, the OIDC redirect URI) use the request host
 const allowedHost = (host: string) =>
@@ -34,14 +35,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	event.locals.user = null;
+	event.locals.account = null;
 	const { session: sessionCookie, secure } = authCookies(url);
 	const token = cookies.get(sessionCookie);
 	if (token) {
 		try {
 			const session = await findSession(token);
 			if (session) {
-				const { hcaSub: sub, email, givenName, slackId } = session;
-				event.locals.user = { sub, email, givenName, slackId };
+				const { hcaSub: sub, email, givenName, slackId, shipping } = session;
+				event.locals.user = { sub, email, givenName, slackId, shipping };
+				event.locals.account = await findAccount(sub);
 			} else {
 				cookies.delete(sessionCookie, { path: '/', secure });
 			}
@@ -52,6 +55,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	const slackId = event.locals.user?.slackId?.toUpperCase();
 	event.locals.isAdmin = Boolean(slackId && ADMIN_SLACK_IDS.has(slackId));
+	event.locals.platform = PLATFORM || event.locals.isAdmin;
+	// pages check this in their layout; form actions and endpoints run without it
+	if (!event.locals.platform && event.route.id?.startsWith('/(platform)') && request.method !== 'GET') {
+		return new Response('Not Found', { status: 404 });
+	}
 
 	const response = await resolve(event);
 	if (url.protocol === 'https:') {

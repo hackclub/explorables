@@ -72,7 +72,7 @@ export function floatingWord(): Attachment<HTMLElement> {
 			scrollMax: 0.35, scrollCatch: 100, scrollBounce: 0.55, scrollMaxV: 4, scrollSense: 14, scrollSettle: 0.3,
 			scrollSmooth: 0.03, scrollTilt: 0.35, scrollTiltMax: 8,
 			holdMs: 250, hopPop: 7, hopWiggle: 700, hopReach: 3,
-			bounce: 1, edgeR: 0.3,
+			bounce: 1,
 			throwSpeed: 3, stillSpeed: 1.5, stillFor: 0.25, goneFor: 0.35, pullEaseIn: 0.8,
 		};
 		const MAX_OFF = 400, MAX_V = 60, MAX_F = 8000;
@@ -87,7 +87,7 @@ export function floatingWord(): Attachment<HTMLElement> {
 			mx: 0, my: 0, qx: 0, qy: 0, w: 1, breathTilt: 0, target: undefined as number | undefined,
 			cx: (el.offsetLeft + el.offsetWidth / 2) / fs, cy: (el.offsetTop + el.offsetHeight / 2) / fs,
 			r0: parseFloat(getComputedStyle(el).rotate) || 0,
-			x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, fx: 0, fy: 0, sc: 1, scv: 0, soak: 0, sr: 0, srv: 0, stilt: 0,
+			r: 0.45, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, fx: 0, fy: 0, sc: 1, scv: 0, soak: 0, sr: 0, srv: 0, stilt: 0,
 			floaty: rnd(0.75, 1.25), tiltDir: rnd(-1, 1), w1: rnd(0.9, 1.5), w2: rnd(1.6, 2.4),
 			p1: rnd(0, 7), p2: rnd(0, 7), p3: rnd(0, 7), p4: rnd(0, 7),
 		}));
@@ -121,10 +121,14 @@ export function floatingWord(): Attachment<HTMLElement> {
 			a: [[0.148, -0.055, 0.108], [0.148, 0.242, 0.108], [-0.117, -0.07, 0.086], [-0.195, 0.055, 0.086], [-0.18, 0.195, 0.086], [-0.07, 0.289, 0.078]],
 			b: [[-0.133, -0.07, 0.108], [-0.148, 0.242, 0.102], [-0.164, -0.289, 0.086], [0.148, -0.055, 0.086], [0.195, 0.086, 0.086], [0.164, 0.227, 0.086], [0.008, 0.289, 0.07]],
 		};
+		// how far ink reaches from a letter's center at any tilt, so the walls keep all of it on the page
+		const reachInk = () => { for (const L of letters) if (SHAPES[L.ch]) L.r = Math.max(...SHAPES[L.ch].map(([x, y, r]) => Math.hypot(x, y) + r)); };
+		reachInk();
 		const font = getComputedStyle(word).fontFamily;
 		document.fonts.load(`64px ${font}`).then(() => {
 			if (signal.aborted) return;
 			for (const ch of new Set(letters.map((L) => L.ch))) SHAPES[ch] ??= measureShape(ch, font);
+			reachInk();
 		}, () => {});
 		function shapeDist(L: Letter, wx: number, wy: number) {
 			const th = (L.r0 + L.a) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
@@ -331,8 +335,8 @@ export function floatingWord(): Attachment<HTMLElement> {
 					const px = Math.max(-rect.left / fs, Math.min((innerWidth - rect.left) / fs, pointer.x));
 					const py = Math.max(-rect.top / fs, Math.min((innerHeight - rect.top) / fs, pointer.y));
 					const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-					const tx = clampTo(px - drag.ox, walls.x0, walls.x1) - L.cx;
-					const ty = clampTo(py - drag.oy, walls.y0, walls.y1) - L.cy, w = P.grabFollow;
+					const tx = clampTo(px - drag.ox, walls.x0 + L.r, walls.x1 - L.r) - L.cx;
+					const ty = clampTo(py - drag.oy, walls.y0 + L.r, walls.y1 - L.r) - L.cy, w = P.grabFollow;
 					L.vx += (w * w * (tx - L.x) - 2 * w * L.vx) * dt; L.vy += (w * w * (ty - L.y) - 2 * w * L.vy) * dt;
 				} else {
 					const fm = Math.hypot(L.fx, L.fy), k = fm > MAX_F ? MAX_F / fm : 1;
@@ -363,15 +367,15 @@ export function floatingWord(): Attachment<HTMLElement> {
 
 			for (const L of letters) {
 				if (L === G || Math.hypot(L.x, L.y) < 0.1) continue;
-				const X = L.cx + L.x, Y = L.cy + L.y;
-				if (X < walls.x0 || X > walls.x1) {
-					const side = X < walls.x0 ? -1 : 1;
-					L.x += (side < 0 ? walls.x0 : walls.x1) - X;
+				const X = L.cx + L.x, Y = L.cy + L.y, x0 = walls.x0 + L.r, x1 = walls.x1 - L.r, y0 = walls.y0 + L.r, y1 = walls.y1 - L.r;
+				if (X < x0 || X > x1) {
+					const side = X < x0 ? -1 : 1;
+					L.x += (side < 0 ? x0 : x1) - X;
 					if (L.vx * side > 0) L.vx *= -P.bounce;
 				}
-				if (Y < walls.y0 || Y > walls.y1) {
-					const side = Y < walls.y0 ? -1 : 1;
-					L.y += (side < 0 ? walls.y0 : walls.y1) - Y;
+				if (Y < y0 || Y > y1) {
+					const side = Y < y0 ? -1 : 1;
+					L.y += (side < 0 ? y0 : y1) - Y;
 					if (L.vy * side > 0) L.vy *= -P.bounce;
 				}
 			}
@@ -429,8 +433,8 @@ export function floatingWord(): Attachment<HTMLElement> {
 				const edge = Math.min(100, innerHeight / 6), near = Math.max(0, edge - pointer.cy) - Math.max(0, pointer.cy - (innerHeight - edge));
 				if (near && Math.hypot(pointer.cx - drag.sx, pointer.cy - drag.sy) > 40) scrollBy(0, -Math.sign(near) * 18 * (Math.min(Math.abs(near), edge) / edge) ** 2);
 			}
-			const a = document.documentElement.getBoundingClientRect(), R = P.edgeR;
-			walls = { x0: (a.left - rect.left) / fs + R, x1: (a.right - rect.left) / fs - R, y0: (a.top - rect.top) / fs + R, y1: (a.bottom - rect.top) / fs - R };
+			const a = document.documentElement.getBoundingClientRect();
+			walls = { x0: (a.left - rect.left) / fs, x1: (a.right - rect.left) / fs, y0: (a.top - rect.top) / fs, y1: (a.bottom - rect.top) / fs };
 			nudge(elapsed); scrollFloat(elapsed);
 			return true;
 		}

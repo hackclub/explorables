@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Logo from '#lib/components/Logo.svelte';
 	import PartnerLogos from '#lib/components/PartnerLogos.svelte';
 
@@ -6,7 +7,7 @@
 </script>
 
 <header class="landing-header">
-	<Logo class="landing-logo" />
+	<Logo class="landing-logo" href={page.data.me ? '/about' : '/'} />
 	<div class="landing-partners">
 		<p>in partnership with</p>
 		<PartnerLogos {inverted} />

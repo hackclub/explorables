@@ -18,13 +18,13 @@ describe('/stats/hourofai', () => {
 
 		const page = await new Browser().get('/stats/hourofai');
 		expect(page.status).toBe(200);
-		expect(page.texts('.numbers dd')).toEqual(['3', '2', '5']);
+		expect(page.texts('.numbers dd')).toEqual(['3/5,000', '2', '5']);
 		expect(page.texts('tbody td').slice(0, 4)).toEqual(['Nov 30', '2', 'Dec 1', '1']);
 	});
 
 	test('with no CodeAI signups there is no chart', async () => {
 		const page = await new Browser().get('/stats/hourofai');
-		expect(page.texts('.numbers dd')).toEqual(['0', '0', '0']);
+		expect(page.texts('.numbers dd')).toEqual(['0/5,000', '0', '0']);
 		expect(page.all('.chart')).toHaveLength(0);
 	});
 });

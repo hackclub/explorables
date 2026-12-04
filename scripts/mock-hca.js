@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
@@ -12,7 +12,6 @@ export async function startMockHca(port) {
 	const jwk = { ...(await exportJWK(publicKey)), kid: 'mock', alg: 'RS256', use: 'sig' };
 
 	const codes = new Map();
-	const subs = new Map();
 
 	const json = (res, status, body) => {
 		res.writeHead(status, { 'content-type': 'application/json' });
@@ -29,11 +28,12 @@ export async function startMockHca(port) {
 
 	function issueCode(params, email) {
 		const code = randomBytes(16).toString('base64url');
-		if (!subs.has(email)) subs.set(email, `ident!${randomUUID().slice(0, 8)}`);
 		codes.set(code, {
 			email,
-			sub: params.get('sub') || subs.get(email),
+			// the same email is the same account across restarts
+			sub: params.get('sub') || `mock!${createHash('sha256').update(email).digest('hex').slice(0, 12)}`,
 			givenName: params.get('given_name') || email.split('@')[0],
+			address: params.get('address') ? JSON.parse(params.get('address')) : undefined,
 			slackId:
 				params.get('slack_id') || `U${createHash('sha256').update(email).digest('hex').slice(0, 9).toUpperCase()}`,
 			redirectUri: params.get('redirect_uri'),
@@ -89,8 +89,8 @@ export async function startMockHca(port) {
 				.join('');
 			res.writeHead(200, { 'content-type': 'text/html' });
 			return res.end(`<!doctype html><title>Mock Hack Club Auth</title><h1>Mock Hack Club Auth</h1>
-<form method="get" action="/oauth/authorize">${hidden}<label>Log in as <input name="login_as" type="email" required></label> <label>Slack ID <input name="slack_id" placeholder="optional"></label> <button>Log in</button></form>
-<p><a href="/oauth/authorize?${escapeHtml(p.toString())}&amp;deny=1">Cancel</a></p>`);
+<form method="get" action="authorize">${hidden}<label>Log in as <input name="login_as" type="email" required></label> <label>Slack ID <input name="slack_id" placeholder="optional"></label> <button>Log in</button></form>
+<p><a href="authorize?${escapeHtml(p.toString())}&amp;deny=1">Cancel</a></p>`);
 		}
 
 		if (url.pathname === '/oauth/token' && req.method === 'POST') {
@@ -125,6 +125,7 @@ export async function startMockHca(port) {
 				email_verified: true,
 				slack_id: grant.slackId,
 				given_name: grant.givenName,
+				address: grant.address,
 				nonce: grant.nonce ?? undefined
 			})
 				.setProtectedHeader({ alg: 'RS256', kid: 'mock' })
@@ -146,7 +147,10 @@ export async function startMockHca(port) {
 		json(res, 404, { error: 'not_found' });
 	});
 
-	await new Promise((resolve) => server.listen(port, resolve));
+	await new Promise((resolve, reject) => {
+		server.once('error', reject);
+		server.listen(port, resolve);
+	});
 	return {
 		issuer,
 		close: () =>

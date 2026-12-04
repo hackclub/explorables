@@ -1,18 +1,21 @@
 <script lang="ts">
 	import '#lib/styles/application.css';
 	import '#lib/styles/tokens.css';
+	import { dev } from '$app/env';
 	import { page } from '$app/state';
+	import DevPanel from '#lib/components/DevPanel.svelte';
 	import { Program } from '#lib/program.ts';
 	import clouds from '#lib/assets/images/landing/clouds.png?format=webp';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-	const FULL_BLEED = ['/[[panel=stickers]]', '/og-image', '/educator-guide', '/educator-workshop'];
-	const plain = $derived(!FULL_BLEED.includes(page.route.id ?? ''));
+	const FULL_BLEED = ['/[[panel=landing]]', '/og-image', '/educator-guide', '/educator-workshop'];
+	const plain = $derived(!page.data.fullBleed && !FULL_BLEED.includes(page.route.id ?? ''));
 </script>
 
 <div class={['site', { wide: page.data.wide, plain }]} style:--clouds="url({clouds})">
 	{@render children()}
+	{#if dev && page.data.user}<DevPanel />{/if}
 
 	{#if plain}
 		<footer>

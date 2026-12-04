@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '#lib/styles/landing.css';
 	import '#lib/styles/educator-workshop.css';
 	import { enhance } from '$app/forms';
@@ -86,7 +87,11 @@
 				The materials include a step-by-step facilitator guide, a short slide deck, a starter file that students can
 				edit, and a planning worksheet.
 			</p>
-			<p>We'll send you the materials when the challenge opens on <strong>{Program.LAUNCH_DATE}</strong>.</p>
+			{#if page.data.platform}
+				<p>We'll email you the materials.</p>
+			{:else}
+				<p>We'll send you the materials when the challenge opens on <strong>{Program.LAUNCH_DATE}</strong>.</p>
+			{/if}
 		</div>
 
 		{#if done}

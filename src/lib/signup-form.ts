@@ -3,6 +3,14 @@ import { parseProjectLink } from './project-link.ts';
 export const ADDRESS_FIELDS = ['address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country'] as const;
 const REQUIRED_ADDRESS_FIELDS = ADDRESS_FIELDS.filter((field) => field !== 'address_line2');
 export type AddressField = (typeof ADDRESS_FIELDS)[number];
+export const ADDRESS_LABELS: Record<AddressField, [label: string, autocomplete: HTMLInputElement['autocomplete']]> = {
+	address_line1: ['Address', 'address-line1'],
+	address_line2: ['Address line 2', 'address-line2'],
+	city: ['City', 'address-level2'],
+	state: ['State / region', 'address-level1'],
+	postal_code: ['ZIP / postal code', 'postal-code'],
+	country: ['Country', 'country-name']
+};
 
 export const MAX_LENGTH = {
 	first_name: 100,
@@ -15,6 +23,56 @@ export const MAX_LENGTH = {
 	postal_code: 20,
 	country: 100
 } as const;
+
+type Address = Record<AddressField, string | null>;
+
+/** where a prize goes: the address plus who it's for (any name they like) and a phone for the carrier */
+export const SHIPPING_FIELDS = ['ship_name', ...ADDRESS_FIELDS, 'phone'] as const;
+export type ShippingField = (typeof SHIPPING_FIELDS)[number];
+export type Shipping = Record<ShippingField, string | null>;
+export type ShippingErrors = Partial<Record<ShippingField, string>>;
+export const EMPTY_SHIPPING = Object.fromEntries(SHIPPING_FIELDS.map((field) => [field, null])) as Shipping;
+export const SHIPPING_MAX: Record<ShippingField, number> = { ship_name: 100, ...MAX_LENGTH, phone: 30 };
+export const SHIPPING_LABELS: Record<ShippingField, [label: string, autocomplete: HTMLInputElement['autocomplete']]> = {
+	ship_name: ['Name', 'name'],
+	...ADDRESS_LABELS,
+	phone: ['Phone', 'tel']
+};
+
+export const readShipping = (form: FormData): Shipping =>
+	Object.fromEntries(
+		SHIPPING_FIELDS.map((field) => [field, (form.get(field)?.toString() ?? '').trim() || null])
+	) as Shipping;
+
+/** everything but address line 2 is required */
+export function validateShipping(shipping: Shipping): ShippingErrors {
+	const errors: ShippingErrors = {};
+	for (const field of SHIPPING_FIELDS) {
+		if ((shipping[field] ?? '').length > SHIPPING_MAX[field]) {
+			errors[field] = `Too long (max ${SHIPPING_MAX[field]} characters).`;
+		} else if (!shipping[field] && field !== 'address_line2') errors[field] = 'Needed to ship your prize.';
+	}
+	return errors;
+}
+
+/** an OIDC address claim in our fields; a second line of street_address becomes line 2 */
+export function fromOidcAddress(claim: unknown): Address | null {
+	if (!claim || typeof claim !== 'object') return null;
+	const text = (key: string) => {
+		const value = (claim as Record<string, unknown>)[key];
+		return typeof value === 'string' && value.trim() ? value.trim() : null;
+	};
+	const [line1, ...rest] = (text('street_address') ?? '').split(/\r?\n/).map((line) => line.trim());
+	if (!line1) return null;
+	return {
+		address_line1: line1,
+		address_line2: rest.filter(Boolean).join(', ') || null,
+		city: text('locality'),
+		state: text('region'),
+		postal_code: text('postal_code'),
+		country: text('country')
+	};
+}
 
 export type Field = 'first_name' | 'email' | 'project_link' | 'age_confirmed' | AddressField;
 // each field's first problem, in check order

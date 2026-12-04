@@ -1,0 +1,226 @@
+import { createHmac } from 'node:crypto';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { MOCK_SLACK } from '../scripts/mock-slack.js';
+import { Browser, PORTS } from './helpers/browser.ts';
+import { allProjects, createProject, createUser, findProject } from './helpers/db.ts';
+
+const SLACK = `http://localhost:${PORTS.slack}`;
+const CHANNEL = 'CTESTCOMMENTS';
+const THREAD = '1796000000.000100';
+const PNG = new Blob(
+	[
+		Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+			'base64'
+		)
+	],
+	{ type: 'image/png' }
+);
+const FIELDS = {
+	title: 'Why is toast brown?',
+	play_url: 'https://ada.github.io/toast/',
+	source_url: 'https://github.com/ada/toast'
+};
+
+type Call = { method: string; user: string; bot: boolean; args: Record<string, string> };
+const slackCalls = async (method: string): Promise<Call[]> =>
+	(await (await fetch(`${SLACK}/mock/calls`)).json()).filter((call: Call) => call.method === method);
+const rich = (text: string) => [
+	{ type: 'rich_text', elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text }] }] }
+];
+
+beforeEach(async () => {
+	await fetch(`${SLACK}/mock/reset`, { method: 'POST' });
+});
+
+async function explorer(username: string, slackId: string) {
+	const browser = new Browser();
+	await browser.logIn({ email: `${username}@example.com`, slackId });
+	await browser.post('/welcome', { username });
+	return browser;
+}
+
+async function connectSlack(browser: Browser, slackId: string) {
+	const start = await browser.post('/slack/connect', { next: '/settings' });
+	const authorize = new URL(start.headers.get('location') ?? '');
+	authorize.searchParams.set('slack_user', slackId);
+	const back = await fetch(authorize, { redirect: 'manual' });
+	return browser.get(back.headers.get('location') ?? '');
+}
+
+function slackEvent(
+	event: Record<string, unknown>,
+	{ secret = MOCK_SLACK.signingSecret, timestamp = Math.floor(Date.now() / 1000), type = 'event_callback' } = {}
+) {
+	const body = JSON.stringify(
+		type === 'event_callback' ? { type, event: { type: 'message', ...event } } : { type, ...event }
+	);
+	const signature = `v0=${createHmac('sha256', secret).update(`v0:${timestamp}:${body}`).digest('hex')}`;
+	return new Browser().request('/slack/events', {
+		method: 'POST',
+		body,
+		headers: {
+			'content-type': 'application/json',
+			'x-slack-request-timestamp': String(timestamp),
+			'x-slack-signature': signature
+		}
+	});
+}
+
+const threaded = async () => {
+	const owner = await createUser('heidi', { slackId: 'UHEIDI' });
+	return createProject(owner.id, { slackChannel: CHANNEL, slackThreadTs: THREAD });
+};
+
+describe('comments', () => {
+	test('shipping posts the thread, and drafts get none', async () => {
+		const browser = await explorer('ada', 'UADA');
+		const path = (await browser.postFiles('/projects/new', { ...FIELDS, intent: 'save' })).location ?? '';
+		expect(await slackCalls('chat.postMessage')).toEqual([]);
+		expect((await browser.get(path)).all('.explorables-comments')).toHaveLength(0);
+		expect((await browser.get(`${path}/comments`)).status).toBe(404);
+
+		expect((await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: PNG })).location).toBe(
+			path
+		);
+		const [post] = await slackCalls('chat.postMessage');
+		expect(post).toMatchObject({ bot: true, args: { channel: CHANNEL } });
+		expect(post.args.text).toBe(`*<http://localhost:${PORTS.app}${path}|Why is toast brown?>* by <@UADA>`);
+		const [project] = await allProjects();
+		expect([project.slackChannel, project.slackThreadTs, project.slackError]).toEqual([
+			CHANNEL,
+			expect.stringMatching(/^\d+\.\d+$/),
+			null
+		]);
+		expect((await new Browser().get(path)).texts('.explorables-comments h2')).toEqual(['Comments']);
+	});
+
+	test("a Slack outage doesn't stop shipping, and an admin can post the thread later", async () => {
+		const browser = await explorer('ada', 'UADA');
+		await fetch(`${SLACK}/mock/outage?on=1`, { method: 'POST' });
+		const shipped = await browser.postFiles('/projects/new', { ...FIELDS, intent: 'ship', thumbnail: PNG });
+		const [project] = await allProjects();
+		expect(shipped.location).toBe(`/projects/${project.publicId}`);
+		expect(project.shippedAt).not.toBeNull();
+		expect([project.slackThreadTs, project.slackError]).toEqual([null, 'chat.postMessage: http_503']);
+		expect((await browser.get(`/projects/${project.publicId}`)).all('.explorables-comments')).toHaveLength(0);
+
+		await fetch(`${SLACK}/mock/outage?on=0`, { method: 'POST' });
+		expect((await browser.post(`/projects/${project.publicId}?/postThread`)).status).toBe(403);
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post(`/projects/${project.publicId}?/postThread`);
+		expect(await findProject(project.id)).toMatchObject({ slackChannel: CHANNEL, slackError: null });
+	});
+
+	test('posting takes a connected Slack account and posts as you', async () => {
+		const project = await threaded();
+		const path = `/projects/${project.publicId}/comments`;
+		const visitor = new Browser();
+		expect((await visitor.get(`/projects/${project.publicId}`)).texts('.explorables-comments .button')).toEqual([
+			'Log in to comment'
+		]);
+		expect((await visitor.postJson(path, { text: 'hi', blocks: rich('hi') })).status).toBe(401);
+
+		const ada = await explorer('ada', 'UADA');
+		expect((await ada.get(`/projects/${project.publicId}`)).texts('.explorables-comments button')).toEqual([
+			'Connect Slack to comment'
+		]);
+		expect((await ada.postJson(path, { text: 'hi', blocks: rich('hi') })).status).toBe(401);
+		expect((await connectSlack(ada, 'USOMEONE')).status).toBe(400);
+		expect((await connectSlack(ada, 'UADA')).location).toBe('/settings');
+
+		const posted = await ada.postJson(path, { text: 'Love it', blocks: rich('Love it') });
+		expect(posted.status).toBe(200);
+		const [post] = await slackCalls('chat.postMessage');
+		expect(post).toMatchObject({ user: 'UADA', bot: false, args: { channel: CHANNEL, thread_ts: THREAD } });
+		expect(await slackCalls('conversations.invite')).toMatchObject([{ args: { users: 'UADA' } }]);
+		const page = await visitor.get(`/projects/${project.publicId}`);
+		expect(page.texts('.comment-text')).toEqual(['Love it']);
+		expect(page.all('.comment-name').map((a) => a.getAttribute('href'))).toEqual(['/users/ada']);
+
+		const ts = JSON.parse(posted.text).comments[0].ts;
+		const bob = await explorer('bob', 'UBOB');
+		await connectSlack(bob, 'UBOB');
+		expect(
+			(await bob.request(path, { method: 'PATCH', body: JSON.stringify({ ts, text: 'mine', blocks: rich('mine') }) }))
+				.status
+		).toBe(403);
+		expect((await ada.postJson(path, { text: '<!channel> look', blocks: rich('look') })).status).toBe(400);
+
+		await ada.request(path, {
+			method: 'PATCH',
+			body: JSON.stringify({ ts, text: 'Love it!!', blocks: rich('Love it!!') })
+		});
+		expect((await visitor.get(`/projects/${project.publicId}`)).texts('.comment-text')).toEqual(['Love it!!']);
+		await ada.request(path, { method: 'DELETE', body: JSON.stringify({ ts }) });
+		expect((await visitor.get(`/projects/${project.publicId}`)).all('.comment')).toHaveLength(0);
+	});
+
+	test('Slack replies, edits and deletions show on the page, under the account name if there is one', async () => {
+		const project = await threaded();
+		const page = () => new Browser().get(`/projects/${project.publicId}`);
+		const reply = { channel: CHANNEL, thread_ts: THREAD };
+		await slackEvent({ ...reply, ts: '1796000001.000100', user: 'UFRIEND', text: 'Neat!' });
+		await slackEvent({ ...reply, ts: '1796000002.000100', user: 'UHEIDI', text: 'Thanks', blocks: rich('Thanks') });
+		await slackEvent({
+			channel: CHANNEL,
+			thread_ts: '1795999999.000100',
+			ts: '1796000003.000100',
+			user: 'UFRIEND',
+			text: 'elsewhere'
+		});
+		expect((await page()).texts('.comment-name')).toEqual(['slacker-ufriend', 'heidi']);
+		expect((await page()).texts('.comment-text')).toEqual(['Neat!', 'Thanks']);
+
+		await slackEvent({
+			...reply,
+			subtype: 'message_changed',
+			ts: '1796000004.000100',
+			message: {
+				...reply,
+				ts: '1796000001.000100',
+				user: 'UFRIEND',
+				text: 'So neat!',
+				edited: { ts: '1796000004.000100' }
+			}
+		});
+		expect((await page()).texts('.comment-text')).toEqual(['So neat!', 'Thanks']);
+
+		await slackEvent({
+			channel: CHANNEL,
+			subtype: 'message_deleted',
+			ts: '1796000005.000100',
+			deleted_ts: '1796000002.000100',
+			previous_message: { ...reply, ts: '1796000002.000100', user: 'UHEIDI', text: 'Thanks' }
+		});
+		expect((await page()).texts('.comment-text')).toEqual(['So neat!']);
+	});
+
+	test('Slack events need a fresh, valid signature', async () => {
+		const project = await threaded();
+		const event = { channel: CHANNEL, thread_ts: THREAD, ts: '1796000001.000100', user: 'UFRIEND', text: 'sneaky' };
+		expect((await slackEvent(event, { secret: 'wrong' })).status).toBe(401);
+		expect((await slackEvent(event, { timestamp: Math.floor(Date.now() / 1000) - 600 })).status).toBe(401);
+		expect((await new Browser().get(`/projects/${project.publicId}`)).all('.comment')).toHaveLength(0);
+		const verify = await slackEvent({ challenge: 'abc' }, { type: 'url_verification' });
+		expect(JSON.parse(verify.text)).toEqual({ challenge: 'abc' });
+	});
+
+	test('the page hears about new comments as they happen', async () => {
+		const project = await threaded();
+		const response = await fetch(`http://localhost:${PORTS.app}/projects/${project.publicId}/comments`);
+		expect(response.headers.get('content-type')).toBe('text/event-stream');
+		const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+		const decoder = new TextDecoder();
+		let seen = '';
+		const until = async (text: string) => {
+			while (!seen.includes(text)) seen += decoder.decode((await reader.read()).value);
+		};
+		await until('"comments":[]');
+		await slackEvent({ channel: CHANNEL, thread_ts: THREAD, ts: '1796000001.000100', user: 'UFRIEND', text: 'Live!' });
+		await until('Live!');
+		await reader.cancel();
+		expect(seen).toContain('"name":"slacker-ufriend"');
+	});
+});

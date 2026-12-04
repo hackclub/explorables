@@ -1,17 +1,32 @@
 import * as oidc from 'openid-client';
+import { EMPTY_SHIPPING, fromOidcAddress, type Shipping } from '#lib/signup-form.ts';
+import { dev } from '$app/env';
 import { HACK_CLUB_AUTH_CLIENT_ID, HACK_CLUB_AUTH_CLIENT_SECRET, HACK_CLUB_AUTH_ISSUER } from '$app/env/private';
 
-const SCOPES = 'openid email profile slack_id';
+const SCOPES = 'openid email profile slack_id address phone';
 
 // long enough to create a Hack Club Auth account and enter its emailed code
 export const LOGIN_COOKIE_MAX_AGE = 60 * 60;
 
 type PendingLogin = { state: string; nonce: string; verifier: string; next: string };
-export type HcaIdentity = { sub: string; email: string; givenName: string | null; slackId: string | null };
+export type HcaIdentity = {
+	sub: string;
+	email: string;
+	givenName: string | null;
+	slackId: string | null;
+	shipping: Shipping | null;
+};
 
 export const hcaConfigured = () => Boolean(HACK_CLUB_AUTH_CLIENT_ID && HACK_CLUB_AUTH_CLIENT_SECRET);
 
 let configPromise: Promise<oidc.Configuration> | null = null;
+
+const isLocalMock = (issuer: URL) =>
+	issuer.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(issuer.hostname);
+
+// in dev the mock's pages go through the app's own address (vite.config.ts), so a preview link can log in too
+const forBrowser = (url: URL) =>
+	dev && isLocalMock(new URL(HACK_CLUB_AUTH_ISSUER)) ? `/__mock-hca${url.pathname}${url.search}` : url;
 
 function config(): Promise<oidc.Configuration> {
 	if (!HACK_CLUB_AUTH_CLIENT_ID || !HACK_CLUB_AUTH_CLIENT_SECRET) {
@@ -19,7 +34,7 @@ function config(): Promise<oidc.Configuration> {
 	}
 	if (!configPromise) {
 		const issuer = new URL(HACK_CLUB_AUTH_ISSUER);
-		const localMock = issuer.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(issuer.hostname);
+		const localMock = isLocalMock(issuer);
 		configPromise = oidc
 			.discovery(
 				issuer,
@@ -36,7 +51,10 @@ function config(): Promise<oidc.Configuration> {
 	return configPromise;
 }
 
-export async function startLogin(redirectUri: string, next: string): Promise<{ url: URL; pending: PendingLogin }> {
+export async function startLogin(
+	redirectUri: string,
+	next: string
+): Promise<{ url: URL | string; pending: PendingLogin }> {
 	const pending: PendingLogin = {
 		state: oidc.randomState(),
 		nonce: oidc.randomNonce(),
@@ -51,7 +69,7 @@ export async function startLogin(redirectUri: string, next: string): Promise<{ u
 		code_challenge: await oidc.calculatePKCECodeChallenge(pending.verifier),
 		code_challenge_method: 'S256'
 	});
-	return { url, pending };
+	return { url: forBrowser(url), pending };
 }
 
 export async function finishLogin(callbackUrl: URL, pending: PendingLogin): Promise<HcaIdentity> {
@@ -68,8 +86,17 @@ export async function finishLogin(callbackUrl: URL, pending: PendingLogin): Prom
 		throw new Error('Hack Club Auth did not return a verified email');
 	}
 	const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
-	return { sub: claims.sub, email, givenName: text(claims.given_name), slackId: text(claims.slack_id) };
+	return {
+		sub: claims.sub,
+		email,
+		givenName: text(claims.given_name),
+		slackId: text(claims.slack_id),
+		shipping: shippingFrom(text(claims.name), fromOidcAddress(claims.address), text(claims.phone_number))
+	};
 }
+
+const shippingFrom = (name: string | null, address: ReturnType<typeof fromOidcAddress>, phone: string | null) =>
+	name || address || phone ? { ...EMPTY_SHIPPING, ...address, ship_name: name, phone } : null;
 
 export function parsePendingLogin(value: string | undefined): PendingLogin | null {
 	if (!value) return null;

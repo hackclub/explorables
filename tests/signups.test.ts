@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { Browser } from './helpers/browser.ts';
+import { BARE, Browser } from './helpers/browser.ts';
 import { allSignups, createSignup, PROJECT } from './helpers/db.ts';
 
 const signupForm = (overrides?: Record<string, string>) => ({
@@ -12,7 +12,7 @@ const signupForm = (overrides?: Record<string, string>) => ({
 
 describe('signing up', () => {
 	test("the landing page's email boxes all sign up with just the email, the same way", async () => {
-		const browser = new Browser();
+		const browser = new Browser(BARE);
 		const page = await browser.get('/?ref=hourofai');
 		const forms = page.all("form[action='?/rsvp'][method=post]");
 		expect(forms.length).toBe(3); // the RSVP, the hackathon trip and What will you explore?

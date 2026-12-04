@@ -1,6 +1,7 @@
 import { type ChildProcess, execSync, spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { MOCK_CLIENT_ID, MOCK_CLIENT_SECRET, startMockHca } from '../../scripts/mock-hca.js';
+import { MOCK_SLACK, startMockSlack } from '../../scripts/mock-slack.js';
 import { PORTS } from '../helpers/browser.ts';
 
 async function serve(name: string, port: number, env: Record<string, string>): Promise<ChildProcess> {
@@ -14,7 +15,10 @@ async function serve(name: string, port: number, env: Record<string, string>): P
 			HOST: '127.0.0.1',
 			// adapter-node assumes https without ORIGIN
 			ORIGIN: `http://localhost:${port}`,
-			EXTRA_HOSTS: 'localhost'
+			EXTRA_HOSTS: 'localhost',
+			EMBED_CHECK: 'off',
+			// as the Dockerfile sets it
+			BODY_SIZE_LIMIT: '6M'
 		},
 		stdio: ['ignore', log, log]
 	});
@@ -33,16 +37,25 @@ async function serve(name: string, port: number, env: Record<string, string>): P
 export default async function setup() {
 	execSync('pnpm exec vite build', { stdio: 'ignore' });
 	const hca = await startMockHca(PORTS.hca);
+	const slack = await startMockSlack(PORTS.slack);
 	const servers = await Promise.all([
 		serve('app', PORTS.app, {
 			HACK_CLUB_AUTH_ISSUER: hca.issuer,
 			HACK_CLUB_AUTH_CLIENT_ID: MOCK_CLIENT_ID,
-			HACK_CLUB_AUTH_CLIENT_SECRET: MOCK_CLIENT_SECRET
+			HACK_CLUB_AUTH_CLIENT_SECRET: MOCK_CLIENT_SECRET,
+			PLATFORM: 'open',
+			SLACK_API_URL: slack.url,
+			SLACK_BOT_TOKEN: MOCK_SLACK.botToken,
+			SLACK_SIGNING_SECRET: MOCK_SLACK.signingSecret,
+			SLACK_CLIENT_ID: MOCK_SLACK.clientId,
+			SLACK_CLIENT_SECRET: MOCK_SLACK.clientSecret,
+			SLACK_COMMENTS_CHANNEL: 'CTESTCOMMENTS'
 		}),
 		serve('bare', PORTS.bare, {})
 	]);
 	return async () => {
 		await Promise.all(servers.map((server) => new Promise((resolve) => server.once('exit', resolve).kill())));
 		await hca.close();
+		await slack.close();
 	};
 }

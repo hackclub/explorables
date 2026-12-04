@@ -30,7 +30,9 @@
 	},
 	"dependencies": {
 		"@plausible-analytics/tracker": "0.4.7",
+		"aws4fetch": "1.0.20",
 		"drizzle-orm": "0.45.4",
+		"emoji-datasource": "16.0.0",
 		"openid-client": "6.9.1",
 		"postgres": "4.1.1"
 	},

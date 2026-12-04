@@ -1,5 +1,19 @@
 import { sql } from 'drizzle-orm';
-import { boolean, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+	type AnyPgColumn,
+	boolean,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	primaryKey,
+	serial,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid
+} from 'drizzle-orm/pg-core';
+import type { Shipping } from '#lib/signup-form.ts';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -84,12 +98,187 @@ export const sessions = pgTable(
 		email: text('email').notNull(),
 		givenName: text('given_name'),
 		slackId: text('slack_id'),
+		/** what Hack Club Auth knew about where to ship at login, in our field names */
+		shipping: jsonb('shipping').$type<Shipping>(),
 		createdAt: timestamptz('created_at').notNull().defaultNow(),
 		expiresAt: timestamptz('expires_at').notNull()
 	},
 	(t) => [uniqueIndex('sessions_token_hash').on(t.tokenHash)]
 );
 
+// a platform account; signups.project_url is the Hour of AI link, not one of these projects
+export const users = pgTable(
+	'users',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		hcaSub: text('hca_sub').notNull(),
+		slackId: text('slack_id'),
+		username: text('username').notNull(),
+		bio: text('bio').notNull().default(''),
+		location: text('location').notNull().default(''),
+		shipName: text('ship_name'),
+		addressLine1: text('address_line1'),
+		addressLine2: text('address_line2'),
+		city: text('city'),
+		state: text('state'),
+		postalCode: text('postal_code'),
+		country: text('country'),
+		phone: text('phone'),
+		/** a Slack user token with chat:write, encrypted (see slack.ts); comments post with it */
+		slackToken: text('slack_token'),
+		featuredProjectId: integer('featured_project_id').references((): AnyPgColumn => projects.id, {
+			onDelete: 'set null'
+		}),
+		createdAt: timestamptz('created_at').notNull().defaultNow(),
+		updatedAt: timestamptz('updated_at').notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('users_hca_sub').on(t.hcaSub), uniqueIndex('users_lower_username').on(sql`lower(${t.username})`)]
+);
+
+export const projects = pgTable(
+	'projects',
+	{
+		id: serial('id').primaryKey(),
+		/** the id in urls, random so it doesn't reveal how many projects exist */
+		publicId: text('public_id').notNull(),
+		title: text('title').notNull(),
+		description: text('description').notNull().default(''),
+		playUrl: text('play_url').notNull().default(''),
+		sourceUrl: text('source_url').notNull().default(''),
+		thumbnailKey: text('thumbnail_key'),
+		embed: boolean('embed').notNull().default(true),
+		tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+		shippedAt: timestamptz('shipped_at'),
+		/** made it, so can remove teammates; passes on if they leave */
+		createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+		/** the secret in the team's invite link; null once reset until the page asks again */
+		inviteCode: text('invite_code'),
+
+		// set by hand, never automatically
+		reviewedAt: timestamptz('reviewed_at'),
+		reviewedBy: text('reviewed_by'),
+		tokens: integer('tokens'),
+		featuredAt: timestamptz('featured_at'),
+
+		// the comments thread, posted when it ships
+		slackChannel: text('slack_channel'),
+		slackThreadTs: text('slack_thread_ts'),
+		/** why posting the thread failed, until an admin posts it again */
+		slackError: text('slack_error'),
+
+		createdAt: timestamptz('created_at').notNull().defaultNow(),
+		updatedAt: timestamptz('updated_at').notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('projects_public_id').on(t.publicId),
+		uniqueIndex('projects_invite_code').on(t.inviteCode),
+		uniqueIndex('projects_slack_thread').on(t.slackChannel, t.slackThreadTs),
+		index('projects_shipped_at').on(t.shippedAt),
+		index('projects_tags').using('gin', t.tags)
+	]
+);
+
+export const projectAuthors = pgTable(
+	'project_authors',
+	{
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		position: integer('position').notNull().default(0),
+		createdAt: timestamptz('created_at').notNull().defaultNow()
+	},
+	(t) => [primaryKey({ columns: [t.projectId, t.userId] }), index('project_authors_user').on(t.userId)]
+);
+
+const reaction = (name: string) =>
+	pgTable(
+		name,
+		{
+			projectId: integer('project_id')
+				.notNull()
+				.references(() => projects.id, { onDelete: 'cascade' }),
+			userId: uuid('user_id')
+				.notNull()
+				.references(() => users.id, { onDelete: 'cascade' }),
+			createdAt: timestamptz('created_at').notNull().defaultNow()
+		},
+		(t) => [primaryKey({ columns: [t.projectId, t.userId] }), index(`${name}_user`).on(t.userId)]
+	);
+export const likes = reaction('likes');
+export const favorites = reaction('favorites');
+
+// one row per page visit; seconds grows while the project stays on screen
+export const projectViews = pgTable(
+	'project_views',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+		visitorId: text('visitor_id').notNull(),
+		seconds: integer('seconds').notNull().default(0),
+		createdAt: timestamptz('created_at').notNull().defaultNow(),
+		updatedAt: timestamptz('updated_at').notNull().defaultNow()
+	},
+	(t) => [index('project_views_project').on(t.projectId)]
+);
+
+// replies in a project's Slack thread, kept current by Slack's events
+export const comments = pgTable(
+	'comments',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		ts: text('ts').notNull(),
+		slackUserId: text('slack_user_id').notNull(),
+		text: text('text').notNull().default(''),
+		blocks: jsonb('blocks').$type<unknown[]>(),
+		editedAt: timestamptz('edited_at'),
+		deletedAt: timestamptz('deleted_at'),
+		createdAt: timestamptz('created_at').notNull(),
+		updatedAt: timestamptz('updated_at').notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('comments_project_ts').on(t.projectId, t.ts)]
+);
+
+// display names of Slack users without an account here
+export const slackUsers = pgTable('slack_users', {
+	slackId: text('slack_id').primaryKey(),
+	name: text('name').notNull(),
+	updatedAt: timestamptz('updated_at').notNull().defaultNow()
+});
+
+export const prizeClaims = pgTable(
+	'prize_claims',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		prize: text('prize').notNull(),
+		quantity: integer('quantity').notNull(),
+		tokens: integer('tokens').notNull(),
+		shipName: text('ship_name').notNull(),
+		addressLine1: text('address_line1').notNull(),
+		addressLine2: text('address_line2'),
+		city: text('city').notNull(),
+		state: text('state').notNull(),
+		postalCode: text('postal_code').notNull(),
+		country: text('country').notNull(),
+		phone: text('phone').notNull(),
+		createdAt: timestamptz('created_at').notNull().defaultNow()
+	},
+	(t) => [index('prize_claims_user').on(t.userId)]
+);
+
 export type Signup = typeof signups.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type WorkshopSignup = typeof workshopSignups.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type Project = typeof projects.$inferSelect;

@@ -5,6 +5,8 @@
 	import PartnerLogos from '#lib/components/PartnerLogos.svelte';
 	import { Program } from '#lib/program.ts';
 
+	let { about }: { about?: boolean } = $props();
+
 	const LINKS = [
 		['Hack Club', 'https://hackclub.com'],
 		['Slack', 'https://hackclub.com/slack'],
@@ -62,6 +64,7 @@
 				teenagers at <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>
 			</p>
 			<ul class="footer-small-print">
+				{#if about}<li><a href="/about">About the challenge</a></li>{/if}
 				{#each SMALL_PRINT as [label, href] (href)}
 					<li><a {href} target="_blank" rel="noopener">{label}</a></li>
 				{/each}

@@ -2,11 +2,6 @@
 body:has(.landing) {
 	background: var(--light-blue);
 }
-/* on .site, since webkit's overflow-x: clip also clips a box's top and bottom */
-.site:has(> .landing) {
-	overflow-x: clip;
-}
-
 .landing {
 	--peek: calc(72 * min(1px, 100vw / 1920));
 	--u: min(1px, 100vw / 1920, (100svh - var(--peek)) / 1239);
@@ -333,6 +328,9 @@ body:has(.landing) {
 	background: var(--blue);
 	color: #fff;
 	cursor: pointer;
+}
+.landing-form--start button {
+	width: calc(768 * var(--u));
 }
 .landing-form input[type="email"]:focus {
 	outline: none;
@@ -887,6 +885,9 @@ body:has(.landing) {
 		flex: none;
 		width: auto;
 		padding-inline: 1.25rem;
+	}
+	.landing-form--start button {
+		flex: 1;
 	}
 	.landing-form button:active,
 	.landing-form button:hover:active,

@@ -42,7 +42,8 @@
 	const LETTERS = [...'explorable'];
 	const query = $derived(new URLSearchParams(data.attribution).toString());
 	const stickersHref = $derived(query ? `/stickers?${query}` : '/stickers');
-	const homeHref = $derived(query ? `/?${query}` : '/');
+	const home = $derived(page.params.panel === 'about' ? '/about' : '/');
+	const homeHref = $derived(query ? `${home}?${query}` : home);
 
 	const open = $derived(page.state.stickersOpen ?? (page.params.panel === 'stickers' || Boolean(form?.stickers)));
 	let stickersButton: HTMLAnchorElement | undefined = $state();
@@ -155,35 +156,55 @@
 			printers, and an <a href="#hackathon">all-expenses-paid hackathon trip</a>.
 		</p>
 
-		<form method="post" action="?/rsvp" class="landing-form" use:enhance>
-			{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
-			{#if rsvp.done}
-				<p class="landing-form-done" role="status">You're in!</p>
-			{:else}
-				<label for="landing-email" class="visually-hidden">Email</label>
-				<input
-					{@attach typingSound(SITE_KEYBOARD)}
-					id="landing-email"
-					type="email"
-					name="email"
-					placeholder="you@email.com"
-					autocomplete="email"
-					required
-					maxlength={data.emailMaxLength}
-					value={data.email ?? ''}
-					aria-invalid={rsvp.error ? 'true' : undefined}
-					aria-describedby="landing-fine"
-				/>
-				{#each Object.entries(data.attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
-				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>RSVP!</button>
-			{/if}
-			{@html inlineSvg(trailRightSvg, 'landing-trail landing-trail--right')}
-		</form>
+		<!-- the launch switch (PLATFORM=open, or an admin) swaps the RSVP for a way in -->
+		{#if page.data.platform}
+			<form
+				method={page.data.user ? 'get' : 'post'}
+				action={page.data.user ? '/explore' : '/auth/hackclub'}
+				class="landing-form landing-form--start"
+			>
+				{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
+				{#if !page.data.user}<input type="hidden" name="origin" value="/welcome?next=%2Fexplore" />{/if}
+				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>Get started!</button>
+				{@html inlineSvg(trailRightSvg, 'landing-trail landing-trail--right')}
+			</form>
+		{:else}
+			<form method="post" action="?/rsvp" class="landing-form" use:enhance>
+				{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
+				{#if rsvp.done}
+					<p class="landing-form-done" role="status">You're in!</p>
+				{:else}
+					<label for="landing-email" class="visually-hidden">Email</label>
+					<input
+						{@attach typingSound(SITE_KEYBOARD)}
+						id="landing-email"
+						type="email"
+						name="email"
+						placeholder="you@email.com"
+						autocomplete="email"
+						required
+						maxlength={data.emailMaxLength}
+						value={data.email ?? ''}
+						aria-invalid={rsvp.error ? 'true' : undefined}
+						aria-describedby="landing-fine"
+					/>
+					{#each Object.entries(data.attribution) as [key, value] (key)}<input
+							type="hidden"
+							name={key}
+							{value}
+						/>{/each}
+					<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>RSVP!</button>
+				{/if}
+				{@html inlineSvg(trailRightSvg, 'landing-trail landing-trail--right')}
+			</form>
+		{/if}
 		<div class="landing-fine" id="landing-fine" aria-live="polite">
 			{#if rsvp.error}
 				<p>{rsvp.error}</p>
 			{:else}
-				<p>RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
+				{#if !page.data.platform}
+					<p>RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
+				{/if}
 				<p>For all teens aged 13-18, worldwide.</p>
 			{/if}
 		</div>

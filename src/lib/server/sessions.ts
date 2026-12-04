@@ -16,6 +16,7 @@ export async function createSession(identity: HcaIdentity): Promise<string> {
 		email: identity.email,
 		givenName: identity.givenName,
 		slackId: identity.slackId,
+		shipping: identity.shipping,
 		expiresAt: new Date(Date.now() + SESSION_MAX_AGE * 1000)
 	});
 	return token;

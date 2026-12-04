@@ -4,12 +4,15 @@ import { createSignup, DuplicateEmail } from '#lib/server/signups.ts';
 import { type Errors, MAX_LENGTH, readSignupForm, validateSignup } from '#lib/signup-form.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ url, locals }) => ({
-	attribution: readAttribution(url.searchParams),
-	email: locals.user?.email ?? null,
-	emailMaxLength: MAX_LENGTH.email,
-	projectLinkMaxLength: MAX_LENGTH.project_link
-});
+export const load: PageServerLoad = ({ url, locals }) => {
+	if (url.pathname === '/' && locals.platform && locals.account) redirect(303, '/explore');
+	return {
+		attribution: readAttribution(url.searchParams),
+		email: locals.user?.email ?? null,
+		emailMaxLength: MAX_LENGTH.email,
+		projectLinkMaxLength: MAX_LENGTH.project_link
+	};
+};
 
 export const actions: Actions = {
 	rsvp: async ({ request, locals, cookies, getClientAddress }) => {

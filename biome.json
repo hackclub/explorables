@@ -7,7 +7,15 @@
 	},
 	"files": {
 		"ignoreUnknown": true,
-		"includes": ["**", "!drizzle/meta", "!**/*.svelte", "!src/lib/assets", "!.vscode"]
+		"includes": [
+			"**",
+			"!drizzle/meta",
+			"!**/*.svelte",
+			"!src/lib/assets",
+			"!src/lib/slack/vendor",
+			"!src/lib/slack/styles",
+			"!.vscode"
+		]
 	},
 	"formatter": {
 		"enabled": true,
@@ -27,6 +35,21 @@
 		}
 	},
 	"overrides": [
+		{
+			"includes": ["src/lib/slack/texty/**"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noControlCharactersInRegex": "off",
+						"noAssignInExpressions": "off",
+						"useIterableCallbackReturn": "off"
+					},
+					"correctness": {
+						"noUnsafeOptionalChaining": "off"
+					}
+				}
+			}
+		},
 		{
 			"includes": ["src/lib/floating-word.ts"],
 			"formatter": {

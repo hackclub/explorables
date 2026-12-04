@@ -68,6 +68,10 @@ footer {
 	width: min(40rem, 100% - 2rem);
 	margin-inline: auto;
 }
+/* thrown letters can fly past the page's edges, which mustn't make it scroll */
+.site {
+	overflow: clip;
+}
 .site.wide :is(header, main, footer) {
 	width: min(72rem, 100% - 2rem);
 }

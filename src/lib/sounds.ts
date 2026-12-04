@@ -1,4 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
+import guitarToggleOffUrl from '#lib/assets/sounds/guitar-toggle-off.mp3';
+import guitarToggleOnUrl from '#lib/assets/sounds/guitar-toggle-on.mp3';
 import hi75MediumUrl from '#lib/assets/sounds/hi75-medium.mp3';
 import hi75SoftUrl from '#lib/assets/sounds/hi75-soft.mp3';
 import hi75SpaceUrl from '#lib/assets/sounds/hi75-space.mp3';
@@ -9,6 +11,13 @@ type Sound = { url: string; samples: number };
 export const SOUNDS = {
 	ps5Dull: { url: ps5DullUrl, samples: 7 },
 	mxMaster3: { url: mxMaster3Url, samples: 4 }
+} satisfies Record<string, Sound>;
+
+/** a toggle's sound for the state it's about to enter, chosen as it's pressed */
+export type Toggle = { on: Sound; off: Sound; isOn: (el: Element) => boolean };
+export const GUITAR_TOGGLE = {
+	on: { url: guitarToggleOnUrl, samples: 6 },
+	off: { url: guitarToggleOffUrl, samples: 6 }
 } satisfies Record<string, Sound>;
 
 type Keyboard = { keys: Sound; wide: Sound; space: Sound };
@@ -135,8 +144,67 @@ export const buttonSound =
 		return () => off.abort();
 	};
 
+/** plays each sound's press and release for any matching element inside, keyed by selector */
+export const pressSounds =
+	(sounds: Record<string, Sound | Toggle>): Attachment<HTMLElement> =>
+	(root) => {
+		for (const sound of Object.values(sounds)) {
+			if ('isOn' in sound) {
+				load(sound.on);
+				load(sound.off);
+			} else load(sound);
+		}
+		listenForUnlock();
+		const off = new AbortController();
+		const { signal } = off;
+		const soundFor = (target: EventTarget | null) => {
+			if (!(target instanceof Element)) return null;
+			for (const [selector, sound] of Object.entries(sounds)) {
+				const el = target.closest(selector);
+				if (!el || !root.contains(el) || el.matches(':disabled')) continue;
+				return 'isOn' in sound ? (sound.isOn(el) ? sound.off : sound.on) : sound;
+			}
+			return null;
+		};
+		root.addEventListener(
+			'pointerdown',
+			(down) => {
+				const sound = down.button === 0 && soundFor(down.target);
+				if (!sound) return;
+				play(sound, PRESS);
+				const up = (e: PointerEvent) => {
+					if (e.pointerId !== down.pointerId) return;
+					removeEventListener('pointerup', up, true);
+					removeEventListener('pointercancel', up, true);
+					play(sound, RELEASE);
+				};
+				addEventListener('pointerup', up, true);
+				addEventListener('pointercancel', up, true);
+			},
+			{ signal }
+		);
+		root.addEventListener(
+			'keydown',
+			(e) => {
+				const sound = !e.repeat && (e.key === 'Enter' || e.key === ' ') && soundFor(e.target);
+				if (!sound) return;
+				play(sound, PRESS);
+				setTimeout(() => play(sound, RELEASE), 90);
+			},
+			{ signal }
+		);
+		return () => off.abort();
+	};
+
 // macos caps lock and phone keyboards send keydown and keyup together
 const MIN_PRESS = 90;
+
+/** a press and release together, for a toggle that flips without being pressed */
+export function tap(sound: Sound) {
+	load(sound);
+	play(sound, PRESS);
+	setTimeout(() => play(sound, RELEASE), MIN_PRESS);
+}
 
 export const typingSound =
 	(keyboard: Keyboard): Attachment<HTMLElement> =>

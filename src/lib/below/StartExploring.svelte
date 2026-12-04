@@ -15,6 +15,7 @@
 	import { popIn } from './pop.ts';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { floatingWord } from '#lib/floating-word.ts';
+	import { burst, HEART_PATH } from '#lib/particles.ts';
 	import { buttonSound, SOUNDS } from '#lib/sounds.ts';
 	import { inlineSvg } from '#lib/inline-svg.ts';
 	import type { Attachment } from 'svelte/attachments';
@@ -142,8 +143,6 @@
 		[0.988, 0.153, -0.153, 0.988, 1212.258, 14.998]
 	];
 
-	const HEART =
-		'M12 21s-7.5-4.6-10-9.2C.3 8.4 2.4 4 6.4 4c2.3 0 3.9 1.3 5.6 3.2C13.7 5.3 15.3 4 17.6 4c4 0 6.1 4.4 4.4 7.8C19.5 16.4 12 21 12 21z';
 	const PINKS = ['#e11970', '#ff4f93', '#ff8fbd'];
 	type Heart = {
 		id: number;
@@ -170,21 +169,8 @@
 			[ox, oy] = [(event.clientX - box.left) / px, (event.clientY - box.top) / px];
 		}
 		if (!prefersReducedMotion.current) {
-			for (let k = 0; k < 11; k++) {
-				const angle = ((-90 + (Math.random() - 0.5) * 150) * Math.PI) / 180;
-				const distance = 70 + Math.random() * 120;
-				hearts.push({
-					id: nextHeart++,
-					ox,
-					oy,
-					dx: Math.cos(angle) * distance,
-					dy: Math.sin(angle) * distance,
-					spin: (Math.random() - 0.5) * 90,
-					size: 18 + Math.random() * 22,
-					delay: Math.random() * 70,
-					time: 800 + Math.random() * 400,
-					color: PINKS[k % PINKS.length]
-				});
+			for (const particle of burst(11)) {
+				hearts.push({ ...particle, id: nextHeart++, ox, oy, color: PINKS[particle.k % PINKS.length] });
 			}
 		}
 		voters.push(voterSpot(voters.length));
@@ -479,7 +465,7 @@
 					style:color={heart.color}
 					onanimationend={() => (hearts = hearts.filter((h) => h.id !== heart.id))}
 				>
-					<path d={HEART} fill="currentColor" />
+					<path d={HEART_PATH} fill="currentColor" />
 				</svg>
 			{/each}
 		</div>

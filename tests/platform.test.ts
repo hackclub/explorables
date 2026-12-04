@@ -1,0 +1,432 @@
+import { describe, expect, test } from 'vitest';
+import { BARE, Browser } from './helpers/browser.ts';
+import {
+	allProjects,
+	claimRows,
+	createProject,
+	createSignup,
+	createUser,
+	findProject,
+	findSignup,
+	findUser,
+	viewRows
+} from './helpers/db.ts';
+
+// the smallest valid PNG
+const PNG = new Blob(
+	[
+		Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+			'base64'
+		)
+	],
+	{ type: 'image/png' }
+);
+const FIELDS = {
+	title: 'Why is toast brown?',
+	play_url: 'https://ada.github.io/toast/',
+	source_url: 'https://github.com/ada/toast',
+	description: 'Maillard!'
+};
+
+// logged in with a username picked
+async function explorer(username = 'ada') {
+	const browser = new Browser();
+	await browser.logIn({ email: `${username}@example.com` });
+	await browser.post('/welcome', { username });
+	return browser;
+}
+
+describe('accounts', () => {
+	test('making a project sends you through login and picking a username', async () => {
+		const browser = new Browser();
+		expect((await browser.get('/projects/new')).location).toBe('/login?next=%2Fprojects%2Fnew');
+		await browser.logIn();
+		expect((await browser.get('/projects/new')).location).toBe('/welcome?next=%2Fprojects%2Fnew');
+		expect((await browser.post('/welcome?next=%2Fprojects%2Fnew', { username: 'ada' })).location).toBe('/projects/new');
+		expect((await browser.get('/projects/new')).status).toBe(200);
+	});
+
+	test('usernames are unique regardless of case', async () => {
+		await createUser('Orpheus');
+		const browser = new Browser();
+		await browser.logIn();
+		const page = await browser.post('/welcome', { username: 'orpheus' });
+		expect(page.status).toBe(400);
+		expect(page.texts('#username_error')).toEqual(['That username is taken.']);
+		expect((await browser.post('/welcome', { username: 'a b' })).status).toBe(400);
+	});
+
+	test('settings change the username and bio', async () => {
+		const browser = await explorer();
+		const saved = await browser.post('/settings?/profile', {
+			username: 'ada_l',
+			bio: 'I like engines.',
+			location: 'London'
+		});
+		expect(saved.location).toBe('/users/ada_l');
+		const profile = await browser.follow(saved);
+		expect(profile.texts('h1')).toEqual(['ada_l']);
+		expect(profile.texts('.bio')).toEqual(['I like engines.']);
+		expect(profile.texts('.profile-text p')).toContain('London');
+	});
+
+	test('your signup moved from /status into settings', async () => {
+		const signup = await createSignup();
+		const browser = await explorer();
+		expect((await browser.get('/status')).location).toBe('/settings');
+		const saved = await browser.post('/settings?/signup', {
+			project_link: signup.projectUrl,
+			address_line1: '15 Falls Rd',
+			city: 'Shelburne',
+			state: 'VT',
+			postal_code: '05482',
+			country: 'USA'
+		});
+		expect(saved.status).toBe(200);
+		expect((await findSignup(signup.id)).addressLine1).toBe('15 Falls Rd');
+	});
+});
+
+describe('projects', () => {
+	test('a draft stays private until it ships with a thumbnail', async () => {
+		const browser = await explorer();
+		const draft = await browser.postFiles('/projects/new', { ...FIELDS, intent: 'save' });
+		const path = draft.location ?? '';
+		expect(path).toMatch(/^\/projects\/[2-9a-hjkmnp-z]{8}$/);
+		expect((await new Browser().get(path)).status).toBe(404);
+		expect((await browser.get(path)).texts('.draft p')).toEqual(['Draft. Only you can see it. To ship it, add:']);
+
+		const noThumbnail = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship' });
+		expect(noThumbnail.status).toBe(400);
+		expect(noThumbnail.texts('#thumbnail_error')).toEqual(['Add a thumbnail before you ship.']);
+
+		const shipped = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: PNG });
+		expect(shipped.location).toBe(path);
+		const [project] = await allProjects();
+		expect(project.shippedAt).not.toBeNull();
+		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.png$/);
+
+		const explore = await new Browser().get('/explore');
+		expect(explore.texts('.card-title')).toContain('Why is toast brown?');
+		const thumbnail = await new Browser().get(`/uploads/${project.thumbnailKey}`);
+		expect(thumbnail.headers.get('content-type')).toBe('image/png');
+	});
+
+	test('a new project needs only a title, and shipping needs the links', async () => {
+		const browser = await explorer();
+		expect((await browser.postFiles('/projects/new', { intent: 'save' })).texts('#title_error')).toEqual([
+			'Give your explorable a title.'
+		]);
+		const path =
+			(await browser.postFiles('/projects/new', { title: 'Why do cats purr?', intent: 'save' })).location ?? '';
+		expect((await browser.get(path)).texts('.todo li')).toEqual([
+			'a link to play it',
+			'a link to the source code',
+			'a thumbnail'
+		]);
+		expect((await browser.post(`${path}?/ship`, {})).location).toBe(`${path}/edit`);
+		const noLinks = await browser.postFiles(`${path}/edit`, {
+			title: 'Why do cats purr?',
+			intent: 'ship',
+			thumbnail: PNG
+		});
+		expect([noLinks.texts('#play_url_error'), noLinks.texts('#source_url_error')]).toEqual([
+			['Add the link where your explorable runs.'],
+			['Add the link to your source code.']
+		]);
+	});
+
+	test('links must be https and somewhere else', async () => {
+		const browser = await explorer();
+		const path = (await browser.postFiles('/projects/new', { title: 'Why is toast brown?', intent: 'save' })).location;
+		for (const [play_url, message] of [
+			['http://ada.github.io/toast/', 'Use a full https:// link, like https://you.github.io/project.'],
+			['javascript:alert(1)', 'Use a full https:// link, like https://you.github.io/project.'],
+			['https://explorables.hackclub.com/explore', 'Link to where your explorable is hosted, not this site.']
+		]) {
+			const page = await browser.postFiles(`${path}/edit`, { ...FIELDS, play_url, intent: 'save' });
+			expect(page.texts('#play_url_error'), play_url).toEqual([message]);
+		}
+		const notImage = new Blob(['<svg onload=alert(1)>'], { type: 'image/png' });
+		const page = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'save', thumbnail: notImage });
+		expect(page.texts('#thumbnail_error')).toEqual(['Use a PNG, JPEG, WebP or GIF image.']);
+		expect((await allProjects()).map((p) => p.playUrl)).toEqual(['']);
+	});
+
+	test('takes a thumbnail of a few megabytes, as a phone screenshot can be', async () => {
+		const browser = await explorer();
+		const path = (await browser.postFiles('/projects/new', { title: 'Why is toast brown?', intent: 'save' })).location;
+		const big = new Blob([await PNG.arrayBuffer(), new Uint8Array(4 * 1024 * 1024)], { type: 'image/png' });
+		const page = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: big });
+		expect(page.location).toBe(path);
+		const tooBig = new Blob([await PNG.arrayBuffer(), new Uint8Array(5.5 * 1024 * 1024)], { type: 'image/png' });
+		const rejected = await browser.postFiles(`${path}/edit`, { ...FIELDS, intent: 'save', thumbnail: tooBig });
+		expect(rejected.texts('#thumbnail_error')).toEqual(['Use an image under 5 MB.']);
+	});
+
+	test('odd ids and page names are not found, not referral codes', async () => {
+		const browser = new Browser();
+		for (const path of ['/projects/abc', '/projects/1', '/projects/abcdefgi', '/users']) {
+			expect((await browser.get(path)).status, path).toBe(404);
+		}
+		expect((await browser.get('/projects')).location).toBe('/login?next=%2Fprojects');
+		expect((await browser.get('/prizes')).status).toBe(200);
+		expect((await browser.postJson('/projects/abc/view', {})).status).toBe(404);
+	});
+
+	test("you can't edit someone else's project", async () => {
+		const owner = await createUser('heidi');
+		const project = await createProject(owner.id);
+		const browser = await explorer();
+		expect((await browser.get(`/projects/${project.publicId}/edit`)).status).toBe(403);
+		expect((await browser.postFiles(`/projects/${project.publicId}/edit`, { ...FIELDS, intent: 'save' })).status).toBe(
+			403
+		);
+		expect((await findProject(project.id)).title).toBe('Why is the sky blue?');
+	});
+
+	test('likes and favorites toggle, and favorites show on your profile', async () => {
+		const owner = await createUser('heidi');
+		const project = await createProject(owner.id);
+		const browser = await explorer();
+		await browser.post(`/projects/${project.publicId}?/like`, { on: 'true' });
+		await browser.post(`/projects/${project.publicId}?/favorite`, { on: 'true' });
+		await browser.post(`/projects/${project.publicId}?/like`, { on: 'true' });
+		let page = await browser.get(`/projects/${project.publicId}`);
+		expect(page.all('.stat[aria-pressed=true]')).toHaveLength(2);
+		expect(page.texts('.stat')[0]).toMatch(/^1 likes/);
+
+		await browser.post(`/projects/${project.publicId}?/like`, { on: 'false' });
+		page = await browser.get(`/projects/${project.publicId}`);
+		expect(page.all('.stat[aria-pressed=true]')).toHaveLength(1);
+		expect((await browser.get('/users/ada')).texts('#favorites + .row-body .card-title')).toEqual([
+			'Why is the sky blue?'
+		]);
+
+		const loggedOut = await new Browser().post(`/projects/${project.publicId}?/like`, { on: 'true' });
+		expect(loggedOut.location).toMatch(/^\/login/);
+	});
+
+	test('views count each visitor once and skip the authors', async () => {
+		const owner = await createUser('heidi');
+		const project = await createProject(owner.id);
+		const visitor = new Browser();
+		const { view } = JSON.parse((await visitor.postJson(`/projects/${project.publicId}/view`, {})).text);
+		await visitor.postJson(`/projects/${project.publicId}/view`, { view, seconds: 12 });
+		await visitor.postJson(`/projects/${project.publicId}/view`, { view, seconds: 9000 });
+		await visitor.postJson(`/projects/${project.publicId}/view`, {});
+		expect(await viewRows()).toMatchObject([
+			{ project_id: project.id, seconds: 42 },
+			{ project_id: project.id, seconds: 0 }
+		]);
+		expect((await visitor.get(`/projects/${project.publicId}`)).texts('.stat')[2]).toMatch(/^1 views/);
+
+		const author = new Browser();
+		await author.logIn({ email: 'heidi@example.com' });
+		expect(JSON.parse((await author.postJson(`/projects/${project.publicId}/view`, {})).text)).toEqual({ view: null });
+	});
+
+	test('explore searches and filters by tag', async () => {
+		const owner = await createUser('heidi');
+		await createProject(owner.id, { title: 'Bread goes stale', tags: ['chemistry'] });
+		await createProject(owner.id, { title: 'Saturn has rings', tags: ['physics'] });
+		await createProject(owner.id, { title: 'Unshipped', tags: ['physics'], shippedAt: null });
+		const browser = new Browser();
+		expect((await browser.get('/explore?q=bread')).texts('.card-title')).toEqual(['Bread goes stale']);
+		expect((await browser.get('/explore?tag=physics')).texts('.card-title')).toEqual(['Saturn has rings']);
+		expect((await browser.get('/explore?all')).texts('.card-title')).toHaveLength(2);
+		expect((await browser.get('/explore')).texts('#tags-heading + .tag-cloud a')).toHaveLength(2);
+	});
+});
+
+describe('teams', () => {
+	// drops the avatar's initial
+	const members = (page: { texts(selector: string): string[] }) =>
+		page.texts('.team-members li').map((text) => text.replace(/^\S /, ''));
+
+	async function draftWithInvite() {
+		const ada = await explorer('ada');
+		const path = (await ada.postFiles('/projects/new', { ...FIELDS, intent: 'save' })).location ?? '';
+		const invite = (await ada.get(path)).document.querySelector<HTMLInputElement>('#invite-link')?.value ?? '';
+		return { ada, path, invite: new URL(invite).pathname };
+	}
+
+	test('an invite link adds up to three people, who can all edit and see the draft', async () => {
+		const { ada, path, invite } = await draftWithInvite();
+		expect(invite).toMatch(/^\/join\/[2-9a-hjkmnp-z]{12}$/);
+
+		const ben = await explorer('ben');
+		expect((await ben.get(path)).status).toBe(404);
+		expect((await ben.get(invite)).texts('.join-lead')).toEqual(['Why is toast brown? by ada']);
+		expect((await ben.post(invite, {})).location).toBe(path);
+		expect((await ben.get(path)).texts('.draft p')).toEqual(['Draft. Only your team can see it. To ship it, add:']);
+		expect((await ben.postFiles(`${path}/edit`, { ...FIELDS, title: 'Toast!', intent: 'save' })).location).toBe(path);
+
+		const cy = await explorer('cyd');
+		await cy.post(invite, {});
+		const team = await ada.get(path);
+		expect(members(team)).toEqual(['ada (you) Leave', 'ben Remove', 'cyd Remove']);
+		expect(team.texts('.team-note')).toEqual(['Your team is full.']);
+
+		const dee = await explorer('dee');
+		expect((await dee.get(invite)).texts('.join-problem')).toEqual(['The team is full.']);
+		await dee.post(invite, {});
+		expect((await dee.get(path)).status).toBe(404);
+	});
+
+	test('only the creator removes people, anyone else can leave, and the last one stays', async () => {
+		const { ada, path, invite } = await draftWithInvite();
+		const ben = await explorer('ben');
+		await ben.post(invite, {});
+		const benId = (await findUser('ben')).id;
+		const adaId = (await findUser('ada')).id;
+
+		expect(members(await ben.get(path))).toEqual(['ada', 'ben (you) Leave']);
+		expect((await ben.post(`${path}?/remove`, { member: adaId })).status).toBe(403);
+
+		expect((await ada.post(`${path}?/remove`, { member: benId })).status).toBe(200);
+		expect((await ben.get(path)).status).toBe(404);
+
+		await ben.post(invite, {});
+		expect((await ada.post(`${path}?/leave`, {})).location).toBe('/projects');
+		expect(members(await ben.get(path))).toEqual(['ben (you)']);
+		expect((await ben.post(`${path}?/leave`, {})).status).toBe(400);
+	});
+
+	test('a new link retires the old one, and shipping locks the team', async () => {
+		const { ada, path, invite } = await draftWithInvite();
+		await ada.post(`${path}?/resetInvite`, {});
+		expect((await (await explorer('ben')).get(invite)).status).toBe(404);
+
+		const fresh = new URL((await ada.get(path)).document.querySelector<HTMLInputElement>('#invite-link')?.value ?? '')
+			.pathname;
+		await ada.postFiles(`${path}/edit`, { ...FIELDS, intent: 'ship', thumbnail: PNG });
+		expect((await ada.get(path)).all('.team')).toHaveLength(0);
+		const cy = await explorer('cyd');
+		expect((await cy.get(fresh)).texts('.join-problem')).toEqual(['It already shipped.']);
+		await cy.post(fresh, {});
+		expect((await allProjects()).length).toBe(1);
+		expect((await cy.get('/projects')).texts('.card-title')).toEqual([]);
+	});
+});
+
+describe('home', () => {
+	test('before launch the platform is hidden from everyone but admins', async () => {
+		const closed = new Browser(BARE);
+		for (const path of ['/explore', '/prizes', '/resources', '/projects/new']) {
+			expect((await closed.get(path)).status, path).toBe(404);
+		}
+		expect((await closed.post('/prizes/magazine', {})).status).toBe(404);
+		const landing = await closed.get('/');
+		expect(landing.texts('.landing-form button')).toEqual(['RSVP!']);
+		expect(landing.all('a[href="/explore"]')).toHaveLength(0);
+		const open = await new Browser().get('/');
+		expect(open.texts('.landing-form button')).toEqual(['Get started!']);
+	});
+
+	test('explorers land on Explore, and the landing stays at /about', async () => {
+		expect((await new Browser().get('/')).status).toBe(200);
+		const browser = await explorer();
+		expect((await browser.get('/')).location).toBe('/explore');
+		expect((await browser.get('/?ref=hourofai')).location).toBe('/explore');
+		expect((await browser.get('/about')).status).toBe(200);
+		expect((await browser.get('/stickers')).status).toBe(200);
+	});
+
+	test('explorers without a project get a big start button on Explore', async () => {
+		const browser = await explorer();
+		expect((await browser.get('/explore')).texts('.sky-body .button')).toEqual(['Start your first explorable!']);
+		await browser.postFiles('/projects/new', { title: 'Why do cats purr?', intent: 'save' });
+		expect((await browser.get('/explore')).texts('.sky-body .button')).toEqual([]);
+	});
+
+	test('my projects lists drafts too', async () => {
+		const browser = await explorer();
+		await browser.postFiles('/projects/new', { ...FIELDS, intent: 'save' });
+		const page = await browser.get('/projects');
+		expect(page.texts('.card-title')).toEqual(['Why is toast brown?']);
+		expect(page.texts('.card-draft')).toEqual(['Draft']);
+	});
+});
+
+describe('embedding', () => {
+	test('a project that refuses framing links out instead', async () => {
+		const ada = await createUser('ada');
+		const embedded = await createProject(ada.id);
+		const linked = await createProject(ada.id, { embed: false });
+		expect((await new Browser().get(`/projects/${embedded.publicId}`)).all('.theater iframe')).toHaveLength(1);
+		const page = await new Browser().get(`/projects/${linked.publicId}`);
+		expect(page.all('.theater iframe')).toHaveLength(0);
+		expect(page.texts('.link-out a')).toEqual(['Play on ada.github.io \u2197']);
+	});
+
+	test('only admins can check embedding again', async () => {
+		const project = await createProject((await createUser('ada')).id);
+		expect((await (await explorer('bob')).post(`/projects/${project.publicId}?/recheck`, {})).status).toBe(403);
+	});
+});
+
+describe('prizes', () => {
+	const ADDRESS = {
+		ship_name: 'Ada L.',
+		phone: '+1 802 555 0100',
+		address_line1: '15 Falls Rd',
+		city: 'Shelburne',
+		state: 'VT',
+		postal_code: '05482',
+		country: 'USA'
+	};
+
+	test('claims spend reviewed tokens one prize at a time, never more than you have', async () => {
+		const browser = await explorer();
+		const ada = await findUser('ada');
+		await createProject(ada.id, { reviewedAt: new Date(), reviewedBy: 'test', tokens: 2 });
+		await createProject(ada.id, { tokens: 5 });
+
+		expect((await browser.get('/prizes/nope')).status).toBe(404);
+		expect((await browser.post('/prizes/flipper-zero', ADDRESS)).status).toBe(409);
+		expect((await browser.post('/prizes/magazine', { city: 'Shelburne' })).status).toBe(422);
+		expect(await claimRows()).toEqual([]);
+
+		expect((await browser.post('/prizes/magazine', ADDRESS)).location).toBe('/prizes?claimed=magazine');
+		await browser.post('/prizes/pinecil', ADDRESS);
+		expect(await claimRows()).toEqual([
+			{ prize: 'magazine', quantity: 1, tokens: 1 },
+			{ prize: 'pinecil', quantity: 1, tokens: 1 }
+		]);
+		expect((await browser.post('/prizes/magazine', ADDRESS)).status).toBe(409);
+		expect((await browser.get('/prizes/magazine')).all('input[name=address_line1][value="15 Falls Rd"]')).toHaveLength(
+			1
+		);
+		expect((await new Browser().post('/prizes/magazine', ADDRESS)).location).toBe('/login?next=%2Fprizes%2Fmagazine');
+	});
+
+	test("checkout fills in Hack Club Auth's address and saves the one you ship to", async () => {
+		const browser = new Browser();
+		await browser.logIn({
+			address: {
+				street_address: '15 Falls Road\nUnit 2',
+				locality: 'Shelburne',
+				region: 'VT',
+				postal_code: '05482',
+				country: 'US'
+			}
+		});
+		await browser.post('/welcome', { username: 'ada' });
+		const checkout = await browser.get('/prizes/magazine');
+		const value = (name: string) => checkout.all(`input[name=${name}]`)[0]?.getAttribute('value');
+		expect([value('address_line1'), value('address_line2'), value('city'), value('country')]).toEqual([
+			'15 Falls Road',
+			'Unit 2',
+			'Shelburne',
+			'US'
+		]);
+
+		await createProject((await findUser('ada')).id, { reviewedAt: new Date(), reviewedBy: 'test', tokens: 1 });
+		await browser.post('/prizes/magazine', { ...ADDRESS, address_line1: '1 New Rd' });
+		expect((await findUser('ada')).addressLine1).toBe('1 New Rd');
+		const settings = await browser.get('/settings');
+		expect(settings.all('input[name=address_line1][value="1 New Rd"]')).toHaveLength(1);
+	});
+});

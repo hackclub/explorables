@@ -1,0 +1,14 @@
+<script lang="ts">
+	import { formatSlackDate } from './dates';
+	import { getRendererOptions } from './options.svelte';
+
+	let { ts, format, link, fallback }: { ts: number | string; format: string; link?: string; fallback?: string } =
+		$props();
+
+	const options = getRendererOptions();
+	const text = $derived(formatSlackDate(ts, format, { fallback, time24: options.time24 }));
+</script>
+
+{#if link}<a target="_blank" class="c-link" data-qa="mrkdwn_date" href={link} rel="noopener noreferrer">
+		{text}
+	</a>{:else}<span data-qa="mrkdwn_date" class="c-mrkdwn__date">{text}</span>{/if}

@@ -4,7 +4,7 @@ The site for Hack Club's Explorables Challenge, built with SvelteKit and Postgre
 
 ```sh
 pnpm install && createdb explorables && createdb explorables_test && cp .env.example .env && pnpm db:migrate  # first time
-pnpm dev                              # http://localhost:4321
+pnpm dev                              # http://localhost:4321, with a mock HCA
 pnpm format && pnpm verify            # before committing
 pnpm db:generate && pnpm db:migrate   # after changing src/lib/server/db/schema.ts
 pnpm og-image && pnpm educator-guide  # with pnpm dev running, after changing the hero or the guide
@@ -24,6 +24,6 @@ The site uses others' work under these licenses (each license's terms also sit b
   the [SIL Open Font License 1.1](https://openfontlicense.org) (`OFL.txt` beside each).
 - Example screenshots (`src/lib/assets/images/below/example-*.png`): pictures of the explorables they link to, by
   their creators, who are named on the page.
-- Prize photos (`src/lib/assets/images/below/prize-*.webp`): product photos of the prizes, which belong to their
-  makers. Cut out, turned and resized.
+- Prize photos (`src/lib/assets/images/below/prize-*.webp`, `src/lib/assets/images/prizes/`): product photos of the
+  prizes, which belong to their makers. Cut out, turned and resized.
 - Logos: Hour of AI, CodeAI and OpenAI's logos belong to them.

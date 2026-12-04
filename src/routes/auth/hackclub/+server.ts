@@ -22,5 +22,5 @@ export const POST: RequestHandler = async ({ request, url, cookies }) => {
 		secure,
 		sameSite: 'lax' // strict would drop it on the top-level redirect back from Hack Club Auth
 	});
-	redirect(303, authorizeUrl, { external: [authorizeUrl.origin] });
+	redirect(303, authorizeUrl, typeof authorizeUrl === 'string' ? undefined : { external: [authorizeUrl.origin] });
 };

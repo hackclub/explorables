@@ -1,0 +1,309 @@
+import { randomBytes } from 'node:crypto';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { type ProjectValues, STARTER_TAGS } from '#lib/project-form.ts';
+import { postThread } from './comments.ts';
+import { db } from './db/index.ts';
+import { favorites, likes, projectAuthors, projects, projectViews } from './db/schema.ts';
+import { newPublicId } from './public-id.ts';
+import { IMAGE_TYPES, type ImageType, objectUrl, putObject } from './storage.ts';
+
+export type Author = { id: string; username: string; slackId: string | null };
+export type ProjectCard = {
+	id: number;
+	publicId: string;
+	title: string;
+	thumbnailUrl: string | null;
+	authors: Author[];
+	shipped: boolean;
+};
+
+type CardRow = {
+	id: number;
+	public_id: string;
+	title: string;
+	thumbnail_key: string | null;
+	authors: Author[] | null;
+	shipped: boolean;
+};
+
+const toCard = (row: CardRow): ProjectCard => ({
+	id: row.id,
+	publicId: row.public_id,
+	title: row.title,
+	thumbnailUrl: row.thumbnail_key ? objectUrl(row.thumbnail_key) : null,
+	authors: row.authors ?? [],
+	shipped: row.shipped
+});
+
+const AUTHORS = sql`(
+	select json_agg(json_build_object('id', u.id, 'username', u.username, 'slackId', u.slack_id) order by u.id = p.created_by desc, pa.position, pa.created_at)
+	from project_authors pa join users u on u.id = pa.user_id
+	where pa.project_id = p.id
+)`;
+const SCORE = sql`(
+	(select count(*) from likes l where l.project_id = p.id) + (select count(*) from favorites f where f.project_id = p.id)
+)`;
+
+async function cards(where: SQL, order: SQL, limit: number, offset = 0): Promise<ProjectCard[]> {
+	const rows = await db.execute<CardRow>(sql`
+		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.shipped_at is not null as shipped
+		from projects p
+		where ${where}
+		order by ${order}
+		limit ${limit} offset ${offset}`);
+	return rows.map(toCard);
+}
+
+const SHIPPED = sql`p.shipped_at is not null`;
+
+export const newestProjects = (limit = 12, offset = 0) => cards(SHIPPED, sql`p.shipped_at desc`, limit, offset);
+
+export const featuredProjects = (limit = 12) =>
+	cards(sql`${SHIPPED} and p.featured_at is not null`, sql`p.featured_at desc`, limit);
+
+export const topProjects = (limit = 12) =>
+	cards(
+		SHIPPED,
+		sql`${SCORE} desc, (select count(distinct v.visitor_id) from project_views v where v.project_id = p.id) desc, p.shipped_at desc`,
+		limit
+	);
+
+export function searchProjects({ q, tag }: { q: string; tag: string }, limit: number, offset: number) {
+	const filters = [SHIPPED];
+	if (q) {
+		const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+		filters.push(sql`(p.title ilike ${pattern} or p.description ilike ${pattern})`);
+	}
+	if (tag) filters.push(sql`${tag} = any(p.tags)`);
+	return cards(sql.join(filters, sql` and `), sql`p.shipped_at desc`, limit, offset);
+}
+
+export async function countProjects({ q, tag }: { q: string; tag: string } = { q: '', tag: '' }) {
+	const filters = [SHIPPED];
+	if (q) {
+		const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+		filters.push(sql`(p.title ilike ${pattern} or p.description ilike ${pattern})`);
+	}
+	if (tag) filters.push(sql`${tag} = any(p.tags)`);
+	const [row] = await db.execute<{ n: number }>(
+		sql`select count(*)::int as n from projects p where ${sql.join(filters, sql` and `)}`
+	);
+	return row.n;
+}
+
+export const projectsBy = (userId: string, { drafts }: { drafts: boolean }) =>
+	cards(
+		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId})${drafts ? sql`` : sql` and ${SHIPPED}`}`,
+		sql`p.shipped_at desc nulls first, p.created_at desc`,
+		50
+	);
+
+export async function hasProjects(userId: string) {
+	const [row] = await db.execute<{ any: boolean }>(
+		sql`select exists (select 1 from project_authors where user_id = ${userId}) as any`
+	);
+	return row.any;
+}
+
+export const favoritesOf = (userId: string) =>
+	cards(
+		sql`${SHIPPED} and exists (select 1 from favorites f where f.project_id = p.id and f.user_id = ${userId})`,
+		sql`(select f.created_at from favorites f where f.project_id = p.id and f.user_id = ${userId}) desc`,
+		50
+	);
+
+// drizzle spreads a JS array into a tuple, so tags travel as JSON
+const textArray = (values: string[]) => sql`array(select jsonb_array_elements_text(${JSON.stringify(values)}::jsonb))`;
+
+export const similarProjects = (projectId: number, tags: string[], limit = 4) =>
+	tags.length
+		? cards(
+				sql`${SHIPPED} and p.id <> ${projectId} and p.tags && ${textArray(tags)}`,
+				sql`cardinality(array(select unnest(p.tags) intersect select unnest(${textArray(tags)}))) desc, ${SCORE} desc`,
+				limit
+			)
+		: cards(sql`${SHIPPED} and p.id <> ${projectId}`, sql`${SCORE} desc, p.shipped_at desc`, limit);
+
+export async function randomProjectId(): Promise<string | null> {
+	const [row] = await db.execute<{ public_id: string }>(
+		sql`select public_id from projects where shipped_at is not null order by random() limit 1`
+	);
+	return row?.public_id ?? null;
+}
+
+/** popular tags first, topped up with starter tags */
+export async function tagSuggestions(count = 16) {
+	const popular = (await popularTags(count)).map((t) => t.tag);
+	return [...new Set([...popular, ...STARTER_TAGS])].slice(0, count);
+}
+
+export async function popularTags(limit = 24): Promise<{ tag: string; count: number }[]> {
+	return [
+		...(await db.execute<{ tag: string; count: number }>(sql`
+			select tag, count(*)::int as count
+			from projects, unnest(tags) as tag
+			where shipped_at is not null
+			group by tag
+			order by count desc, tag
+			limit ${limit}`))
+	];
+}
+
+export async function getProject(publicId: string, viewerId: string | null) {
+	const [row] = await db.execute<{
+		id: number;
+		public_id: string;
+		title: string;
+		description: string;
+		play_url: string;
+		source_url: string;
+		thumbnail_key: string | null;
+		embed: boolean;
+		tags: string[];
+		shipped_at: Date | null;
+		created_by: string | null;
+		featured_at: Date | null;
+		slack_channel: string | null;
+		slack_thread_ts: string | null;
+		slack_error: string | null;
+		created_at: Date;
+		authors: Author[] | null;
+		likes: number;
+		favorites: number;
+		views: number;
+		liked: boolean;
+		favorited: boolean;
+	}>(sql`
+		select p.*, ${AUTHORS} as authors,
+			(select count(*)::int from likes l where l.project_id = p.id) as likes,
+			(select count(*)::int from favorites f where f.project_id = p.id) as favorites,
+			(select count(distinct v.visitor_id)::int from project_views v where v.project_id = p.id) as views,
+			exists (select 1 from likes l where l.project_id = p.id and l.user_id = ${viewerId}) as liked,
+			exists (select 1 from favorites f where f.project_id = p.id and f.user_id = ${viewerId}) as favorited
+		from projects p
+		where p.public_id = ${publicId}`);
+	if (!row) return null;
+	return {
+		id: row.id,
+		publicId: row.public_id,
+		title: row.title,
+		description: row.description,
+		playUrl: row.play_url,
+		sourceUrl: row.source_url,
+		embed: row.embed,
+		thumbnailUrl: row.thumbnail_key ? objectUrl(row.thumbnail_key) : null,
+		tags: row.tags,
+		shippedAt: row.shipped_at ? new Date(row.shipped_at) : null,
+		createdBy: row.created_by,
+		featured: Boolean(row.featured_at),
+		slackChannel: row.slack_channel,
+		slackThreadTs: row.slack_thread_ts,
+		slackError: row.slack_error,
+		createdAt: new Date(row.created_at),
+		authors: row.authors ?? [],
+		likes: row.likes,
+		favorites: row.favorites,
+		views: row.views,
+		liked: row.liked,
+		favorited: row.favorited
+	};
+}
+export type FullProject = NonNullable<Awaited<ReturnType<typeof getProject>>>;
+
+export const isAuthor = (project: FullProject, userId: string | undefined) =>
+	Boolean(userId && project.authors.some((author) => author.id === userId));
+
+export async function createProject(userId: string, values: ProjectValues & { embed: boolean }) {
+	return db.transaction(async (tx) => {
+		const [project] = await tx
+			.insert(projects)
+			.values({ ...values, publicId: newPublicId(), createdBy: userId })
+			.returning({ id: projects.id, publicId: projects.publicId });
+		await tx.insert(projectAuthors).values({ projectId: project.id, userId });
+		return project;
+	});
+}
+
+export async function updateProject(
+	id: number,
+	values: Partial<ProjectValues> & { shippedAt?: Date; embed?: boolean }
+) {
+	await db
+		.update(projects)
+		.set({ ...values, updatedAt: new Date() })
+		.where(eq(projects.id, id));
+}
+
+export async function shipProject(id: number, origin: string) {
+	const shipped = await db
+		.update(projects)
+		.set({ shippedAt: new Date(), updatedAt: new Date() })
+		.where(and(eq(projects.id, id), sql`${projects.shippedAt} is null`))
+		.returning({ id: projects.id });
+	if (shipped.length) await postThread(id, origin);
+}
+
+export async function saveThumbnail(
+	project: { id: number; publicId: string },
+	bytes: Uint8Array<ArrayBuffer>,
+	type: ImageType
+) {
+	const key = `thumbnails/${project.publicId}-${randomBytes(6).toString('hex')}.${IMAGE_TYPES[type]}`;
+	await putObject(key, bytes, type);
+	await db.update(projects).set({ thumbnailKey: key, updatedAt: new Date() }).where(eq(projects.id, project.id));
+}
+
+export async function setReaction(kind: 'like' | 'favorite', projectId: number, userId: string, on: boolean) {
+	const table = kind === 'like' ? likes : favorites;
+	if (on) await db.insert(table).values({ projectId, userId }).onConflictDoNothing();
+	else await db.delete(table).where(and(eq(table.projectId, projectId), eq(table.userId, userId)));
+}
+
+export async function startView(projectId: number, visitorId: string, userId: string | null): Promise<string> {
+	const [view] = await db
+		.insert(projectViews)
+		.values({ projectId, visitorId, userId })
+		.returning({ id: projectViews.id });
+	return view.id;
+}
+
+// a beat covers at most 30 seconds, so a tab left open can't add more than it was watched
+export async function addViewSeconds(viewId: string, visitorId: string, seconds: number) {
+	const clamped = Math.max(0, Math.min(30, Math.round(seconds)));
+	await db
+		.update(projectViews)
+		.set({ seconds: sql`${projectViews.seconds} + ${clamped}`, updatedAt: new Date() })
+		.where(and(eq(projectViews.id, viewId), eq(projectViews.visitorId, visitorId)));
+}
+
+export type Activity = {
+	kind: 'liked' | 'favorited' | 'shipped' | 'joined';
+	at: Date;
+	project: { publicId: string; title: string } | null;
+};
+
+export async function activityOf(userId: string, limit = 6): Promise<Activity[]> {
+	const rows = await db.execute<{
+		kind: Activity['kind'];
+		at: Date;
+		public_id: string | null;
+		title: string | null;
+	}>(sql`
+		(select 'liked' as kind, l.created_at as at, p.public_id, p.title from likes l join projects p on p.id = l.project_id
+			where l.user_id = ${userId} and p.shipped_at is not null)
+		union all
+		(select 'favorited', f.created_at, p.public_id, p.title from favorites f join projects p on p.id = f.project_id
+			where f.user_id = ${userId} and p.shipped_at is not null)
+		union all
+		(select 'shipped', p.shipped_at, p.public_id, p.title from project_authors pa join projects p on p.id = pa.project_id
+			where pa.user_id = ${userId} and p.shipped_at is not null)
+		union all
+		(select 'joined', u.created_at, null, null from users u where u.id = ${userId})
+		order by at desc
+		limit ${limit}`);
+	return rows.map((row) => ({
+		kind: row.kind,
+		at: new Date(row.at),
+		project: row.public_id ? { publicId: row.public_id, title: row.title ?? '' } : null
+	}));
+}

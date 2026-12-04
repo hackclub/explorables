@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '#lib/styles/educator-guide.css';
 	import type { Attachment } from 'svelte/attachments';
 	import foliageLeft from '#lib/assets/images/landing/foliage-left.png';
@@ -168,8 +169,10 @@
 				<strong>Who:</strong> Teens aged 13 to 18 (inclusive), anywhere in the world. No prior coding experience required.
 			</li>
 			<li>
-				<strong>When:</strong> The challenge opens on Monday, December 7, 2026, during Computer Science Education Week, and
-				runs into the new year. Students can sign up now to be notified.
+				<strong>When:</strong> The challenge opens on Monday, December 7, 2026, during Computer Science Education Week,
+				and runs into the new year. {page.data.platform
+					? 'Students can start now.'
+					: 'Students can sign up now to be notified.'}
 			</li>
 			<li><strong>Cost:</strong> Free!</li>
 			<li>

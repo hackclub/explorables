@@ -1,0 +1,36 @@
+display_information:
+  name: Explorables
+  description: https://explorables.hackclub.com
+  background_color: "#1f1976"
+features:
+  bot_user:
+    display_name: Explorables
+    always_online: false
+oauth_config:
+  redirect_urls:
+    - https://explorables.hackclub.com/slack/callback
+  scopes:
+    user:
+      - chat:write
+    bot:
+      - chat:write
+      - channels:history
+      - channels:read
+      - groups:history
+      - groups:read
+      - channels:write.invites
+      - groups:write.invites
+      - users:read
+      - emoji:read
+  pkce_enabled: false
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.channels
+      - message.groups
+    request_url: https://explorables.hackclub.com/slack/events
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  is_mcp_enabled: false
+  token_rotation_enabled: false
+  app_level_token_rotation_enabled: false

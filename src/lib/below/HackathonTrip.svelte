@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import './below.css';
 	import './trip.css';
 	import trailLeft from '#lib/assets/images/below/trail-trip-left.svg?raw';
@@ -50,7 +51,7 @@
 		<p class="at below-copy trip-copy" style:--x="519" style:--y="716" style:--width="846">
 			The top 50 participants* will be invited to an all-expenses-paid hackathon in <strong>San Francisco</strong> in
 			<strong>March 2027</strong>: flights, food, and lodging covered.<br /><br />
-			Sign up to learn more.
+			{page.data.platform ? 'Start building to earn your spot.' : 'Sign up to learn more.'}
 		</p>
 		<EmailSignup
 			id="trip-email"

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './below.css';
 	import './explore.css';
+	import { page } from '$app/state';
 	import { Program } from '#lib/program.ts';
 	import { floatingWord } from '#lib/floating-word.ts';
 	import type { ComponentProps } from 'svelte';
@@ -29,7 +30,11 @@
 		<div class="below-dashes explore-underline" style:--y="345.3" style:--color="var(--sky-blue)"></div>
 		<div class="at below-copy explore-copy" style:--x="425" style:--y="396.3" style:--width="1070">
 			<p>Explain why bread goes stale, or why Saturn has rings, or why your lunch line is so long. We don't judge.</p>
-			<p>Sign up to get notified when we launch on <strong>December 7</strong>.</p>
+			{#if page.data.platform}
+				<p>Make one and earn prizes, starting now.</p>
+			{:else}
+				<p>Sign up to get notified when we launch on <strong>December 7</strong>.</p>
+			{/if}
 		</div>
 		<EmailSignup
 			id="explore-email"

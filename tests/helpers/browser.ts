@@ -1,6 +1,6 @@
 import { parseHTML } from 'linkedom';
 
-export const PORTS = { app: 4501, bare: 4502, hca: 4503 };
+export const PORTS = { app: 4501, bare: 4502, hca: 4503, slack: 4504 };
 const APP = `http://localhost:${PORTS.app}`;
 export const BARE = `http://localhost:${PORTS.bare}`;
 
@@ -48,8 +48,14 @@ export class Browser {
 		{
 			method = 'GET',
 			form,
+			body,
 			headers = {}
-		}: { method?: string; form?: Record<string, string>; headers?: Record<string, string> } = {}
+		}: {
+			method?: string;
+			form?: Record<string, string>;
+			body?: FormData | string;
+			headers?: Record<string, string>;
+		} = {}
 	): Promise<Page> {
 		const url = new URL(path, this.base);
 		// SvelteKit answers a form post that doesn't accept text/html with JSON
@@ -65,6 +71,10 @@ export class Browser {
 			init.body = new URLSearchParams(form);
 			init.headers['content-type'] = 'application/x-www-form-urlencoded';
 			// SvelteKit rejects form posts from other origins
+			init.headers.origin ??= url.origin;
+		}
+		if (body) {
+			init.body = body;
 			init.headers.origin ??= url.origin;
 		}
 		const response = await fetch(url, init);
@@ -86,6 +96,21 @@ export class Browser {
 		return this.request(path, { method: 'POST', form, headers });
 	}
 
+	// a multipart form post, for file uploads
+	postFiles(path: string, fields: Record<string, string | Blob>) {
+		const body = new FormData();
+		for (const [name, value] of Object.entries(fields)) body.append(name, value);
+		return this.request(path, { method: 'POST', body });
+	}
+
+	postJson(path: string, value: unknown) {
+		return this.request(path, {
+			method: 'POST',
+			body: JSON.stringify(value),
+			headers: { 'content-type': 'application/json' }
+		});
+	}
+
 	follow(page: Page) {
 		if (!page.location) throw new Error(`not a redirect: ${page.status}`);
 		return this.get(page.location);
@@ -97,12 +122,15 @@ export class Browser {
 		sub = `hca-${email}`,
 		givenName = 'Ada',
 		slackId,
+		address,
 		origin = '/status'
 	}: {
 		email?: string;
 		sub?: string;
 		givenName?: string;
 		slackId?: string;
+		/** an OIDC address claim */
+		address?: Record<string, string>;
 		origin?: string;
 	} = {}): Promise<Page> {
 		const start = await this.post('/auth/hackclub', { origin });
@@ -111,6 +139,7 @@ export class Browser {
 		authorize.searchParams.set('sub', sub);
 		authorize.searchParams.set('given_name', givenName);
 		if (slackId) authorize.searchParams.set('slack_id', slackId);
+		if (address) authorize.searchParams.set('address', JSON.stringify(address));
 		const back = await fetch(authorize, { redirect: 'manual' });
 		return this.get(back.headers.get('location') ?? '');
 	}

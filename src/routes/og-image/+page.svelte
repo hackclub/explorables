@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	// scripts/og-image.js shoots this into static/og-image.png
 	import '#lib/styles/landing.css';
 	import cursorSvg from '#lib/assets/images/landing/cursor.svg?raw';
@@ -31,7 +32,9 @@
 			<span class="landing-line">get free prizes!</span>
 		</h1>
 		<p class="landing-copy">{before}<em>anything</em>{after}</p>
-		<p class="landing-copy">RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
+		{#if !page.data.platform}
+			<p class="landing-copy">RSVP to get notified when we launch on <strong>{Program.LAUNCH_DATE}.</strong></p>
+		{/if}
 	</main>
 	<section class="landing-stickers">
 		<svg class="landing-stickers-star" viewBox="-280 680 900 559" aria-hidden="true"><path d={STAR_PATH} /></svg>

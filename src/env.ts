@@ -18,6 +18,49 @@ export const variables = defineEnvVars({
 		description: 'Slack user IDs allowed into /admin, comma or space separated.',
 		schema: (value) => new Set(list(value).map((id) => id.toUpperCase()))
 	},
+	R2_ACCOUNT_ID: {
+		description: 'Cloudflare account ID for the R2 bucket that holds thumbnails. Without R2, uploads go to .uploads/.',
+		schema: optional
+	},
+	R2_ACCESS_KEY_ID: { description: 'R2 API token access key ID.', schema: optional },
+	R2_SECRET_ACCESS_KEY: { description: 'R2 API token secret access key.', schema: optional },
+	R2_BUCKET: { description: 'R2 bucket name.', schema: optional },
+	R2_PUBLIC_URL: {
+		description: "The bucket's public base URL (its r2.dev or custom domain), with no trailing slash.",
+		schema: (value) => optional(value)?.replace(/\/+$/, '')
+	},
+	SLACK_BOT_TOKEN: {
+		description: "The Slack app's bot token (xoxb-). Without it, projects get no comments thread.",
+		schema: optional
+	},
+	SLACK_SIGNING_SECRET: { description: "The Slack app's signing secret, for its events.", schema: optional },
+	SLACK_CLIENT_ID: { description: "The Slack app's client ID, for connecting Slack accounts.", schema: optional },
+	SLACK_CLIENT_SECRET: {
+		description: "The Slack app's client secret. Also encrypts the saved Slack tokens.",
+		schema: optional
+	},
+	SLACK_COMMENTS_CHANNEL: {
+		description: 'ID of the channel that holds a thread per shipped project (C...).',
+		schema: optional
+	},
+	SLACK_SESSION_TOKEN: {
+		description:
+			"A throwaway Slack account's browser session token (xoxc-), for chat.slugifyUrl, which takes nothing else.",
+		schema: optional
+	},
+	SLACK_SESSION_COOKIE: { description: "That session's d cookie (xoxd-).", schema: optional },
+	SLACK_API_URL: {
+		description: 'Where Slack is (a local mock in development and tests).',
+		schema: (value) => (optional(value) ?? 'https://slack.com').replace(/\/+$/, '')
+	},
+	PLATFORM: {
+		description: "Set to 'open' at launch; until then only admins see Explore, projects, profiles and prizes.",
+		schema: (value) => value?.trim() === 'open'
+	},
+	EMBED_CHECK: {
+		description: "Set to 'off' to skip asking play links whether they allow framing (tests do).",
+		schema: (value) => value?.trim() !== 'off'
+	},
 	EXTRA_HOSTS: {
 		description:
 			'Hostnames to answer for besides *.hackclub.com and *.k.hackclub.dev, comma separated (like a preview).',

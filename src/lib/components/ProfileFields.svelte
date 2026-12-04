@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import TextField from './TextField.svelte';
-	import { ADDRESS_FIELDS, type AddressField, type Errors, MAX_LENGTH } from '#lib/signup-form.ts';
+	import { ADDRESS_FIELDS, ADDRESS_LABELS, type AddressField, type Errors, MAX_LENGTH } from '#lib/signup-form.ts';
 
 	type Props = {
 		values: { project_link: string } & Partial<Record<AddressField, string | null>>;
@@ -11,14 +11,6 @@
 	};
 	let { values, errors, beforeProject, afterProject }: Props = $props();
 
-	const ADDRESS: Record<AddressField, [label: string, autocomplete: HTMLInputElement['autocomplete']]> = {
-		address_line1: ['Address', 'address-line1'],
-		address_line2: ['Address line 2', 'address-line2'],
-		city: ['City', 'address-level2'],
-		state: ['State / region', 'address-level1'],
-		postal_code: ['ZIP / postal code', 'postal-code'],
-		country: ['Country', 'country-name']
-	};
 	const addressOpen = $derived(ADDRESS_FIELDS.some((field) => values[field] || errors[field]));
 </script>
 
@@ -45,10 +37,10 @@
 	{#each ADDRESS_FIELDS as field (field)}
 		<TextField
 			{field}
-			label={ADDRESS[field][0]}
+			label={ADDRESS_LABELS[field][0]}
 			value={values[field]}
 			error={errors[field]}
-			autocomplete={ADDRESS[field][1]}
+			autocomplete={ADDRESS_LABELS[field][1]}
 			maxlength={MAX_LENGTH[field]}
 		/>
 	{/each}

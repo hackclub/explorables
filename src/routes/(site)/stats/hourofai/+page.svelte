@@ -24,7 +24,7 @@
 <dl class="numbers">
 	<div class="hero">
 		<dt>Signed up through CodeAI</dt>
-		<dd>{referred}</dd>
+		<dd>{referred}/5,000</dd>
 	</div>
 	<div>
 		<dt>Of those, submitted a project</dt>

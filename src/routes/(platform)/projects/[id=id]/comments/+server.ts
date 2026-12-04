@@ -1,0 +1,99 @@
+import { error, json } from '@sveltejs/kit';
+import { and, eq, isNotNull } from 'drizzle-orm';
+import {
+	type CommentProblem,
+	deleteComment,
+	editComment,
+	listComments,
+	postComment,
+	readPayload,
+	watchComments
+} from '#lib/server/comments.ts';
+import { db } from '#lib/server/db/index.ts';
+import { projects } from '#lib/server/db/schema.ts';
+import type { RequestEvent, RequestHandler } from './$types';
+
+async function thread({ params, locals }: RequestEvent) {
+	if (!locals.platform) error(404, 'No explorable here.');
+	const [project] = await db
+		.select({ id: projects.id, slackChannel: projects.slackChannel, slackThreadTs: projects.slackThreadTs })
+		.from(projects)
+		.where(and(eq(projects.publicId, params.id), isNotNull(projects.shippedAt), isNotNull(projects.slackThreadTs)));
+	if (!project?.slackChannel || !project.slackThreadTs) error(404, 'No comments here.');
+	return { ...project, slackChannel: project.slackChannel, slackThreadTs: project.slackThreadTs };
+}
+
+const PROBLEMS: Record<CommentProblem, [number, string]> = {
+	reconnect: [401, 'Connect Slack again.'],
+	not_yours: [403, "That's not yours."],
+	failed: [502, "Couldn't reach Slack."]
+};
+
+async function respond(projectId: number, problem: CommentProblem | null) {
+	if (problem) return json({ problem, message: PROBLEMS[problem][1] }, { status: PROBLEMS[problem][0] });
+	return json(await listComments(projectId));
+}
+
+async function readBody(request: Request) {
+	const body = await request.json().catch(() => null);
+	return { payload: readPayload(body), ts: typeof body?.ts === 'string' ? body.ts : null };
+}
+
+function account(locals: App.Locals) {
+	if (!locals.account) error(401, 'Log in first.');
+	return locals.account;
+}
+
+// a server-sent event with the whole thread whenever it changes
+export const GET: RequestHandler = async (event) => {
+	const project = await thread(event);
+	const encoder = new TextEncoder();
+	let stop = () => {};
+	const stream = new ReadableStream<Uint8Array>({
+		async start(controller) {
+			const write = (chunk: string) => {
+				try {
+					controller.enqueue(encoder.encode(chunk));
+				} catch {
+					stop();
+				}
+			};
+			const send = async () => write(`data: ${JSON.stringify(await listComments(project.id))}\n\n`);
+			const unwatch = await watchComments(project.id, send);
+			const beat = setInterval(() => write(': beat\n\n'), 25_000);
+			stop = () => {
+				unwatch();
+				clearInterval(beat);
+			};
+			await send();
+		},
+		cancel: () => stop()
+	});
+	return new Response(stream, {
+		headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' }
+	});
+};
+
+export const POST: RequestHandler = async (event) => {
+	const me = account(event.locals);
+	const project = await thread(event);
+	const { payload } = await readBody(event.request);
+	if (!payload) error(400, "Can't post that.");
+	return respond(project.id, await postComment(project, me, payload));
+};
+
+export const PATCH: RequestHandler = async (event) => {
+	const me = account(event.locals);
+	const project = await thread(event);
+	const { payload, ts } = await readBody(event.request);
+	if (!payload || !ts) error(400, "Can't post that.");
+	return respond(project.id, await editComment(project, me, ts, payload));
+};
+
+export const DELETE: RequestHandler = async (event) => {
+	const me = account(event.locals);
+	const project = await thread(event);
+	const { ts } = await readBody(event.request);
+	if (!ts) error(400, 'Pick a comment.');
+	return respond(project.id, await deleteComment(project, me, ts));
+};

@@ -17,7 +17,9 @@
 <svelte:head>
 	<title>{fullTitle}</title>
 	<meta name="description" content={description} />
-	{#if !indexed && page.route.id !== '/[[panel=stickers]]'}<meta name="robots" content="noindex" />{/if}
+	{#if !indexed && (page.route.id !== '/[[panel=landing]]' || page.params.panel === 'about')}
+		<meta name="robots" content="noindex" />
+	{/if}
 
 	<meta property="og:site_name" content={Program.NAME} />
 	<meta property="og:type" content="website" />

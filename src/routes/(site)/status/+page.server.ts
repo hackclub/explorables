@@ -4,6 +4,7 @@ import { readSignupForm, validateSignup } from '#lib/signup-form.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
+	if (locals.platform && locals.account) redirect(303, '/settings#signup');
 	const signup = locals.user && (await signupForLogin(locals.user));
 	return {
 		saved: url.searchParams.get('saved') === '1',
