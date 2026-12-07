@@ -71,14 +71,9 @@ export const PRIZES: Prize[] = [
 		tokens: 2,
 		image: picture('anker-powerbank')
 	},
-	{ slug: 'wacom', name: 'Wacom Intuos S', description: '', tokens: 2, image: picture('wacom') },
-	{
-		slug: 'raspberry-pi-8gb',
-		name: 'Raspberry Pi 5 (8GB)',
-		description: '',
-		tokens: 3,
-		image: picture('raspberry-pi')
-	},
-	{ slug: 'bambu-a1-mini', name: 'Bambu Lab A1 mini', description: '', tokens: 4, image: picture('bambu-a1-mini') },
-	{ slug: 'flipper-zero', name: 'Flipper Zero', description: '', tokens: 4, image: picture('flipper-zero') }
+	{ slug: 'wacom', name: 'Wacom Intuos S', description: '', tokens: 2, image: picture('wacom') }
+	// off the site for now
+	// { slug: 'raspberry-pi-8gb', name: 'Raspberry Pi 5 (8GB)', description: '', tokens: 3, image: picture('raspberry-pi') },
+	// { slug: 'bambu-a1-mini', name: 'Bambu Lab A1 mini', description: '', tokens: 4, image: picture('bambu-a1-mini') },
+	// { slug: 'flipper-zero', name: 'Flipper Zero', description: '', tokens: 4, image: picture('flipper-zero') }
 ];

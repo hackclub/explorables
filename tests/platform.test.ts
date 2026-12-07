@@ -429,7 +429,6 @@ describe('prizes', () => {
 		await createProject(ada.id, { tokens: 5 });
 
 		expect((await browser.get('/prizes/nope')).status).toBe(404);
-		expect((await browser.post('/prizes/flipper-zero', ADDRESS)).status).toBe(409);
 		expect((await browser.post('/prizes/magazine', { city: 'Shelburne' })).status).toBe(422);
 		expect(await claimRows()).toEqual([]);
 

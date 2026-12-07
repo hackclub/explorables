@@ -76,7 +76,6 @@
 <div class="page-width">
 	{#if data.mode === 'rows'}
 		<div class="rows">
-			<ProjectRow id="newest" title="Newly released!" projects={data.newest} />
 			<ProjectRow id="featured" title="Featured explorables" projects={data.featured}>
 				{#snippet after()}
 					<button type="button" class="help">
@@ -84,6 +83,7 @@
 					</button>
 				{/snippet}
 			</ProjectRow>
+			<ProjectRow id="newest" title="Newly released!" projects={data.newest} />
 			<ProjectRow id="top" title="Top (all time)" projects={data.top} />
 			{#if data.total > 0}
 				<p class="show-all">
