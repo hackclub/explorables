@@ -83,6 +83,14 @@ export function searchProjects({ q, tag }: { q: string; tag: string }, limit: nu
 	return cards(sql.join(filters, sql` and `), sql`p.shipped_at desc`, limit, offset);
 }
 
+/** each shipped example's page, by the address of the original */
+export async function examplePages(): Promise<Record<string, string>> {
+	const rows = await db.execute<{ play_url: string; public_id: string }>(
+		sql`select p.play_url, p.public_id from projects p where ${SHIPPED} and p.example_by is not null`
+	);
+	return Object.fromEntries(rows.map((row) => [row.play_url, row.public_id]));
+}
+
 export async function countProjects({ q, tag }: { q: string; tag: string } = { q: '', tag: '' }) {
 	const filters = [SHIPPED];
 	if (q) {

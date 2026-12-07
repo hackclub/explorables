@@ -387,7 +387,7 @@
 
 <div class="below" bind:this={below}>
 	<WhatIsAnExplorable />
-	<SomeExamples />
+	<SomeExamples pages={data.examplePages} />
 	<StartExploring />
 	<HackathonTrip emailMaxLength={data.emailMaxLength} attribution={data.attribution} email={data.email} {rsvp} />
 	<WhosHackClub />

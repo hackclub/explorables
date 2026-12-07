@@ -4,6 +4,9 @@
 	import BrowserBar from './BrowserBar.svelte';
 	import type { Picture } from '@sveltejs/enhanced-img';
 
+	/** project pages by original address, once the platform is open */
+	let { pages = {} }: { pages?: Record<string, string> } = $props();
+
 	const PICTURES = import.meta.glob<Picture>('/src/lib/assets/images/below/example-*.png', {
 		eager: true,
 		import: 'default',
@@ -56,8 +59,14 @@
 		</p>
 		<ul class="at examples-list" style:--x="59" style:--y="281" style:--width="1801">
 			{#each EXAMPLES as example (example.href)}
+				{@const page = pages[example.href]}
 				<li>
-					<a href={example.href} target="_blank" rel="noopener" class="examples-card">
+					<a
+						href={page ? `/projects/${page}` : example.href}
+						target={page ? undefined : '_blank'}
+						rel={page ? undefined : 'noopener'}
+						class="examples-card"
+					>
 						<span class="browser browser--small examples-window">
 							<BrowserBar url={new URL(example.href).host.replace(/^www\./, '')} />
 							<enhanced:img
