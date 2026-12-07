@@ -3,6 +3,7 @@ import { SLACK_COMMENTS_CHANNEL } from '$app/env/private';
 import { db } from './db/index.ts';
 import { comments, projects, slackUsers, users } from './db/schema.ts';
 import { commentsConfigured, customEmoji, openToken, publicChannels, SlackError, slack } from './slack.ts';
+import { loadCard, sendCard } from './thread-card.ts';
 
 export type Comment = {
 	ts: string;
@@ -34,29 +35,20 @@ type SlackMessage = {
 	edited?: { ts: string };
 };
 
-const escapeMrkdwn = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const tsDate = (ts: string) => new Date(Number(ts) * 1000);
 
 /** posts the project's thread in the comments channel, recording a failure instead of throwing */
 export async function postThread(projectId: number, origin: string) {
 	if (!commentsConfigured()) return;
-	const [project] = await db.execute<{
-		public_id: string;
-		title: string;
-		slack_thread_ts: string | null;
-		authors: { username: string; slackId: string | null }[];
-	}>(sql`
-		select p.public_id, p.title, p.slack_thread_ts,
-			coalesce((select json_agg(json_build_object('username', u.username, 'slackId', u.slack_id) order by u.id = p.created_by desc, pa.position, pa.created_at)
-				from project_authors pa join users u on u.id = pa.user_id where pa.project_id = p.id), '[]') as authors
-		from projects p where p.id = ${projectId} and p.shipped_at is not null`);
-	if (!project || project.slack_thread_ts) return;
-	const by = project.authors.map((a) => (a.slackId ? `<@${a.slackId}>` : escapeMrkdwn(a.username))).join(', ');
+	const card = await loadCard(projectId);
+	if (!card || card.slack_thread_ts) return;
 	try {
-		const posted = await slack<{ channel: string; ts: string }>('chat.postMessage', {
-			channel: SLACK_COMMENTS_CHANNEL,
-			text: `*<${origin}/projects/${project.public_id}|${escapeMrkdwn(project.title)}>* by ${by}`
-		});
+		const posted = await sendCard<{ channel: string; ts: string }>(
+			'chat.postMessage',
+			{ channel: SLACK_COMMENTS_CHANNEL ?? '' },
+			card,
+			origin
+		);
 		await db
 			.update(projects)
 			.set({ slackChannel: posted.channel, slackThreadTs: posted.ts, slackError: null })

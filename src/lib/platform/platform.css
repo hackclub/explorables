@@ -567,6 +567,9 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 }
+.card-example {
+	background: var(--blue);
+}
 .card-authors {
 	margin: 0.25rem 0 0;
 	font-size: 0.875rem;

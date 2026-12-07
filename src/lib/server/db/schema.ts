@@ -153,6 +153,8 @@ export const projects = pgTable(
 		createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
 		/** the secret in the team's invite link; null once reset until the page asks again */
 		inviteCode: text('invite_code'),
+		/** made elsewhere and shown as an example, credited to this name; set by hand */
+		exampleBy: text('example_by'),
 
 		// set by hand, never automatically
 		reviewedAt: timestamptz('reviewed_at'),

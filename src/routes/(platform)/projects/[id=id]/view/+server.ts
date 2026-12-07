@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { error, json } from '@sveltejs/kit';
 import { addViewSeconds, getProject, isAuthor, startView } from '#lib/server/projects.ts';
+import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import type { RequestHandler } from './$types';
 
 const VISITOR_COOKIE = 'rh_visitor';
@@ -29,5 +30,7 @@ export const POST: RequestHandler = async ({ params, request, cookies, locals, u
 
 	const project = await getProject(params.id, null);
 	if (!project?.shippedAt || isAuthor(project, locals.account?.id)) return json({ view: null });
-	return json({ view: await startView(project.id, visitor, locals.account?.id ?? null) });
+	const view = await startView(project.id, visitor, locals.account?.id ?? null);
+	refreshThreadSoon(project.id, url.origin, REFRESH.view);
+	return json({ view });
 };

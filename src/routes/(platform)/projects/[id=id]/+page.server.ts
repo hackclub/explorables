@@ -15,6 +15,7 @@ import {
 } from '#lib/server/projects.ts';
 import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
 import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from '#lib/server/teams.ts';
+import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
@@ -56,6 +57,7 @@ async function react(kind: 'like' | 'favorite', { request, locals, url, params }
 	if (!project?.shippedAt) error(404, 'No explorable here.');
 	const form = await request.formData();
 	await setReaction(kind, project.id, account.id, form.get('on') === 'true');
+	refreshThreadSoon(project.id, url.origin, REFRESH.now);
 }
 
 export const actions: Actions = {
@@ -70,6 +72,7 @@ export const actions: Actions = {
 			const { image, problem } = await readThumbnail(form);
 			if (!image) return fail(400, { field, value: '', problem: problem ?? 'Choose a thumbnail.' });
 			await saveThumbnail(project, image.bytes, image.type);
+			refreshThreadSoon(project.id, url.origin, REFRESH.now);
 			return;
 		}
 		if (!Object.hasOwn(PROJECT_MAX, field)) error(400, 'Unknown project field.');
@@ -92,6 +95,7 @@ export const actions: Actions = {
 			await updateProject(project.id, { sourceUrl: values.sourceUrl });
 		} else {
 			await updateProject(project.id, { [key]: values[key] });
+			refreshThreadSoon(project.id, url.origin, REFRESH.now);
 		}
 	},
 	ship: async ({ locals, url, params }) => {

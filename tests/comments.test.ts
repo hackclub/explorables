@@ -91,7 +91,17 @@ describe('comments', () => {
 		await shipDraft(browser, path);
 		const [post] = await slackCalls('chat.postMessage');
 		expect(post).toMatchObject({ bot: true, args: { channel: CHANNEL } });
-		expect(post.args.text).toBe(`*<http://localhost:${PORTS.app}${path}|Why is toast brown?>* by <@UADA>`);
+		expect(post.args.text).toBe('Why is toast brown? by ada');
+		const [lead, card] = JSON.parse(post.args.blocks);
+		expect(lead.text.text).toBe(':explorables-globe: <@UADA> just shipped a new explorable!');
+		expect(card).toMatchObject({
+			type: 'card',
+			title: { text: '*Why is toast brown?*' },
+			subtitle: { text: 'by <@UADA>' },
+			subtext: { text: ':heart: 0   :star: 0   :eyes: 0' },
+			actions: [{ text: { text: 'Open' }, url: `http://localhost:${PORTS.app}${path}` }]
+		});
+		expect(card.hero_image).toBeUndefined();
 		const [project] = await allProjects();
 		expect([project.slackChannel, project.slackThreadTs, project.slackError]).toEqual([
 			CHANNEL,
@@ -99,6 +109,38 @@ describe('comments', () => {
 			null
 		]);
 		expect((await new Browser().get(path)).texts('.explorables-comments h2')).toEqual(['Comments']);
+	});
+
+	test('the card follows likes at once and edits within 5 seconds', { timeout: 15_000 }, async () => {
+		const browser = await explorer('ada', 'UADA');
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		await shipDraft(browser, path);
+		const lastCard = async () => {
+			const updates = await slackCalls('chat.update');
+			return updates.length ? JSON.parse(updates[updates.length - 1].args.blocks)[1] : undefined;
+		};
+		const until = async (done: (card: Record<string, { text: string }>) => boolean, ms: number) => {
+			for (const start = Date.now(); Date.now() - start < ms; ) {
+				const card = await lastCard();
+				if (card && done(card)) return card;
+				await new Promise((resolve) => setTimeout(resolve, 100));
+			}
+			return lastCard();
+		};
+
+		const fan = await explorer('bob', 'UBOB');
+		await fan.post(`${path}?/like`, { on: 'true' });
+		expect((await until((card) => card.subtext.text.startsWith(':heart: 1 '), 1_000))?.subtext.text).toMatch(
+			/^:heart: 1 /
+		);
+
+		await browser.post(`${path}?/edit`, { field: 'title', title: 'Why is toast <brown>?' });
+		await browser.post(`${path}?/edit`, { field: 'tags', tags: 'physics, chemistry' });
+		const tag = (name: string) => `#\u200c${name}`;
+		expect(await until((card) => card.subtitle.text.includes('chemistry'), 7_000)).toMatchObject({
+			title: { text: '*Why is toast &lt;brown&gt;?*' },
+			subtitle: { text: `by <@UADA>  |  ${tag('physics')}  ${tag('chemistry')}` }
+		});
 	});
 
 	test("a Slack outage doesn't stop shipping, and an admin can post the thread later", async () => {

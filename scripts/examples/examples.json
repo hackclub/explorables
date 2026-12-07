@@ -1,0 +1,112 @@
+[
+	{
+		"slug": "polygons",
+		"featured": true,
+		"title": "Parable of the Polygons",
+		"by": "Vi Hart & Nicky Case",
+		"playUrl": "https://ncase.me/polygons/",
+		"description": "A playable post on how harmless choices can make a harmful world: small individual bias can lead to large collective bias.",
+		"tags": ["math", "society"]
+	},
+	{
+		"slug": "ballot",
+		"featured": true,
+		"title": "To Build a Better Ballot",
+		"by": "Nicky Case",
+		"playUrl": "https://ncase.me/ballot/",
+		"description": "A weird glitch in our voting system: two good candidates \"steal\" votes from each other, letting a bad third candidate win.",
+		"tags": ["math", "society"]
+	},
+	{
+		"slug": "taxicab",
+		"featured": true,
+		"title": "The Taxicab Problem",
+		"by": "Gal Green",
+		"playUrl": "https://galgreen.com/TaxiCabProblem/",
+		"description": "An unintuitive probability problem: what is the probability that the cab was Blue, knowing a witness identified it as Blue?",
+		"tags": ["math"]
+	},
+	{
+		"slug": "puzzle",
+		"featured": true,
+		"title": "How to Make a Good Puzzle",
+		"by": "Tom Hermans",
+		"playUrl": "https://auroriax.com/puzzle-explorable/",
+		"description": "Puzzles are everywhere, but just how do you make a good puzzle - one that's fun, and satisfying to solve?",
+		"tags": ["games"]
+	},
+	{
+		"slug": "berlin",
+		"featured": true,
+		"title": "Berlin 8:00 a.m.",
+		"by": "Dirk Brockmann",
+		"playUrl": "https://www.complexity-explorables.org/explorables/berlin-8-am/",
+		"description": "How speed variation may trigger persistent traffic congestion: phantom jams are more likely if the variability in car speeds is higher.",
+		"tags": ["physics", "math"]
+	},
+	{
+		"slug": "mandelbrot",
+		"title": "Understanding the Mandelbrot Fractal",
+		"by": "Paul Butler",
+		"playUrl": "https://explore.paulbutler.org/fractal/",
+		"description": "Build up complex numbers with sliders and charts to see how the Mandelbrot fractal comes out of simple arithmetic.",
+		"tags": ["math"]
+	},
+	{
+		"slug": "eye",
+		"title": "The Eye",
+		"by": "Ala', Andrew, Jason, Peter & Tanya",
+		"playUrl": "https://the-eye-5b169094cce3bece5d95e964.vercel.app/",
+		"description": "Hover over parts of the eye and toggle photoreceptors to learn how vision works and where color blindness comes from.",
+		"tags": ["biology"]
+	},
+	{
+		"slug": "time-trials",
+		"title": "The Time Trials",
+		"by": "Tom Lum",
+		"playUrl": "https://www.tomlum.com/the-time-trials",
+		"description": "Compete in silly trials hosted by a caesium atom to explore how brains perceive time.",
+		"tags": ["biology"]
+	},
+	{
+		"slug": "cubemaps",
+		"title": "Indirect Illumination Using Cubemaps",
+		"by": "Vassilis",
+		"playUrl": "https://renderdiagrams.org/2018/01/05/indirect-illumination-using-cubemaps/",
+		"description": "Move your mouse over the diagrams to see how cubemaps are captured, filtered and used to light a 3D scene.",
+		"tags": ["programming", "art"]
+	},
+	{
+		"slug": "terrain",
+		"title": "Rendering Terrain",
+		"by": "Lyra Solomon",
+		"playUrl": "https://lyrasolomon.github.io/terrain/",
+		"description": "Drag sliders for ground, clouds, stars and time of day to see how Perlin noise builds a landscape.",
+		"tags": ["programming", "art"]
+	},
+	{
+		"slug": "reuleaux",
+		"title": "Reuleaux Polygons",
+		"by": "Varun Vachhar",
+		"playUrl": "https://varun.ca/writing/reuleaux-polygons/",
+		"embed": false,
+		"description": "Construct shapes of constant width and watch them roll inside a square.",
+		"tags": ["math", "art"]
+	},
+	{
+		"slug": "beat-basics",
+		"title": "Beat Basics",
+		"by": "Megan Vo",
+		"playUrl": "https://megan-vo.github.io/basic-beats/",
+		"description": "Hover over rhythm wheels to hear and compare the beats of 3/4 and 6/8 time.",
+		"tags": ["music"]
+	},
+	{
+		"slug": "seasonality",
+		"title": "Surprising Effects of Weekly Seasonality",
+		"by": "Robin Stewart",
+		"playUrl": "https://www.matheasel.com/calculators/seasonality.html",
+		"description": "Change a store's weekly sales pattern to see how the way weeks fall in a month can swing monthly totals by 20%.",
+		"tags": ["math", "economics"]
+	}
+]

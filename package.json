@@ -34,7 +34,8 @@
 		"drizzle-orm": "0.45.4",
 		"emoji-datasource": "16.0.0",
 		"openid-client": "6.9.1",
-		"postgres": "4.1.1"
+		"postgres": "4.1.1",
+		"sharp": "^0.35.6"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.9",

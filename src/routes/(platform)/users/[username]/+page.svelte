@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BADGES } from '#lib/badges.ts';
 	import Head from '#lib/components/Head.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
@@ -6,6 +7,7 @@
 	import NewProjectButton from '#lib/platform/NewProjectButton.svelte';
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectRow from '#lib/platform/ProjectRow.svelte';
+	import trailblazer from '#lib/assets/images/platform/badge-trailblazer.svg?raw';
 	import flag from '#lib/assets/images/platform/icon-flag.svg?raw';
 	import heart from '#lib/assets/images/platform/icon-heart.svg?raw';
 	import ship from '#lib/assets/images/platform/icon-ship.svg?raw';
@@ -23,6 +25,7 @@
 		shipped: ['shipped', ship],
 		joined: ['joined the Explorables Challenge!', flag]
 	};
+	const BADGE_ART = { trailblazer };
 </script>
 
 <Head title={user.username} />
@@ -32,20 +35,34 @@
 	<div class="profile-head page-width">
 		<Avatar username={user.username} slackId={user.slackId} size="clamp(5rem, 9vw, 8.25rem)" />
 		<div class="profile-text">
-			<InlineEdit
-				class="profile-name"
-				field="username"
-				label="Username"
-				value={user.username}
-				editable={data.mine}
-				heading
-				maxlength={20}
-				required
-				failure={form}
-			>
-				<h1>{user.username}</h1>
-			</InlineEdit>
-			<p>Explorer | Joined {timeAgo(user.joinedAt)}</p>
+			<div class="profile-name-row">
+				<InlineEdit
+					class="profile-name"
+					field="username"
+					label="Username"
+					value={user.username}
+					editable={data.mine}
+					heading
+					maxlength={20}
+					required
+					failure={form}
+				>
+					<h1>{user.username}</h1>
+				</InlineEdit>
+				{#if user.badges.length}
+					<ul class="profile-badges" aria-label="Badges">
+						{#each user.badges as badge (badge)}
+							<li class="profile-badge" tabindex="0" aria-label="{BADGES[badge].name}: {BADGES[badge].description}">
+								{@html inlineSvg(BADGE_ART[badge], 'profile-badge-art')}
+								<span class="help-text" aria-hidden="true">
+									<strong>{BADGES[badge].name}</strong><br />{BADGES[badge].description}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+			<p class="profile-meta">Explorer | Joined {timeAgo(user.joinedAt)}</p>
 			<InlineEdit
 				class="profile-location"
 				field="location"
@@ -201,8 +218,21 @@
 		flex: 1;
 		min-width: min(15rem, 100%);
 	}
+	.profile-name-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 0.25rem 0.75rem;
+		margin-bottom: 0.25rem;
+		font-size: clamp(2.25rem, 3.3vw, 3rem);
+		line-height: 1.1;
+	}
+	.profile-name-row:has(:global(details[open])) .profile-badges {
+		display: none;
+	}
 	h1 {
-		margin: 0 0 0.25rem;
+		min-width: 0;
+		margin: 0;
 		font-family: var(--font-heading);
 		font-size: clamp(2.25rem, 3.3vw, 3rem);
 		font-weight: 400;
@@ -210,8 +240,10 @@
 		overflow-wrap: anywhere;
 	}
 	.profile-text :global(.profile-name) {
-		margin-bottom: 0.25rem;
-		font-size: clamp(2.25rem, 3.3vw, 3rem);
+		flex: 0 1 auto;
+	}
+	.profile-text :global(.profile-name:has(> details[open])) {
+		flex-basis: 100%;
 	}
 	.profile-text :global(.profile-location) {
 		--location-line: calc(clamp(1.125rem, 1.7vw, 1.5rem) * 1.5);
@@ -247,6 +279,46 @@
 		margin: 0.35rem 0;
 		font-size: clamp(1.125rem, 1.7vw, 1.5rem);
 		overflow-wrap: anywhere;
+	}
+	.profile-badges {
+		--badge: 2.25rem;
+		display: flex;
+		flex: none;
+		gap: 0.25rem;
+		margin: calc((1lh - var(--badge)) / 2) 0;
+		padding: 0;
+		list-style: none;
+		font-family: var(--font-body);
+	}
+	.profile-badge {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--badge);
+		height: var(--badge);
+		border-radius: 50%;
+		cursor: default;
+	}
+	.profile-badge:focus-visible {
+		outline: 3px solid var(--sky-blue);
+		outline-offset: 2px;
+	}
+	.profile-badge :global(.profile-badge-art) {
+		width: 100%;
+		height: 100%;
+		transition: scale var(--spring-duration) var(--spring);
+	}
+	.profile-badge:is(:hover, :focus-visible) :global(.profile-badge-art) {
+		scale: 1.12;
+	}
+	.profile-badge:is(:hover, :focus-visible) :global(.help-text) {
+		display: block;
+		text-align: center;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.profile-badge :global(.profile-badge-art) {
+			transition: none;
+		}
 	}
 	.profile-links {
 		display: flex;

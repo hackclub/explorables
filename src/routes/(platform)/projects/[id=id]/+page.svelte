@@ -281,7 +281,9 @@
 				</section>
 			{/if}
 		{/snippet}
-		{#if !data.team}
+		{#if project.exampleBy}
+			<p class="example-by"><strong>Example</strong> by {project.exampleBy}</p>
+		{:else if !data.team}
 			<ul class="authors">
 				{#each project.authors as author (author.id)}
 					<li>
@@ -669,6 +671,10 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.example-by {
+		margin: 0;
+		font-size: 1.375rem;
 	}
 	.authors li {
 		display: flex;

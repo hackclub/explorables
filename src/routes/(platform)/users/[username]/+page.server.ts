@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { badgesFor } from '#lib/badges.ts';
 import {
 	BIO_MAX,
 	findAccountByUsername,
@@ -28,7 +29,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			bio: user.bio,
 			location: user.location,
 			joinedAt: user.createdAt.toISOString(),
-			slackId: user.slackId
+			slackId: user.slackId,
+			badges: badgesFor(user.createdAt)
 		},
 		mine,
 		projects,

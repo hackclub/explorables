@@ -23,7 +23,8 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY package.json ./
 COPY drizzle ./drizzle
-COPY scripts/migrate.js ./scripts/
+COPY scripts/migrate.js scripts/examples.js ./scripts/
+COPY scripts/examples ./scripts/examples
 USER node
 EXPOSE 4321
 CMD ["sh", "-c", "node scripts/migrate.js && exec node build"]

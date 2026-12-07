@@ -65,5 +65,10 @@ export const variables = defineEnvVars({
 		description:
 			'Hostnames to answer for besides *.hackclub.com and *.k.hackclub.dev, comma separated (like a preview).',
 		schema: list
+	},
+	SITE_ORIGIN: {
+		description:
+			"The site's public address for links and pictures in Slack, when Slack can't reach the request's (like a local server behind a preview tunnel).",
+		schema: (value) => optional(value)?.replace(/\/+$/, '')
 	}
 });

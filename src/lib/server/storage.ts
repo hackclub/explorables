@@ -47,6 +47,17 @@ export async function putObject(key: string, bytes: Uint8Array<ArrayBuffer>, typ
 	await writeFile(path, bytes);
 }
 
+// Slack images take PNG, JPEG or GIF, so a WebP thumbnail gets a JPEG beside it
+export const slackImageKey = (key: string) => key.replace(/\.webp$/, '.jpg');
+
+// loaded here, not at the top, so a broken native install can only cost Slack its picture
+export async function toJpeg(bytes: Uint8Array) {
+	const { default: sharp } = await import('sharp');
+	return new Uint8Array(
+		await sharp(bytes).flatten({ background: '#fff' }).jpeg({ quality: 85, mozjpeg: true }).toBuffer()
+	);
+}
+
 export const objectUrl = (key: string) => (r2 ? `${r2.publicUrl}/${key}` : `/uploads/${key}`);
 
 export const localUploads = !r2;

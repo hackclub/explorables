@@ -5,7 +5,7 @@ import { postThread } from './comments.ts';
 import { db } from './db/index.ts';
 import { favorites, likes, projectAuthors, projects, projectViews } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
-import { IMAGE_TYPES, type ImageType, objectUrl, putObject } from './storage.ts';
+import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpeg } from './storage.ts';
 
 export type Author = { id: string; username: string; slackId: string | null };
 export type ProjectCard = {
@@ -14,6 +14,7 @@ export type ProjectCard = {
 	title: string;
 	thumbnailUrl: string | null;
 	authors: Author[];
+	exampleBy: string | null;
 	shipped: boolean;
 };
 
@@ -23,6 +24,7 @@ type CardRow = {
 	title: string;
 	thumbnail_key: string | null;
 	authors: Author[] | null;
+	example_by: string | null;
 	shipped: boolean;
 };
 
@@ -32,6 +34,7 @@ const toCard = (row: CardRow): ProjectCard => ({
 	title: row.title,
 	thumbnailUrl: row.thumbnail_key ? objectUrl(row.thumbnail_key) : null,
 	authors: row.authors ?? [],
+	exampleBy: row.example_by,
 	shipped: row.shipped
 });
 
@@ -46,7 +49,7 @@ const SCORE = sql`(
 
 async function cards(where: SQL, order: SQL, limit: number, offset = 0): Promise<ProjectCard[]> {
 	const rows = await db.execute<CardRow>(sql`
-		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.shipped_at is not null as shipped
+		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.example_by, p.shipped_at is not null as shipped
 		from projects p
 		where ${where}
 		order by ${order}
@@ -56,7 +59,9 @@ async function cards(where: SQL, order: SQL, limit: number, offset = 0): Promise
 
 const SHIPPED = sql`p.shipped_at is not null`;
 
-export const newestProjects = (limit = 12, offset = 0) => cards(SHIPPED, sql`p.shipped_at desc`, limit, offset);
+// featured ones already have their own row
+export const newestProjects = (limit = 12) =>
+	cards(sql`${SHIPPED} and p.featured_at is null`, sql`p.shipped_at desc`, limit);
 
 export const featuredProjects = (limit = 12) =>
 	cards(sql`${SHIPPED} and p.featured_at is not null`, sql`p.featured_at desc`, limit);
@@ -162,6 +167,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		tags: string[];
 		shipped_at: Date | null;
 		created_by: string | null;
+		example_by: string | null;
 		featured_at: Date | null;
 		slack_channel: string | null;
 		slack_thread_ts: string | null;
@@ -195,6 +201,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		tags: row.tags,
 		shippedAt: row.shipped_at ? new Date(row.shipped_at) : null,
 		createdBy: row.created_by,
+		exampleBy: row.example_by,
 		featured: Boolean(row.featured_at),
 		slackChannel: row.slack_channel,
 		slackThreadTs: row.slack_thread_ts,
@@ -250,6 +257,11 @@ export async function saveThumbnail(
 ) {
 	const key = `thumbnails/${project.publicId}-${randomBytes(6).toString('hex')}.${IMAGE_TYPES[type]}`;
 	await putObject(key, bytes, type);
+	if (type === 'image/webp') {
+		await toJpeg(bytes)
+			.then((jpeg) => putObject(slackImageKey(key), jpeg, 'image/jpeg'))
+			.catch((error) => console.error('making the Slack copy of a thumbnail failed', error));
+	}
 	await db.update(projects).set({ thumbnailKey: key, updatedAt: new Date() }).where(eq(projects.id, project.id));
 }
 
