@@ -208,6 +208,9 @@
 				<p>For all teens aged 13-18, worldwide.</p>
 			{/if}
 		</div>
+		{#if page.data.platform}
+			<p class="landing-teacher"><a href="/explore">Just looking? Browse explorables &rarr;</a></p>
+		{/if}
 		<p class="landing-teacher">
 			<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
 		</p>

@@ -432,6 +432,9 @@ body:has(.landing) {
 	font-size: max(calc(24 * var(--u)), 0.875rem);
 	line-height: 1.2;
 }
+.landing-teacher + .landing-teacher {
+	margin-top: calc(7 * var(--u));
+}
 .landing-teacher a {
 	color: var(--magenta);
 	text-underline-position: from-font;
@@ -922,6 +925,9 @@ body:has(.landing) {
 	}
 	.landing-teacher {
 		margin-top: 0.75rem;
+	}
+	.landing-teacher + .landing-teacher {
+		margin-top: 0.25rem;
 	}
 	.landing-foliage--left {
 		width: 26vw;
