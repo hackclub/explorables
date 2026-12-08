@@ -82,6 +82,14 @@
 	left: calc(1054 * var(--w));
 	right: auto;
 	width: calc(310 * var(--w));
+	/* dashes fade in and out at the ends, like the hero's */
+	background: linear-gradient(
+		to right,
+		transparent,
+		var(--color) calc(6 * var(--w)),
+		var(--color) calc(100% - 6 * var(--w)),
+		transparent
+	);
 }
 
 .explore-copy {
@@ -134,7 +142,14 @@
 	.explore .explore-underline {
 		display: none;
 	}
-	.explore-teacher {
+	/* sized and spaced like the hero's fine print */
+	.explore :is(.explore-fine, .explore-teacher) {
+		font-size: 0.875rem;
+	}
+	.explore .explore-fine {
+		margin-top: -1rem;
+	}
+	.explore .explore-teacher {
 		margin-top: -1.25rem; /* cancels the column gap to stay with the fine print */
 	}
 }

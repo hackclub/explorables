@@ -3,7 +3,7 @@
 	display: flex;
 	gap: calc(12 * var(--w));
 }
-.signup-form :is(input, button) {
+.signup-form :is(input, button, .signup-form-adult) {
 	--lift: 0px;
 	--ring: 0 0 0 transparent;
 	box-sizing: border-box;
@@ -23,7 +23,7 @@
 		box-shadow var(--spring-duration) var(--spring);
 }
 @media (hover: hover) {
-	.signup-form :is(input, button):hover {
+	.signup-form :is(input, button, .signup-form-adult):hover {
 		--lift: max(calc(3 * var(--w)), 2px);
 	}
 }
@@ -47,17 +47,31 @@
 	color: #fff;
 	cursor: pointer;
 }
-.signup-form--start button {
+.signup-form--start :is(button, .signup-form-adult) {
 	width: calc((544 + var(--signup-button-width)) * var(--w));
 }
-.signup-form button:active {
+.signup-form--split {
+	flex-direction: column;
+	gap: calc(24 * var(--w));
+}
+.signup-form-adult {
+	display: grid;
+	place-items: center;
+	background: #fff;
+	color: var(--signup-button);
+	text-decoration: none;
+}
+.signup-form :is(button, .signup-form-adult):active {
 	--lift: calc(-4 * var(--w));
 	transition-duration: 40ms;
 	transition-timing-function: ease-out;
 }
-.signup-form button:focus-visible {
+.signup-form :is(button, .signup-form-adult):focus-visible {
 	outline: none;
 	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) #fff;
+}
+.signup-form .signup-form-adult:focus-visible {
+	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) var(--signup-button);
 }
 .signup-form-done {
 	display: grid;
@@ -78,7 +92,7 @@
 	.signup-form-done {
 		animation: none;
 	}
-	.signup-form :is(input, button) {
+	.signup-form :is(input, button, .signup-form-adult) {
 		transition-duration: 100ms;
 		transition-timing-function: ease-out;
 	}
@@ -89,7 +103,7 @@
 		width: min(100%, 26rem);
 		gap: 0.625rem;
 	}
-	.signup-form :is(input, button) {
+	.signup-form :is(input, button, .signup-form-adult) {
 		height: 2.75rem;
 		border-radius: 0.625rem;
 		font-size: 1.0625rem;
@@ -114,6 +128,13 @@
 	}
 	.signup-form--start button {
 		flex: 1;
+	}
+	.signup-form--split {
+		gap: 0.875rem;
+	}
+	.signup-form--split :is(button, .signup-form-adult) {
+		flex: none;
+		width: 100%;
 	}
 	.signup-form-done {
 		flex: 1;

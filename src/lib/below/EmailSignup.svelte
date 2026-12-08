@@ -9,6 +9,8 @@
 		id: string;
 		/** submit button text */
 		label: string;
+		/** splits the start button into teen and teacher, the teacher one linking here */
+		teacherHref?: string;
 		describedBy: string;
 		emailMaxLength: number;
 		attribution: Attribution;
@@ -17,18 +19,32 @@
 		class?: string;
 		style?: string;
 	};
-	let { id, label, describedBy, emailMaxLength, attribution, email, rsvp, class: className, style }: Props = $props();
+	let {
+		id,
+		label,
+		teacherHref,
+		describedBy,
+		emailMaxLength,
+		attribution,
+		email,
+		rsvp,
+		class: className,
+		style
+	}: Props = $props();
 </script>
 
 {#if page.data.platform}
 	<form
 		method={page.data.user ? 'get' : 'post'}
 		action={page.data.user ? '/explore' : '/auth/hackclub'}
-		class={['signup-form', 'signup-form--start', className]}
+		class={['signup-form', 'signup-form--start', { 'signup-form--split': teacherHref }, className]}
 		{style}
 	>
 		{#if !page.data.user}<input type="hidden" name="origin" value="/welcome?next=%2Fexplore" />{/if}
-		<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>Get started!</button>
+		<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{teacherHref ? "I'm a teen!" : label}</button>
+		{#if teacherHref}
+			<a class="signup-form-adult" href={teacherHref} {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teacher</a>
+		{/if}
 	</form>
 {:else}
 	<form method="post" action="?/rsvp" class={['signup-form', className]} {style} use:enhance>

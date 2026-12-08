@@ -165,7 +165,10 @@
 			>
 				{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
 				{#if !page.data.user}<input type="hidden" name="origin" value="/welcome?next=%2Fexplore" />{/if}
-				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>Get started!</button>
+				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teen!</button>
+				<a class="landing-form-adult" href={Program.EDUCATOR_GUIDE} {@attach buttonSound(SOUNDS.ps5Dull)}>
+					I'm a teacher
+				</a>
 				{@html inlineSvg(trailRightSvg, 'landing-trail landing-trail--right')}
 			</form>
 		{:else}
@@ -210,10 +213,11 @@
 		</div>
 		{#if page.data.platform}
 			<p class="landing-teacher"><a href="/explore">Just looking? Browse explorables &rarr;</a></p>
+		{:else}
+			<p class="landing-teacher">
+				<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+			</p>
 		{/if}
-		<p class="landing-teacher">
-			<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
-		</p>
 	</main>
 
 	<StickerLayer scope="landing" name="page" under={() => (starIsOut ? star : undefined)} />

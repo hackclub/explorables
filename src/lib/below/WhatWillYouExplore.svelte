@@ -10,9 +10,16 @@
 	type Props = Pick<ComponentProps<typeof EmailSignup>, 'emailMaxLength' | 'attribution' | 'email' | 'rsvp'>;
 	let { emailMaxLength, attribution, email, rsvp }: Props = $props();
 	const LETTERS = [...'explore'];
+	// the stacked teen and teacher buttons push everything below down a button
+	const drop = $derived(page.data.platform ? 98 : 0);
 </script>
 
-<section id="what-will-you-explore" class="below-section explore" aria-labelledby="explore-heading" style:--h="1104">
+<section
+	id="what-will-you-explore"
+	class="below-section explore"
+	aria-labelledby="explore-heading"
+	style:--h={1104 + drop}
+>
 	<div class="below-frame">
 		<h2 id="explore-heading" class="explore-heading">
 			<span class="at" style:--x="539" style:--y="264.3" style:--width="502">What will you</span>
@@ -39,6 +46,7 @@
 		<EmailSignup
 			id="explore-email"
 			label="I'm in!"
+			teacherHref={Program.EDUCATOR_GUIDE}
 			describedBy="explore-fine"
 			{emailMaxLength}
 			{attribution}
@@ -51,15 +59,19 @@
 			class="at below-small explore-fine"
 			id="explore-fine"
 			style:--x="0"
-			style:--y="727.3"
+			style:--y={727.3 + drop}
 			style:--width="1920"
 			aria-live="polite"
 		>
 			{rsvp.error ?? 'For all teens aged 13-18, worldwide.'}
 		</p>
-		<p class="at below-small explore-teacher" style:--x="0" style:--y="763.3" style:--width="1920">
-			<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+		<p class="at below-small explore-teacher" style:--x="0" style:--y={763.3 + drop} style:--width="1920">
+			{#if page.data.platform}
+				<a href="/explore">Just looking? Browse explorables &rarr;</a>
+			{:else}
+				<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+			{/if}
 		</p>
 	</div>
-	<div class="below-dashes below-dashes--bottom" style:--y="1079" style:--color="var(--blue)"></div>
+	<div class="below-dashes below-dashes--bottom" style:--y={1079 + drop} style:--color="var(--blue)"></div>
 </section>

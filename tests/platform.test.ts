@@ -390,7 +390,8 @@ describe('home', () => {
 		expect(landing.texts('.landing-form button')).toEqual(['RSVP!']);
 		expect(landing.all('a[href="/explore"]')).toHaveLength(0);
 		const open = await new Browser().get('/');
-		expect(open.texts('.landing-form button')).toEqual(['Get started!']);
+		expect(open.texts('.landing-form button')).toEqual(["I'm a teen!"]);
+		expect(open.all('.landing-form a[href="/educator-guide"]')).toHaveLength(1);
 		expect((await new Browser().get('/tutorial')).status).toBe(200);
 	});
 

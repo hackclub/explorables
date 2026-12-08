@@ -258,7 +258,7 @@ body:has(.landing) {
 	margin-top: 1.2em;
 }
 
-.landing-form :is(input[type="email"], button),
+.landing-form :is(input[type="email"], button, .landing-form-adult),
 .landing-stickers-button,
 .landing-stickers-panel-form :is(input:not([type="hidden"]), button) {
 	--depth: calc(8 * var(--u));
@@ -273,14 +273,14 @@ body:has(.landing) {
 		box-shadow var(--spring-duration) var(--spring);
 }
 @media (hover: hover) {
-	.landing-form :is(input[type="email"], button):hover,
+	.landing-form :is(input[type="email"], button, .landing-form-adult):hover,
 	.landing-stickers-button:hover,
 	.landing-stickers-panel-form :is(input:not([type="hidden"]), button):hover {
 		--lift: max(calc(3 * var(--u)), 2px);
 	}
 }
-.landing-form button:active,
-.landing-form button:hover:active,
+.landing-form :is(button, .landing-form-adult):active,
+.landing-form :is(button, .landing-form-adult):hover:active,
 .landing-stickers-button:active,
 .landing-stickers-button:hover:active,
 .landing-stickers-panel-form button:active,
@@ -290,7 +290,7 @@ body:has(.landing) {
 	transition-timing-function: ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-	.landing-form :is(input[type="email"], button),
+	.landing-form :is(input[type="email"], button, .landing-form-adult),
 	.landing-stickers-button {
 		transition-duration: 100ms;
 		transition-timing-function: ease-out;
@@ -303,7 +303,7 @@ body:has(.landing) {
 	gap: calc(12 * var(--u));
 	margin-top: calc(48.2 * var(--u));
 }
-.landing-form :is(input[type="email"], button) {
+.landing-form :is(input[type="email"], button, .landing-form-adult) {
 	--depth-color: var(--navy);
 	position: relative;
 	height: max(calc(74 * var(--u)), 2.75rem);
@@ -329,16 +329,37 @@ body:has(.landing) {
 	color: #fff;
 	cursor: pointer;
 }
-.landing-form--start button {
+.landing-form--start {
+	flex-direction: column;
+	gap: calc(24 * var(--u));
+}
+/* the trails hang from the bottom button */
+.landing-form--start .landing-trail--left {
+	top: calc(100% - 2.5 * var(--tu));
+}
+.landing-form--start .landing-trail--right {
+	top: 100%;
+}
+.landing-form--start :is(button, .landing-form-adult) {
 	width: calc(768 * var(--u));
+}
+.landing-form-adult {
+	display: grid;
+	place-items: center;
+	background: #fff;
+	color: var(--blue);
+	text-decoration: none;
 }
 .landing-form input[type="email"]:focus {
 	outline: none;
 	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--blue);
 }
-.landing-form button:focus-visible {
+.landing-form :is(button, .landing-form-adult):focus-visible {
 	outline: none;
 	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) #fff;
+}
+.landing-form .landing-form-adult:focus-visible {
+	--ring: inset 0 0 0 calc(4 * var(--u) + 1px) var(--blue);
 }
 .landing-form-done {
 	position: relative;
@@ -870,7 +891,7 @@ body:has(.landing) {
 		gap: 0.625rem;
 		margin-top: 1.5rem;
 	}
-	.landing-form :is(input[type="email"], button) {
+	.landing-form :is(input[type="email"], button, .landing-form-adult) {
 		--depth: 5px;
 		border-radius: 0.625rem;
 	}
@@ -889,11 +910,15 @@ body:has(.landing) {
 		width: auto;
 		padding-inline: 1.25rem;
 	}
-	.landing-form--start button {
-		flex: 1;
+	.landing-form--start {
+		gap: 0.875rem;
 	}
-	.landing-form button:active,
-	.landing-form button:hover:active,
+	.landing-form--start :is(button, .landing-form-adult) {
+		flex: none;
+		width: auto;
+	}
+	.landing-form :is(button, .landing-form-adult):active,
+	.landing-form :is(button, .landing-form-adult):hover:active,
 	.landing-stickers-button:active,
 	.landing-stickers-button:hover:active {
 		--lift: -3px;
@@ -901,8 +926,11 @@ body:has(.landing) {
 	.landing-form input[type="email"]:focus {
 		--ring: inset 0 0 0 3px var(--blue);
 	}
-	.landing-form button:focus-visible {
+	.landing-form :is(button, .landing-form-adult):focus-visible {
 		--ring: inset 0 0 0 3px #fff;
+	}
+	.landing-form .landing-form-adult:focus-visible {
+		--ring: inset 0 0 0 3px var(--blue);
 	}
 	.landing-form-done {
 		flex: 1;
