@@ -18,6 +18,8 @@ import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from 
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+const canShip = (locals: App.Locals) => Boolean(locals.account?.pioneerAt) || locals.isAdmin;
+
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
 	const mine = Boolean(project && isAuthor(project, locals.account?.id));
@@ -34,6 +36,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		},
 		mine,
 		canEdit,
+		canShip: canShip(locals),
 		suggestions: canEdit ? await tagSuggestions() : [],
 		team: code
 			? {
@@ -101,6 +104,7 @@ export const actions: Actions = {
 	ship: async ({ locals, url, params }) => {
 		const account = requireAccount(locals, url);
 		const project = await loadOwnProject(params.id, account, locals.isAdmin);
+		if (!canShip(locals)) return fail(403, { shipProblem: 'Shipping is coming soon.' });
 		if (!project.thumbnailUrl || !project.playUrl || !project.sourceUrl) {
 			return fail(400, { shipProblem: 'Add a play link, source link, and thumbnail before shipping.' });
 		}

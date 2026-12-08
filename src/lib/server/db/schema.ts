@@ -126,6 +126,8 @@ export const users = pgTable(
 		phone: text('phone'),
 		/** a Slack user token with chat:write, encrypted (see slack.ts); comments post with it */
 		slackToken: text('slack_token'),
+		/** an admin let them ship before shipping opens to everyone */
+		pioneerAt: timestamptz('pioneer_at'),
 		featuredProjectId: integer('featured_project_id').references((): AnyPgColumn => projects.id, {
 			onDelete: 'set null'
 		}),

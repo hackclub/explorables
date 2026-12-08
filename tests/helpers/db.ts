@@ -60,5 +60,7 @@ export const findProject = async (id: number) => (await db.select().from(project
 export const allProjects = () => db.select().from(projects);
 export const findUser = async (username: string) =>
 	(await db.select().from(users).where(eq(users.username, username)))[0];
+export const makePioneer = (username: string) =>
+	db.update(users).set({ pioneerAt: new Date() }).where(eq(users.username, username));
 export const claimRows = () => sql`select prize, quantity, tokens from prize_claims order by prize`;
 export const viewRows = () => sql`select project_id, user_id, seconds from project_views order by created_at`;

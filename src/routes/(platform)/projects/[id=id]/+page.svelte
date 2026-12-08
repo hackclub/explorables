@@ -2,6 +2,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { applyAction, enhance } from '$app/forms';
 	import Head from '#lib/components/Head.svelte';
+	import AdminMenu from '#lib/platform/AdminMenu.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import Comments from '#lib/platform/Comments.svelte';
 	import InlineEdit, { openEditor } from '#lib/platform/InlineEdit.svelte';
@@ -206,7 +207,9 @@
 					<p role="status">
 						<strong>Draft.</strong> Only {project.authors.length > 1 ? 'your team' : 'you'} can see it.
 					</p>
-					{#if readyToShip && data.canEdit}
+					{#if data.canEdit && !data.canShip}
+						<p class="coming-soon">Shipping is coming soon.</p>
+					{:else if readyToShip && data.canEdit}
 						<form method="post" action="?/ship" use:enhance>
 							<button class="button button--small">Ship it!</button>
 						</form>
@@ -417,33 +420,26 @@
 				{/snippet}
 			</InlineEdit>
 			{#if data.isAdmin}
-				<details class="admin" open={Boolean(form?.recheck || form?.slack)}>
-					<summary>Admin</summary>
-					<div class="admin-menu">
-						<form
-							method="post"
-							action="?/recheck"
-							use:enhance={() =>
-								({ update }) =>
-									update({ reset: false })}
-						>
-							<button>Check embedding again</button>
+				<AdminMenu open={Boolean(form?.recheck || form?.slack)}>
+					<form
+						method="post"
+						action="?/recheck"
+						use:enhance={() =>
+							({ update }) =>
+								update({ reset: false })}
+					>
+						<button>Check embedding again</button>
+					</form>
+					{#if form?.recheck}<p role="status">{form.recheck}</p>{/if}
+					{#if project.shippedAt}
+						<form method="post" action={project.slackThreadTs ? '?/resyncComments' : '?/postThread'} use:enhance={keep}>
+							<button>{project.slackThreadTs ? 'Resync comments' : 'Post Slack thread'}</button>
 						</form>
-						{#if form?.recheck}<p role="status">{form.recheck}</p>{/if}
-						{#if project.shippedAt}
-							<form
-								method="post"
-								action={project.slackThreadTs ? '?/resyncComments' : '?/postThread'}
-								use:enhance={keep}
-							>
-								<button>{project.slackThreadTs ? 'Resync comments' : 'Post Slack thread'}</button>
-							</form>
-							{#if form?.slack}<p role="status">{form.slack}</p>{:else if project.slackError}<p>
-									{project.slackError}
-								</p>{/if}
-						{/if}
-					</div>
-				</details>
+						{#if form?.slack}<p role="status">{form.slack}</p>{:else if project.slackError}<p>
+								{project.slackError}
+							</p>{/if}
+					{/if}
+				</AdminMenu>
 			{/if}
 		</div>
 		{#if data.similar.length}
@@ -529,8 +525,12 @@
 	.draft form {
 		margin: 0;
 	}
-	.draft-row form {
+	.draft-row form,
+	.draft-row .coming-soon {
 		margin-left: auto;
+	}
+	.coming-soon {
+		font-weight: 700;
 	}
 	.to-ship {
 		display: flex;
@@ -827,61 +827,6 @@
 	}
 	.links form {
 		margin: 0;
-	}
-	.admin {
-		position: relative;
-		justify-self: end;
-	}
-	.admin summary {
-		padding: 0.35rem 0.8rem;
-		border-radius: 999px;
-		background: var(--ink);
-		color: #fff;
-		font-size: 0.875rem;
-		font-weight: 700;
-		list-style: none;
-		cursor: pointer;
-	}
-	.admin summary::-webkit-details-marker {
-		display: none;
-	}
-	.admin-menu {
-		position: absolute;
-		z-index: 5;
-		top: calc(100% + 0.4rem);
-		right: 0;
-		display: grid;
-		gap: 0.4rem;
-		width: max-content;
-		max-width: 16rem;
-		padding: 0.5rem;
-		border: 2px solid var(--ink);
-		border-radius: var(--radius);
-		background: #fff;
-		box-shadow: 6px 6px 0 var(--navy);
-	}
-	.admin-menu form {
-		margin: 0;
-	}
-	.admin-menu button {
-		width: 100%;
-		padding: 0.5rem 0.75rem;
-		border: 0;
-		border-radius: 0.5rem;
-		background: none;
-		font: inherit;
-		font-weight: 700;
-		text-align: left;
-		cursor: pointer;
-	}
-	.admin-menu button:hover {
-		background: var(--light-blue);
-	}
-	.admin-menu p {
-		margin: 0;
-		padding: 0 0.75rem 0.25rem;
-		color: rgb(0 0 0 / 60%);
-		font-size: 0.875rem;
 	}
 	.project-side h2 {
 		margin: 2.5rem 0 1rem;

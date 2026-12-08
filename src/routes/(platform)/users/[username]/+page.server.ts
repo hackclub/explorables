@@ -33,6 +33,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			badges: badgesFor(user.createdAt)
 		},
 		mine,
+		pioneer: locals.isAdmin ? Boolean(user.pioneerAt) : null,
 		projects,
 		favorites,
 		featured,
@@ -43,6 +44,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
+	pioneer: async ({ locals, request, params }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		const user = await findAccountByUsername(params.username);
+		if (!user) error(404, 'No explorer by that name.');
+		const on = (await request.formData()).get('on') === 'true';
+		await updateProfile(user.id, { pioneerAt: on ? (user.pioneerAt ?? new Date()) : null });
+		return { pioneer: true };
+	},
 	edit: async ({ locals, request, url, params }) => {
 		const account = requireAccount(locals, url);
 		if (params.username.toLowerCase() !== account.username.toLowerCase()) error(403, "That's not your profile.");

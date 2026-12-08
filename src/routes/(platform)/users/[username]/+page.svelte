@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { BADGES } from '#lib/badges.ts';
 	import Head from '#lib/components/Head.svelte';
+	import AdminMenu from '#lib/platform/AdminMenu.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
 	import InlineEdit from '#lib/platform/InlineEdit.svelte';
@@ -82,6 +84,14 @@
 				<a class="button" href="https://hackclub.slack.com/team/{user.slackId}" target="_blank" rel="noopener">
 					Slack
 				</a>
+			{/if}
+			{#if data.pioneer !== null}
+				<AdminMenu open={Boolean(form && 'pioneer' in form)}>
+					<form method="post" action="?/pioneer" use:enhance>
+						<input type="hidden" name="on" value={String(!data.pioneer)} />
+						<button>{data.pioneer ? 'Remove pioneer access' : 'Give pioneer access'}</button>
+					</form>
+				</AdminMenu>
 			{/if}
 		</div>
 	</div>

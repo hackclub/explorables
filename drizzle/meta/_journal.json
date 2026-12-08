@@ -36,6 +36,13 @@
       "when": 1796669120781,
       "tag": "0004_examples",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796677428532,
+      "tag": "0005_pioneers",
+      "breakpoints": true
     }
   ]
 }

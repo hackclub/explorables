@@ -9,6 +9,7 @@ import {
 	findProject,
 	findSignup,
 	findUser,
+	makePioneer,
 	viewRows
 } from './helpers/db.ts';
 
@@ -44,11 +45,12 @@ async function editLinks(browser: Browser, path: string) {
 	}
 }
 
-// logged in with a username picked
-async function explorer(username = 'ada') {
+// logged in with a username picked, and early access to shipping unless `pioneer` is false
+async function explorer(username = 'ada', { pioneer = true } = {}) {
 	const browser = new Browser();
 	await browser.logIn({ email: `${username}@example.com` });
 	await browser.post('/welcome', { username });
+	if (pioneer) await makePioneer(username);
 	return browser;
 }
 
@@ -125,6 +127,31 @@ describe('accounts', () => {
 });
 
 describe('projects', () => {
+	test('only pioneers can ship until shipping opens, and admins make them', async () => {
+		const browser = await explorer('ada', { pioneer: false });
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		await editLinks(browser, path);
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		const draft = await browser.get(path);
+		expect(draft.texts('.coming-soon')).toEqual(['Shipping is coming soon.']);
+		expect(draft.all('form[action="?/ship"]')).toHaveLength(0);
+		expect((await browser.post(`${path}?/ship`)).status).toBe(403);
+		expect((await browser.post('/users/ada?/pioneer', { on: 'true' })).status).toBe(403);
+		expect((await findUser('ada')).pioneerAt).toBeNull();
+
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'admin' });
+		expect((await admin.get('/users/ada')).texts('.admin-menu button')).toEqual(['Give pioneer access']);
+		await admin.post('/users/ada?/pioneer', { on: 'true' });
+		expect((await admin.get('/users/ada')).texts('.admin-menu button')).toEqual(['Remove pioneer access']);
+		expect((await new Browser().get('/users/ada')).all('.admin-menu')).toHaveLength(0);
+
+		expect((await browser.get(path)).all('form[action="?/ship"]')).toHaveLength(1);
+		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+		expect((await allProjects())[0].shippedAt).not.toBeNull();
+	});
+
 	test('a draft stays private until it ships with a thumbnail', async () => {
 		const browser = await explorer();
 		const draft = await browser.post('/projects/new', { title: FIELDS.title });
