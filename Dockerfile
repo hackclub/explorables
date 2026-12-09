@@ -8,7 +8,9 @@ FROM base AS build
 RUN pnpm install --frozen-lockfile
 COPY . .
 # the build requires DATABASE_URL to be set but never reads it
-RUN DATABASE_URL=postgres://placeholder pnpm build
+# encoded images persist between builds, since re-encoding them all took over two minutes
+RUN --mount=type=cache,id=explorables-imagetools,target=/app/node_modules/.cache/imagetools \
+	DATABASE_URL=postgres://placeholder pnpm build
 
 FROM base AS prod-deps
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts

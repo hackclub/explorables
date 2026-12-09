@@ -7,13 +7,12 @@ export type EmojiSize = 'small' | 'medium' | 'large' | 'xlarge';
 
 interface RawEmoji {
 	unified: string;
-	image: string;
 	short_names: string[];
 	short_name: string;
 	sort_order: number;
 	category: string;
 	has_img_apple: boolean;
-	skin_variations?: Record<string, { unified: string; image: string; has_img_apple: boolean }>;
+	skin_variations?: Record<string, { unified: string }>;
 }
 
 export interface StandardEmoji {
@@ -40,7 +39,7 @@ for (const raw of rawEmoji as RawEmoji[]) {
 		name: raw.short_name,
 		names: raw.short_names,
 		unicode: raw.unified.toLowerCase(),
-		image: raw.image.replace(/\.png$/, ''),
+		image: raw.unified.toLowerCase(),
 		sortOrder: raw.sort_order,
 		category: raw.category
 	};
@@ -51,7 +50,7 @@ for (const raw of rawEmoji as RawEmoji[]) {
 			if (!tone) continue;
 			emoji.skinVariations[tone] = {
 				unicode: variation.unified.toLowerCase(),
-				image: variation.image.replace(/\.png$/, '')
+				image: variation.unified.toLowerCase()
 			};
 			byUnicode.set(variation.unified.toLowerCase(), { emoji, skinTone: tone });
 		}

@@ -54,11 +54,17 @@
 				{#if user.badges.length}
 					<ul class="profile-badges" aria-label="Badges">
 						{#each user.badges as badge (badge)}
-							<li class="profile-badge" tabindex="0" aria-label="{BADGES[badge].name}: {BADGES[badge].description}">
-								{@html inlineSvg(BADGE_ART[badge], 'profile-badge-art')}
-								<span class="help-text" aria-hidden="true">
-									<strong>{BADGES[badge].name}</strong><br />{BADGES[badge].description}
-								</span>
+							<li>
+								<button
+									type="button"
+									class="profile-badge"
+									aria-label="{BADGES[badge].name}: {BADGES[badge].description}"
+								>
+									{@html inlineSvg(BADGE_ART[badge], 'profile-badge-art')}
+									<span class="help-text" aria-hidden="true">
+										<strong>{BADGES[badge].name}</strong><br />{BADGES[badge].description}
+									</span>
+								</button>
 							</li>
 						{/each}
 					</ul>
@@ -306,7 +312,12 @@
 		place-items: center;
 		width: var(--badge);
 		height: var(--badge);
+		padding: 0;
+		border: 0;
 		border-radius: 50%;
+		background: none;
+		color: inherit;
+		font: inherit;
 		cursor: default;
 	}
 	.profile-badge:focus-visible {

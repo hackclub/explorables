@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import adapter from '@sveltejs/adapter-node';
 import { enhancedImages } from '@sveltejs/enhanced-img';
@@ -74,8 +75,35 @@ const mockSlack = (): Plugin => ({
 	}
 });
 
+// the Slack renderer reads only these emoji-datasource fields; the rest (other vendors' glyph flags) was ~1 MB of bundle
+const EMOJI_FIELDS = ['unified', 'short_names', 'short_name', 'sort_order', 'category', 'has_img_apple'];
+const slimEmoji = (): Plugin => ({
+	name: 'slim-emoji',
+	enforce: 'pre',
+	async load(id) {
+		if (!id.split('?')[0].endsWith('/emoji-datasource/emoji.json')) return;
+		const pick = (entry: Record<string, unknown>) =>
+			Object.fromEntries(EMOJI_FIELDS.filter((field) => field in entry).map((field) => [field, entry[field]]));
+		const emoji: Record<string, unknown>[] = JSON.parse(await readFile(id.split('?')[0], 'utf8'));
+		return JSON.stringify(
+			emoji.map((entry) => {
+				const variations = entry.skin_variations as Record<string, Record<string, unknown>> | undefined;
+				return variations
+					? {
+							...pick(entry),
+							skin_variations: Object.fromEntries(
+								Object.entries(variations).map(([k, v]) => [k, { unified: v.unified }])
+							)
+						}
+					: pick(entry);
+			})
+		);
+	}
+});
+
 export default defineConfig({
 	plugins: [
+		slimEmoji(),
 		mockHca(),
 		mockSlack(),
 		enhancedImages(),

@@ -379,13 +379,14 @@
 	</section>
 
 	<enhanced:img
-		src="#lib/assets/images/landing/foliage-left.png?w=96;160;240;320;480;640;960;1280;1920;2560"
+		src="#lib/assets/images/landing/foliage-left.png?w=96;160;240;320;480;612"
 		sizes="(max-width: 1119px) 26vw, (min-width: 1920px) 391px, 20.37vw"
 		alt=""
 		class="landing-foliage landing-foliage--left"
 	/>
+	<!-- 972, not the source's 973: imagetools' float math rounds 973 past the source and warns -->
 	<enhanced:img
-		src="#lib/assets/images/landing/foliage-right.png?w=96;160;240;320;480;640;960;1280;1920;2560"
+		src="#lib/assets/images/landing/foliage-right.png?w=96;160;240;320;480;640;972"
 		sizes="(max-width: 1119px) 44vw, (min-width: 1920px) 708px, 36.88vw"
 		alt=""
 		class="landing-foliage landing-foliage--right"
