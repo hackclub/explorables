@@ -124,6 +124,13 @@ export const users = pgTable(
 		postalCode: text('postal_code'),
 		country: text('country'),
 		phone: text('phone'),
+		// from the attribution cookie when the account was made; an RSVP links separately by hca_sub
+		ref: text('ref'),
+		utmSource: text('utm_source'),
+		utmMedium: text('utm_medium'),
+		utmCampaign: text('utm_campaign'),
+		utmTerm: text('utm_term'),
+		utmContent: text('utm_content'),
 		/** a Slack user token with chat:write, encrypted (see slack.ts); comments post with it */
 		slackToken: text('slack_token'),
 		/** an admin let them ship before shipping opens to everyone */

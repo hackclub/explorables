@@ -9,7 +9,7 @@
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
 	import TagPicker from '#lib/platform/TagPicker.svelte';
-	import { shrinkThumbnail } from '#lib/platform/thumbnail.ts';
+	import { previewThumbnail } from '#lib/platform/thumbnail.ts';
 	import { PROJECT_MAX } from '#lib/project-form.ts';
 	import check from '#lib/assets/images/platform/icon-check.svg?raw';
 	import eye from '#lib/assets/images/platform/icon-eye.svg?raw';
@@ -35,7 +35,7 @@
 		openEditor(field);
 	};
 	let preview = $state<string | null>(null);
-	const resize = shrinkThumbnail((url) => (preview = url));
+	const showPreview = previewThumbnail((url) => (preview = url));
 
 	const REACTIONS = {
 		like: { icon: heart, on: 'likes, liked by you', off: 'likes, like it' },
@@ -230,6 +230,7 @@
 								</li>
 							{/each}
 						</ul>
+						<a class="to-ship-guidelines" href="/submission-guidelines">Submission guidelines &rarr;</a>
 					</div>
 				{/if}
 				{#if form?.shipProblem}<p class="field-error" role="alert">{form.shipProblem}</p>{/if}
@@ -411,11 +412,11 @@
 						{id}
 						name="thumbnail"
 						type="file"
-						accept="image/png,image/jpeg,image/webp,image/gif"
+						accept="image/*"
 						required
 						aria-invalid={Boolean(errorId) || undefined}
 						aria-describedby={errorId}
-						{@attach resize}
+						{@attach showPreview}
 					/>
 				{/snippet}
 			</InlineEdit>
@@ -550,7 +551,7 @@
 		padding: 0;
 		list-style: none;
 	}
-	.to-ship a {
+	.to-ship li a {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -562,9 +563,14 @@
 		transition: background-color 150ms;
 	}
 	@media (hover: hover) {
-		.to-ship a:hover {
+		.to-ship li a:hover {
 			background: #fff;
 		}
+	}
+	.to-ship-guidelines {
+		margin-left: auto;
+		color: var(--blue);
+		font-weight: 700;
 	}
 	.to-ship-mark {
 		display: grid;

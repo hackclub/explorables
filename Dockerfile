@@ -17,8 +17,8 @@ FROM node:26-slim
 WORKDIR /app
 # behind one https proxy that puts the client address in X-Forwarded-For
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321 ADDRESS_HEADER=x-forwarded-for XFF_DEPTH=1
-# room for a 5 MB thumbnail upload (adapter-node allows 512 KB by default)
-ENV BODY_SIZE_LIMIT=6M
+# room for a 20 MB thumbnail upload (adapter-node allows 512 KB by default)
+ENV BODY_SIZE_LIMIT=21M
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY package.json ./

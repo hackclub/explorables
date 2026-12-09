@@ -6,6 +6,7 @@
 
 	const DOCS = [
 		{ title: 'Build your first explorable', href: '/tutorial' },
+		{ title: 'Submission guidelines', href: '/submission-guidelines' },
 		{ title: 'About the Explorables Challenge', href: '/about' },
 		{ title: 'Educator Guide', href: Program.EDUCATOR_GUIDE }
 	];

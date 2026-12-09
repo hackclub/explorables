@@ -359,6 +359,7 @@
 			<strong>Remember:</strong> the explorable you submit should be about a question <em>you</em> care about. What’s something
 			you’ve always wondered about?
 		</Callout>
+		<p>Before you ship, check the <a href="/submission-guidelines">submission guidelines</a>.</p>
 		<p class="next-actions">
 			<a class="button" href="/projects/new">Start your explorable</a>
 			<a class="button button--quiet" href="/explore">See what others made</a>

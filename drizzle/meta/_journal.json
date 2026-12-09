@@ -43,6 +43,13 @@
       "when": 1796677428532,
       "tag": "0005_pioneers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796774979906,
+      "tag": "0006_account_attribution",
+      "breakpoints": true
     }
   ]
 }

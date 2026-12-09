@@ -3,7 +3,7 @@ import { MAX_THUMBNAIL_BYTES } from '#lib/project-form.ts';
 import { EMBED_CHECK } from '$app/env/private';
 import { checkEmbeddable } from './embed-check.ts';
 import { type FullProject, getProject, isAuthor } from './projects.ts';
-import { sniffImage } from './storage.ts';
+import { toThumbnail } from './storage.ts';
 
 export const OWN_HOSTS = (url: URL) => [url.hostname, 'explorables.hackclub.com'];
 
@@ -14,11 +14,11 @@ export const embeddable = (playUrl: string, url: URL) =>
 export async function readThumbnail(form: FormData) {
 	const file = form.get('thumbnail');
 	if (!(file instanceof File) || file.size === 0) return { image: null, problem: null };
-	if (file.size > MAX_THUMBNAIL_BYTES) return { image: null, problem: 'Use an image under 5 MB.' };
-	const bytes = new Uint8Array(await file.arrayBuffer());
-	const type = sniffImage(bytes);
-	if (!type) return { image: null, problem: 'Use a PNG, JPEG, WebP or GIF image.' };
-	return { image: { bytes, type }, problem: null };
+	if (file.size > MAX_THUMBNAIL_BYTES) return { image: null, problem: 'Use an image under 20 MB.' };
+	const bytes = await toThumbnail(new Uint8Array(await file.arrayBuffer()));
+	if (bytes === 'animated') return { image: null, problem: 'Use a still image.' };
+	if (!bytes) return { image: null, problem: 'Use an image file.' };
+	return { image: { bytes, type: 'image/webp' as const }, problem: null };
 }
 
 export async function loadOwnProject(

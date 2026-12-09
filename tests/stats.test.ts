@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
-import { createSignup } from './helpers/db.ts';
+import { createSignup, findSignup, findUser } from './helpers/db.ts';
 
 describe('/stats/hourofai', () => {
 	test('anyone sees counted signups, and CodeAI ones per Eastern day', async () => {
@@ -20,6 +20,35 @@ describe('/stats/hourofai', () => {
 		expect(page.status).toBe(200);
 		expect(page.texts('.numbers dd')).toEqual(['3/5,000', '2', '5']);
 		expect(page.texts('tbody td').slice(0, 4)).toEqual(['Nov 30', '2', 'Dec 1', '1']);
+	});
+
+	test('accounts count too, once with their RSVP, through the ref of whichever came first', async () => {
+		const rsvp = await createSignup({
+			email: 'g@example.com',
+			ref: 'hourofai',
+			projectUrl: '',
+			createdAt: new Date('2026-12-01T15:00:00Z')
+		});
+		await createSignup({ email: 'j@example.com', createdAt: new Date('2026-12-01T15:00:00Z') });
+		const late = new Browser();
+		await late.get('/?ref=hourofai');
+		await late.logIn({ email: 'j@example.com' });
+		await late.post('/welcome', { username: 'j_late' });
+		const referred = new Browser();
+		await referred.get('/?ref=HourOfAI');
+		await referred.logIn({ email: 'h@example.com' });
+		await referred.post('/welcome', { username: 'h_ref' });
+		for (const email of ['g@example.com', 'i@example.com']) {
+			const browser = new Browser();
+			await browser.logIn({ email });
+			await browser.post('/welcome', { username: `${email[0]}_user` });
+		}
+
+		expect((await findUser('h_ref')).ref).toBe('HourOfAI');
+		expect((await findSignup(rsvp.id)).hcaSub).toBe('hca-g@example.com');
+		const page = await new Browser().get('/stats/hourofai');
+		expect(page.texts('.numbers dd')).toEqual(['2/5,000', '0', '4']);
+		expect(page.texts('tbody td').slice(0, 2)).toEqual(['Dec 1', '1']);
 	});
 
 	test('with no CodeAI signups there is no chart', async () => {

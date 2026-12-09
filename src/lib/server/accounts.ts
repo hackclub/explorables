@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
+import type { Attribution } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { db } from './db/index.ts';
 import { type User, users } from './db/schema.ts';
@@ -24,10 +25,25 @@ export async function usernameProblem(username: string, currentUserId?: string):
 	return null;
 }
 
-export async function createAccount(identity: { sub: string; slackId: string | null }, username: string) {
+export async function createAccount(
+	identity: { sub: string; slackId: string | null },
+	username: string,
+	attribution: Attribution = {}
+) {
+	const { ref, utm_source, utm_medium, utm_campaign, utm_term, utm_content } = attribution;
 	const [user] = await db
 		.insert(users)
-		.values({ hcaSub: identity.sub, slackId: identity.slackId, username })
+		.values({
+			hcaSub: identity.sub,
+			slackId: identity.slackId,
+			username,
+			ref,
+			utmSource: utm_source,
+			utmMedium: utm_medium,
+			utmCampaign: utm_campaign,
+			utmTerm: utm_term,
+			utmContent: utm_content
+		})
 		.onConflictDoNothing({ target: users.hcaSub })
 		.returning();
 	return user ?? (await findAccount(identity.sub));

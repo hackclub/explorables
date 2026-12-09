@@ -61,7 +61,7 @@
 							{href}
 							aria-current={page.url.pathname === href ||
 							(href === '/prizes' && page.url.pathname.startsWith('/prizes/')) ||
-							(href === '/resources' && page.url.pathname === '/tutorial')
+							(href === '/resources' && ['/tutorial', '/submission-guidelines'].includes(page.url.pathname))
 								? 'page'
 								: undefined}
 						>

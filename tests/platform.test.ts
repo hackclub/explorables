@@ -171,12 +171,12 @@ describe('projects', () => {
 		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
 		const [project] = await allProjects();
 		expect(project.shippedAt).not.toBeNull();
-		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.png$/);
+		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.webp$/);
 
 		const explore = await new Browser().get('/explore');
 		expect(explore.texts('.card-title')).toContain('Why is toast brown?');
 		const thumbnail = await new Browser().get(`/uploads/${project.thumbnailKey}`);
-		expect(thumbnail.headers.get('content-type')).toBe('image/png');
+		expect(thumbnail.headers.get('content-type')).toBe('image/webp');
 		expect((await browser.post(`${path}?/edit`, { field: 'play_url', play_url: '' })).status).toBe(400);
 	});
 
@@ -216,7 +216,18 @@ describe('projects', () => {
 		}
 		const notImage = new Blob(['<svg onload=alert(1)>'], { type: 'image/png' });
 		const page = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: notImage });
-		expect(page.texts('#thumbnail_error')).toEqual(['Use a PNG, JPEG, WebP or GIF image.']);
+		expect(page.texts('#thumbnail_error')).toEqual(['Use an image file.']);
+		const gif = new Blob(
+			[
+				Buffer.from(
+					'R0lGODlhAgACAIAAAExpcf8AACH5BAUAAAAALAAAAAACAAIAAAICjFMAIfkEBQAAAAAsAAAAAAIAAgCATGlxAAD/AgKMUwA7',
+					'base64'
+				)
+			],
+			{ type: 'image/gif' }
+		);
+		const animated = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: gif });
+		expect(animated.texts('#thumbnail_error')).toEqual(['Use a still image.']);
 		expect((await allProjects()).map((p) => p.playUrl)).toEqual(['']);
 	});
 
@@ -226,9 +237,9 @@ describe('projects', () => {
 		const big = new Blob([await PNG.arrayBuffer(), new Uint8Array(4 * 1024 * 1024)], { type: 'image/png' });
 		const page = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: big });
 		expect(page.status).toBe(200);
-		const tooBig = new Blob([await PNG.arrayBuffer(), new Uint8Array(5.5 * 1024 * 1024)], { type: 'image/png' });
+		const tooBig = new Blob([await PNG.arrayBuffer(), new Uint8Array(20.5 * 1024 * 1024)], { type: 'image/png' });
 		const rejected = await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: tooBig });
-		expect(rejected.texts('#thumbnail_error')).toEqual(['Use an image under 5 MB.']);
+		expect(rejected.texts('#thumbnail_error')).toEqual(['Use an image under 20 MB.']);
 	});
 
 	test('odd ids and page names are not found, not referral codes', async () => {

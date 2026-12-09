@@ -1,6 +1,6 @@
 export const PROJECT_MAX = { title: 80, description: 2000, play_url: 500, source_url: 500, tags: 200 } as const;
 export const MAX_TAGS = 5;
-export const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
+export const MAX_THUMBNAIL_BYTES = 20 * 1024 * 1024;
 /** offered until enough real tags exist to suggest instead */
 export const STARTER_TAGS = [
 	'physics',
