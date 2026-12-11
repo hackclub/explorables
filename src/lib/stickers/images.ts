@@ -3,7 +3,7 @@ import type { Picture } from '@sveltejs/enhanced-img';
 // widths past a file's own are clamped to it, so the full-size file is always the largest candidate
 const pictures = import.meta.glob<Picture>(
 	['../assets/images/stickers/explorables/{kite,pinwheel,flower}.png', '../assets/images/stickers/hack-club/*.png'],
-	{ eager: true, import: 'default', query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' } }
+	{ eager: true, import: 'default', query: { enhanced: true, w: '96;160;240;360;480;720;960', format: 'avif;webp' } }
 );
 
 const picture = (path: string) => {

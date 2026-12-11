@@ -1,12 +1,5 @@
-import rawEmoji from 'emoji-datasource/emoji.json';
+import rawEmoji from 'emoji-datasource/emoji.json?slim';
 import { looksLikeValidUnicode } from './ops';
-
-interface RawEmoji {
-	unified: string;
-	short_names: string[];
-	short_name: string;
-	skin_variations?: Record<string, { unified: string }>;
-}
 
 interface SlackStandardEmoji {
 	name: string;
@@ -27,7 +20,7 @@ function skinToneKey(codes: string): string | undefined {
 	return distinct.length === 1 ? String(distinct[0]) : tones.join('-');
 }
 
-for (const raw of rawEmoji as unknown as RawEmoji[]) {
+for (const raw of rawEmoji) {
 	const unicode = raw.unified.toLowerCase();
 	if (!nameByUnicode.has(unicode)) nameByUnicode.set(unicode, raw.short_name);
 	const variations: [string, string][] = [];

@@ -9,9 +9,11 @@
 
 	let {
 		inverted,
+		lazy,
 		print
 	}: {
 		inverted?: boolean;
+		lazy?: boolean;
 		/** shows the full-size files (printing at 1x would pick small srcset candidates) */
 		print?: boolean;
 	} = $props();
@@ -19,7 +21,7 @@
 	const HOUR_OF_AI = import.meta.glob<Picture>('/src/lib/assets/images/landing/hour-of-ai{,-white}.png', {
 		eager: true,
 		import: 'default',
-		query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' }
+		query: { enhanced: true, w: '96;160;240;360;480;720;960', format: 'avif;webp' }
 	});
 
 	const PARTNERS = [
@@ -48,9 +50,16 @@
 						src={HOUR_OF_AI[`/src/lib/assets/images/landing/hour-of-ai${inverted ? '-white' : ''}.png`]}
 						sizes="(min-width: 1120px) calc(398 * min(1px, 100vw / 1920)), calc(234.89 * min(0.75px, (100vw - 2.5rem) / 727))"
 						alt={partner.name}
+						loading={lazy ? 'lazy' : undefined}
 					/>
 				{:else}
-					<img src={inverted ? partner.white : partner.src} alt={partner.name} width={partner.w} height={partner.h} />
+					<img
+						src={inverted ? partner.white : partner.src}
+						alt={partner.name}
+						width={partner.w}
+						height={partner.h}
+						loading={lazy ? 'lazy' : undefined}
+					/>
 				{/if}
 			</a>
 		</li>

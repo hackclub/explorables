@@ -9,10 +9,8 @@
 	import { page } from '$app/state';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import type { CommentThread } from '#lib/server/comments.ts';
+	import SlackComposer, { loadComposer } from '#lib/slack/composer/SlackComposer.svelte';
 	import type { SlackComposerPayload } from '#lib/slack/composer/types.ts';
-	import Blocks from '#lib/slack/renderer/Blocks.svelte';
-	import Mrkdwn from '#lib/slack/renderer/Mrkdwn.svelte';
-	import { setRendererOptions } from '#lib/slack/renderer/options.svelte.ts';
 	import type { SlackDirectory } from '#lib/slack/shared/directory.ts';
 	import SlackDirectoryProvider from '#lib/slack/shared/SlackDirectoryProvider.svelte';
 	import type { SlackMessage } from '#lib/slack/shared/types.ts';
@@ -38,15 +36,12 @@
 	const found = new SvelteMap<string, string>();
 	const foundChannels = new SvelteMap<string, string>();
 	const foundEmoji = new SvelteMap<string, string>();
-	// loaded in the browser only, since Quill needs the DOM
-	let SlackComposer: typeof import('#lib/slack/composer/SlackComposer.svelte').default | null = $state(null);
 
 	const me = $derived(page.data.me);
 	const endpoint = $derived(`/projects/${publicId}/comments`);
 	const back = $derived(encodeURIComponent(page.url.pathname));
 
 	onMount(() => {
-		import('#lib/slack/composer/SlackComposer.svelte').then((module) => (SlackComposer = module.default));
 		const events = new EventSource(endpoint);
 		events.onmessage = (event) => (thread = JSON.parse(event.data));
 		return () => events.close();
@@ -88,11 +83,6 @@
 			return response.ok ? await response.json() : {};
 		}
 	};
-	setRendererOptions({
-		get currentUserId() {
-			return me?.slackId ?? undefined;
-		}
-	});
 
 	async function send(method: 'POST' | 'PATCH' | 'DELETE', body: object): Promise<boolean> {
 		busy = true;
@@ -116,6 +106,12 @@
 	}
 
 	const post = ({ text, blocks }: SlackComposerPayload) => send('POST', { text, blocks });
+	function edit(ts: string) {
+		loadComposer().then(
+			() => (editing = ts),
+			() => (problem = "Couldn't load the editor.")
+		);
+	}
 	async function save(ts: string, { text, blocks }: SlackComposerPayload) {
 		const saved = await send('PATCH', { ts, text, blocks });
 		if (saved) editing = null;
@@ -167,7 +163,14 @@
 											</button>
 											<button type="button" class="comment-action" onclick={() => (confirming = null)}>Cancel</button>
 										{:else}
-											<button type="button" class="comment-action" onclick={() => (editing = comment.ts)}>Edit</button>
+											<button
+												type="button"
+												class="comment-action"
+												onpointerenter={() => loadComposer().catch(() => {})}
+												onclick={() => edit(comment.ts)}
+											>
+												Edit
+											</button>
 											<button type="button" class="comment-action" onclick={() => (confirming = comment.ts)}>
 												Delete
 											</button>
@@ -175,7 +178,7 @@
 									</div>
 								{/if}
 							</div>
-							{#if editing === comment.ts && SlackComposer}
+							{#if editing === comment.ts}
 								<SlackComposer
 									class="comment-composer"
 									initialBlocks={hasBlocks(comment.blocks) ? (comment.blocks as never) : plainBlocks(comment.text)}
@@ -192,13 +195,7 @@
 									{/snippet}
 								</SlackComposer>
 							{:else}
-								<div class="comment-text">
-									{#if hasBlocks(comment.blocks)}
-										<Blocks blocks={comment.blocks} />
-									{:else}
-										<Mrkdwn text={comment.text} />
-									{/if}
-								</div>
+								<div class="comment-text">{@html comment.html}</div>
 							{/if}
 						</div>
 					</li>
@@ -215,7 +212,7 @@
 					<button class="button button--small">Connect Slack to comment</button>
 				</form>
 			{/if}
-		{:else if SlackComposer}
+		{:else}
 			<SlackComposer
 				class="comment-composer"
 				placeholder="Add a comment"

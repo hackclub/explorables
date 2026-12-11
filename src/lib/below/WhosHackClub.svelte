@@ -78,7 +78,7 @@
 			The Hack Club Explorables Challenge is run in partnership with Hour of AI, the global movement introducing
 			millions of students to AI and computer science.
 		</p>
-		<div class="at who-partners" style:--x="344" style:--y="2130" style:--width="1232"><PartnerLogos /></div>
+		<div class="at who-partners" style:--x="344" style:--y="2130" style:--width="1232"><PartnerLogos lazy /></div>
 	</div>
 	<!-- after the frame, so they're over it -->
 	{#each STICKERS as sticker (sticker.id)}

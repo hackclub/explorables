@@ -3,6 +3,7 @@ import { request } from 'node:http';
 import adapter from '@sveltejs/adapter-node';
 import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
+import type { SlimEmoji } from 'emoji-datasource/emoji.json?slim';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { startMockHca } from './scripts/mock-hca.js';
@@ -75,29 +76,43 @@ const mockSlack = (): Plugin => ({
 	}
 });
 
-// the Slack renderer reads only these emoji-datasource fields; the rest (other vendors' glyph flags) was ~1 MB of bundle
-const EMOJI_FIELDS = ['unified', 'short_names', 'short_name', 'sort_order', 'category', 'has_img_apple'];
+// emoji.json carries glyph flags for every vendor, ~1 MB the browser never reads
+const EMOJI_FIELDS = {
+	unified: true,
+	short_names: true,
+	short_name: true,
+	sort_order: true,
+	category: true,
+	has_img_apple: true
+} satisfies Record<Exclude<keyof SlimEmoji, 'skin_variations'>, true>;
 const slimEmoji = (): Plugin => ({
 	name: 'slim-emoji',
 	enforce: 'pre',
 	async load(id) {
-		if (!id.split('?')[0].endsWith('/emoji-datasource/emoji.json')) return;
+		const [file, query] = id.split('?');
+		if (query !== 'slim' || !file.endsWith('/emoji-datasource/emoji.json')) return;
 		const pick = (entry: Record<string, unknown>) =>
-			Object.fromEntries(EMOJI_FIELDS.filter((field) => field in entry).map((field) => [field, entry[field]]));
-		const emoji: Record<string, unknown>[] = JSON.parse(await readFile(id.split('?')[0], 'utf8'));
-		return JSON.stringify(
-			emoji.map((entry) => {
-				const variations = entry.skin_variations as Record<string, Record<string, unknown>> | undefined;
-				return variations
-					? {
-							...pick(entry),
-							skin_variations: Object.fromEntries(
-								Object.entries(variations).map(([k, v]) => [k, { unified: v.unified }])
-							)
-						}
-					: pick(entry);
-			})
+			Object.fromEntries(
+				Object.keys(EMOJI_FIELDS)
+					.filter((f) => f in entry)
+					.map((f) => [f, entry[f]])
+			);
+		type Glyph = { unified: string; image: string };
+		const emoji: (Record<string, unknown> & Glyph & { skin_variations?: Record<string, Glyph> })[] = JSON.parse(
+			await readFile(file, 'utf8')
 		);
+		const slim = emoji.map((entry) => {
+			const variations = Object.entries(entry.skin_variations ?? {});
+			for (const glyph of [entry, ...variations.map(([, v]) => v)])
+				if (glyph.image !== `${glyph.unified.toLowerCase()}.png`)
+					this.error(`emoji ${glyph.unified} has image ${glyph.image}, which shared/emoji.ts can't derive`);
+			if (!variations.length) return pick(entry);
+			return {
+				...pick(entry),
+				skin_variations: Object.fromEntries(variations.map(([k, v]) => [k, { unified: v.unified }]))
+			};
+		});
+		return `export default ${JSON.stringify(slim)};`;
 	}
 });
 
@@ -111,13 +126,19 @@ export default defineConfig({
 			compilerOptions: {
 				runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// served from the root, so asset urls can be absolute strings
+			paths: { relative: false }
 		})
 	],
 	// the port registered with Hack Club Auth for local logins (http://localhost:4321/auth/callback)
 	server: { port: 4321, strictPort: true },
 	// iOS 15 is the floor for iPhones that can't update
-	build: { cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari15', 'ios15'] },
+	build: {
+		cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari15', 'ios15'],
+		// emoji data gets its own chunk, loaded in parallel with the composer
+		rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'emoji-data', test: /emoji-datasource/ }] } } }
+	},
 	test: {
 		expect: { requireAssertions: true },
 		// test files share one database, emptied before each test

@@ -246,6 +246,87 @@ describe('comments', () => {
 		expect((await page()).texts('.comment-text')).toEqual(['So neat!']);
 	});
 
+	test('emoji in comments show as Slack images, and unknown names stay text', async () => {
+		const project = await threaded();
+		const reply = { channel: CHANNEL, thread_ts: THREAD, user: 'UFRIEND' };
+		await slackEvent({
+			...reply,
+			ts: '1796000001.000100',
+			text: 'hi :wave::skin-tone-3: :thumbsup: :partyparrot: :not_an_emoji:'
+		});
+		const emoji = (element: Record<string, unknown>) => ({ type: 'emoji', ...element });
+		await slackEvent({
+			...reply,
+			ts: '1796000002.000100',
+			text: 'blocks',
+			blocks: [
+				{
+					type: 'rich_text',
+					elements: [
+						{
+							type: 'rich_text_section',
+							elements: [
+								emoji({ name: 'heart', unicode: '2764-fe0f' }),
+								emoji({ name: 'wave', unicode: '1f44b-1f3fd', skin_tone: 4 }),
+								emoji({ name: 'grinning', unicode: '1f600-fe0f' }),
+								emoji({ name: 'smile' }),
+								{ type: 'text', text: ' ok' }
+							]
+						}
+					]
+				}
+			]
+		});
+		const page = await new Browser().get(`/projects/${project.publicId}`);
+		const images = page.all('.comment-text img').map((img) => img.getAttribute('src'));
+		const standard = (size: string, image: string) =>
+			`https://a.slack-edge.com/production-standard-emoji-assets/16.0/apple-${size}/${image}.png`;
+		expect(images).toEqual([
+			standard('medium', '1f44b-1f3fc'),
+			standard('medium', '1f44d'),
+			'https://a.slack-edge.com/production-standard-emoji-assets/16.0/apple-large/1f99c.png',
+			standard('medium', '2764-fe0f'),
+			standard('medium', '1f44b-1f3fd'),
+			standard('medium', '1f600'),
+			standard('medium', '1f604')
+		]);
+		expect(page.all('.comment-text img')[0].getAttribute('srcset')).toBe(`${standard('medium', '1f44b-1f3fc@2x')} 2x`);
+		expect(page.texts('.comment-text')[0]).toContain(':not_an_emoji:');
+	});
+
+	test('a plain-text comment, sent before the editor loads, leaves Slack to format it', async () => {
+		const project = await threaded();
+		const ada = await explorer('ada', 'UADA');
+		await connectSlack(ada, 'UADA');
+		const posted = await ada.postJson(`/projects/${project.publicId}/comments`, {
+			text: 'nice &lt;3 :wave:',
+			blocks: []
+		});
+		expect(posted.status).toBe(200);
+		const [post] = await slackCalls('chat.postMessage');
+		expect(post.args).toMatchObject({ text: 'nice &lt;3 :wave:' });
+		expect(post.args).not.toHaveProperty('blocks');
+	});
+
+	test('a mention of the viewer is highlighted for them alone', async () => {
+		const project = await threaded();
+		const path = `/projects/${project.publicId}`;
+		await slackEvent({
+			channel: CHANNEL,
+			thread_ts: THREAD,
+			ts: '1796000001.000100',
+			user: 'UFRIEND',
+			text: 'nice <@UADA>'
+		});
+		const ada = await explorer('ada', 'UADA');
+		const highlighted = async (browser: Browser) => (await browser.get(path)).texts('.c-member_slug--mention');
+		expect(await highlighted(ada)).toEqual(['@ada']);
+		expect(await highlighted(new Browser())).toEqual([]);
+		await connectSlack(ada, 'UADA');
+		const posted = await ada.postJson(`${path}/comments`, { text: 'thanks', blocks: rich('thanks') });
+		expect(JSON.parse(posted.text).comments[0].html).toContain('c-member_slug--mention');
+	});
+
 	test('Slack events need a fresh, valid signature', async () => {
 		const project = await threaded();
 		const event = { channel: CHANNEL, thread_ts: THREAD, ts: '1796000001.000100', user: 'UFRIEND', text: 'sneaky' };

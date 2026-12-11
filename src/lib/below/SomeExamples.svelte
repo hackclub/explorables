@@ -10,7 +10,7 @@
 	const PICTURES = import.meta.glob<Picture>('/src/lib/assets/images/below/example-*.png', {
 		eager: true,
 		import: 'default',
-		query: { enhanced: true, w: '96;160;240;320;480;640;960;1280;1920;2560' }
+		query: { enhanced: true, w: '96;160;240;360;480;720;960', format: 'avif;webp' }
 	});
 
 	const EXAMPLES = [

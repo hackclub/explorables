@@ -6,7 +6,8 @@
 		$props();
 
 	const options = getRendererOptions();
-	const text = $derived(formatSlackDate(ts, format, { fallback, time24: options.time24 }));
+	// comments render on the server, which doesn't know the reader's time zone
+	const text = $derived(fallback || formatSlackDate(ts, format, { time24: options.time24 }));
 </script>
 
 {#if link}<a target="_blank" class="c-link" data-qa="mrkdwn_date" href={link} rel="noopener noreferrer">

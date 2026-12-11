@@ -1,5 +1,7 @@
 import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { render } from 'svelte/server';
 import { SLACK_COMMENTS_CHANNEL } from '$app/env/private';
+import CommentBody from './CommentBody.svelte';
 import { db } from './db/index.ts';
 import { comments, projects, slackUsers, users } from './db/schema.ts';
 import { commentsConfigured, customEmoji, openToken, publicChannels, SlackError, slack } from './slack.ts';
@@ -13,6 +15,7 @@ export type Comment = {
 	username: string | null;
 	text: string;
 	blocks: unknown[] | null;
+	html: string;
 };
 export type CommentThread = {
 	comments: Comment[];
@@ -92,8 +95,8 @@ const emojiNames = (message: { text: string; blocks: unknown[] | null }) => {
 	return names;
 };
 
-/** a project's live comments, oldest first, with what rendering them needs */
-export async function listComments(projectId: number): Promise<CommentThread> {
+/** a project's live comments, oldest first, rendered with the viewer's mentions highlighted */
+export async function listComments(projectId: number, viewer: string | null): Promise<CommentThread> {
 	const rows = await db.execute<{
 		ts: string;
 		slack_user_id: string;
@@ -124,7 +127,21 @@ export async function listComments(projectId: number): Promise<CommentThread> {
 		emojiUrls(wanted),
 		channelNames(channelIds)
 	]);
-	return { comments: list, names, emoji, channels };
+	const nameOf = (id: string) => names[id] ?? list.find((c) => c.slackUserId === id)?.name ?? undefined;
+	const directory = {
+		getUser: (id: string) => {
+			const name = nameOf(id);
+			return name ? { id, name } : undefined;
+		},
+		getChannel: (id: string) => (channels[id] ? { id, name: channels[id] } : undefined),
+		getCustomEmoji: (name: string) => emoji[name]
+	};
+	const rendered = list.map((comment) => {
+		const { body } = render(CommentBody, { props: { text: comment.text, blocks: comment.blocks, directory, viewer } });
+		// never hydrated, so svelte's hydration markers can go
+		return { ...comment, html: body.replace(/<!--.*?-->/gs, '') };
+	});
+	return { comments: rendered, names, emoji, channels };
 }
 
 async function displayNames(slackIds: string[]): Promise<Record<string, string>> {
@@ -412,7 +429,9 @@ type ReadyThread = Thread & { slackChannel: string; slackThreadTs: string };
 
 export function postComment(project: ReadyThread, account: Account, payload: CommentPayload) {
 	return asUser(account, async (token) => {
-		const args = { channel: project.slackChannel, thread_ts: project.slackThreadTs, ...payload };
+		// a plain-text post has no blocks, so Slack formats its mrkdwn
+		const content = payload.blocks.length ? payload : { text: payload.text };
+		const args = { channel: project.slackChannel, thread_ts: project.slackThreadTs, ...content };
 		const post = () => slack<{ message: SlackMessage }>('chat.postMessage', args, token);
 		const posted = await post().catch(async (error) => {
 			// people have to be in a channel to post in it, so the bot adds them

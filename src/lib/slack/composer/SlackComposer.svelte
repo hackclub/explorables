@@ -1,18 +1,31 @@
+<script module lang="ts">
+	let Editor: typeof import('./ComposerEditor.svelte').default | null = $state(null);
+	let loading: Promise<void> | null = null;
+
+	/** loads the editor once, retrying after a failure */
+	export function loadComposer(): Promise<void> {
+		loading ??= import('./ComposerEditor.svelte').then(
+			(module) => {
+				Editor = module.default;
+			},
+			(error) => {
+				loading = null;
+				throw error;
+			}
+		);
+		return loading;
+	}
+</script>
+
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { getRawDirectory } from '../shared/directory.svelte';
+	import { type Snippet, untrack } from 'svelte';
+	import { trackUnsent } from '#lib/unsent.ts';
 	import type { Block } from '../shared/types';
-	import type { SlackComposerPayload } from './types';
-	import { convertBlocksToDelta, getMessagePayload } from '../texty/convert';
-	import ComposerLinkModal from './ComposerLinkModal.svelte';
-	import EmojiPicker from './EmojiPicker.svelte';
+	import type ComposerEditor from './ComposerEditor.svelte';
 	import FormattingToolbar from './FormattingToolbar.svelte';
-	import { applyFormattingToSelection } from './formatting';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
-	import { getLinkFormState, type LinkFormState } from './linkForm';
-	import TextyAutocomplete from './TextyAutocomplete.svelte';
-	import { useTexty } from './useTexty.svelte';
+	import type { SlackComposerPayload } from './types';
 
 	interface Props {
 		placeholder?: string;
@@ -39,7 +52,7 @@
 		minLines?: number;
 	}
 
-	/** message composer with formatting toolbar, autocomplete and emoji picker */
+	/** message composer with formatting toolbar, autocomplete and emoji picker, plain text until the editor loads */
 	let {
 		placeholder,
 		onsubmit,
@@ -58,95 +71,133 @@
 		minLines = 1
 	}: Props = $props();
 
-	const directory = getRawDirectory();
-
 	let container = $state<HTMLDivElement | null>(null);
+	let editor = $state<ComposerEditor | null>(null);
 	let isFormattingEnabled = $state(true);
 	let containerFocused = $state(false);
-	let linkForm = $state.raw<LinkFormState | null>(null);
 	let emojiPickerOpen = $state(false);
 
-	const t = useTexty({
-		get container() {
-			return container;
-		},
-		get ariaLabel() {
-			return ariaLabel ?? placeholder;
-		},
-		get disabled() {
-			return disabled;
-		},
-		get directory() {
-			return directory;
-		},
-		get broadcastKeywords() {
-			return broadcastKeywords;
-		},
-		get initialContents() {
-			// snapshots, because the conversions clone their input and can't clone state proxies
-			if (initialDelta) return $state.snapshot(initialDelta);
-			if (!initialBlocks) return undefined;
-			return convertBlocksToDelta($state.snapshot(initialBlocks) as any, { directory, supportNonRichTextBlocks: true })
-				.ops;
-		},
-		onEnter: () => send()
+	// what's typed into the plain-text stand-in
+	let draft = $state('');
+	let standIn = $state<HTMLElement | null>(null);
+	let composing = $state(false);
+	let handedOff = $state(false);
+	let typing = $state(false);
+	let wanted = $state(false);
+	let typingTimer: ReturnType<typeof setTimeout> | undefined;
+	function noteTyping() {
+		typing = true;
+		clearTimeout(typingTimer);
+		typingTimer = setTimeout(() => (typing = false), 1000);
+	}
+	function stopTyping() {
+		clearTimeout(typingTimer);
+		typing = false;
+	}
+	$effect(() => () => clearTimeout(typingTimer));
+
+	const t = $derived(editor?.controller);
+	const ready = $derived(Boolean(t?.texty) && handedOff);
+	const load = () => loadComposer().catch(() => {});
+
+	const readDraft = (element: HTMLElement) => {
+		standIn = element;
+		// text typed before the page hydrated
+		draft = element.innerText.trim() ? element.innerText : '';
+		return () => (standIn = null);
+	};
+
+	function caretIn(element: HTMLElement) {
+		const selection = getSelection();
+		if (!selection?.focusNode || !element.contains(selection.focusNode)) return draft.length;
+		const before = document.createRange();
+		before.selectNodeContents(element);
+		before.setEnd(selection.focusNode, selection.focusOffset);
+		return Math.min(before.toString().length, draft.length);
+	}
+
+	// moves the draft and the caret into Quill at a pause in typing, so no keystroke lands mid-swap
+	$effect(() => {
+		const texty = t?.texty;
+		if (!texty || handedOff || composing || (typing && !wanted)) return;
+		untrack(() => {
+			const focused = standIn !== null && standIn === document.activeElement;
+			const caret = standIn ? caretIn(standIn) : 0;
+			if (draft.trim()) texty.setText(draft.replace(/\n$/, ''));
+			if (focused) {
+				texty.focus();
+				texty.quill.setSelection(caret, 0);
+			}
+			handedOff = true;
+		});
 	});
 
+	// actions waiting for the editor to load
+	const pending: ((editor: ComposerEditor) => void)[] = [];
+	function whenReady(action: (editor: ComposerEditor) => void) {
+		if (editor && ready) return action(editor);
+		pending.push(action);
+		wanted = true;
+		load();
+	}
+	$effect(() => {
+		const current = ready ? editor : null;
+		if (!current) return;
+		untrack(() => {
+			for (const action of pending.splice(0)) action(current);
+		});
+	});
+
+	$effect(() => trackUnsent(() => (ready ? !(t?.isEmpty ?? true) : Boolean(draft.trim()))));
+
+	const escapeMrkdwn = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 	async function send() {
-		const texty = t.texty;
-		if (!texty || disabled || texty.isEmpty()) return;
-		const ops = texty.getContents().contents;
-		if ((await onsubmit?.({ ops, ...getMessagePayload({ ops }) })) !== false) texty.clear();
+		if (ready) return editor?.send();
+		const text = draft.trim();
+		if (!text || disabled) return;
+		const payload = { ops: [{ insert: `${text}\n` }], text: escapeMrkdwn(text), blocks: [] };
+		if ((await onsubmit?.(payload)) !== false) clearDraft();
+	}
+
+	function clearDraft() {
+		draft = '';
+		if (standIn) standIn.textContent = '';
+	}
+
+	function standInKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+		event.preventDefault();
+		send();
 	}
 
 	export function focus() {
-		t.texty?.focus();
+		if (ready) return t?.texty?.focus();
+		standIn?.focus();
+		load();
 	}
 	export function clear() {
-		t.texty?.clear();
+		t?.texty?.clear();
+		clearDraft();
 	}
 	export function getContents(): any[] {
-		return t.texty?.getContents().contents ?? [];
+		if (!ready) return draft.trim() ? [{ insert: `${draft}\n` }] : [];
+		return t?.texty?.getContents().contents ?? [];
 	}
 
 	function onFormatButtonClick(format: string) {
-		const texty = t.texty;
-		if (!texty) return;
-		if (format === 'link') {
-			linkForm = getLinkFormState(texty);
-			return;
-		}
-		const selection = texty.getSelection();
-		if (selection) applyFormattingToSelection(texty.quill, format, selection);
-		t.refreshFormats();
+		whenReady((editor) => editor.format(format));
 	}
 
 	function focusEditor(event: MouseEvent) {
 		const target = event.target as HTMLElement;
-		if (!target.closest('button')) t.texty?.focus();
+		if (!target.closest('button')) focus();
 	}
 
 	/** keeps focus in the editor when a toolbar button is pressed */
 	const keepEditorFocus = (event: MouseEvent) => event.preventDefault();
 
-	function pickEmoji(name: string) {
-		emojiPickerOpen = false;
-		const texty = t.texty;
-		if (!texty) return;
-		const quill = texty.quill;
-		const range = texty.lastSelection ?? { index: quill.getLength() - 1, length: 0 };
-		quill.deleteText(range.index, range.length, 'user');
-		quill.insertEmbed(range.index, 'slackemoji', { text: `:${name}:` }, 'user');
-		quill.setSelection(range.index + 1, 0, 'user');
-	}
-
-	/** renders the node inside `target` */
-	function portal(node: HTMLElement, target: HTMLElement) {
-		target.appendChild(node);
-		return { destroy: () => node.remove() };
-	}
-
-	const sendDisabled = $derived(disabled || t.isEmpty);
+	const sendDisabled = $derived(disabled || (ready ? (t?.isEmpty ?? true) : !draft.trim()));
 	const lineVars = $derived(
 		[minLines && `--min-lines: ${minLines}`, maxLines && `--max-lines: ${maxLines}`].filter(Boolean).join('; ')
 	);
@@ -159,7 +210,11 @@
 		: ''}{disabled ? ' c-wysiwyg_container--disabled' : ''} c-basic_container c-basic_container--size_medium{disabled
 		? ' c-basic_container--disabled'
 		: ''}"
-	onfocusin={() => (containerFocused = true)}
+	onpointerenter={load}
+	onfocusin={() => {
+		containerFocused = true;
+		load();
+	}}
 	onfocusout={(event) => {
 		const next = event.relatedTarget as Node | null;
 		if (!next || !event.currentTarget.contains(next)) containerFocused = false;
@@ -178,8 +233,8 @@
 				onkeydown={null}
 			>
 				<FormattingToolbar
-					textyHasFocus={t.isFocused}
-					activeFormats={t.activeFormats}
+					textyHasFocus={t?.isFocused ?? false}
+					activeFormats={t?.activeFormats ?? []}
 					isDisabled={disabled}
 					{onFormatButtonClick}
 				/>
@@ -190,13 +245,50 @@
 			data-buttons="1"
 		>
 			<div bind:this={container} data-qa="message_input" data-message-input="true" style={lineVars}></div>
+			{#if !handedOff}
+				<!-- Quill's markup, editable as plain text until Quill takes over -->
+				<div
+					class="texty_hide_tooltips c-texty_input--supports_opaque_blocks c-texty_input_unstyled ql-container"
+					style={lineVars}
+				>
+					<div
+						class="ql-editor"
+						class:ql-blank={!draft.trim()}
+						contenteditable={disabled ? 'false' : 'plaintext-only'}
+						dir="auto"
+						role="textbox"
+						tabindex="0"
+						aria-label={ariaLabel ?? placeholder}
+						aria-multiline="true"
+						{@attach readDraft}
+						oninput={(event) => {
+							draft = event.currentTarget.innerText;
+							noteTyping();
+						}}
+						onblur={stopTyping}
+						onkeydown={standInKeydown}
+						oncompositionstart={() => (composing = true)}
+						oncompositionend={() => (composing = false)}
+					></div>
+					<div class="ql-placeholder" aria-hidden="true">
+						<span><div class="c-texty_input__placeholder">{placeholder}</div></span>
+					</div>
+				</div>
+			{/if}
 		</div>
-		{#if t.autocomplete}<TextyAutocomplete controller={t.autocomplete} />{/if}
-		{#if emojiPickerOpen}
-			<EmojiPicker onClose={() => (emojiPickerOpen = false)} onPick={pickEmoji} />
-		{/if}
-		{#if t.placeholderEl}
-			<span use:portal={t.placeholderEl}><div class="c-texty_input__placeholder">{placeholder}</div></span>
+		{#if Editor && container}
+			<Editor
+				bind:this={editor}
+				bind:emojiPickerOpen
+				{container}
+				{placeholder}
+				{ariaLabel}
+				{disabled}
+				{broadcastKeywords}
+				{initialDelta}
+				{initialBlocks}
+				{onsubmit}
+			/>
 		{/if}
 		<div
 			role="toolbar"
@@ -251,7 +343,10 @@
 						tabindex={-1}
 						aria-label="Emoji"
 						aria-disabled={disabled}
-						onclick={() => (emojiPickerOpen = !emojiPickerOpen)}
+						onclick={() => {
+							emojiPickerOpen = !emojiPickerOpen;
+							load();
+						}}
 					>
 						<div class="is-first"><Icon name="emoji" size={18} /></div>
 						<div class="is-second"><Icon name="emoji-filled" size={18} /></div>
@@ -262,7 +357,7 @@
 						data-qa="texty_mention_button"
 						tabindex={-1}
 						aria-label="Mention someone"
-						onclick={() => t.texty?.maybeTriggerMentionAutocomplete()}
+						onclick={() => whenReady((editor) => editor.controller.texty?.maybeTriggerMentionAutocomplete())}
 					>
 						<Icon name="mentions" size={18} />
 					</IconButton>
@@ -294,7 +389,4 @@
 			</div>
 		</div>
 	</div>
-	{#if linkForm && t.texty}
-		<ComposerLinkModal texty={t.texty} form={linkForm} onClose={() => (linkForm = null)} />
-	{/if}
 </div>

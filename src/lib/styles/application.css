@@ -71,6 +71,13 @@ footer {
 /* thrown letters can fly past the page's edges, which mustn't make it scroll */
 .site {
 	overflow: clip;
+	--clouds: var(--clouds-webp);
+}
+/* image-set type() needs safari 17 */
+@supports (background-image: image-set(url("x.avif") type("image/avif"))) {
+	.site {
+		--clouds: var(--clouds-avif);
+	}
 }
 .site.wide :is(header, main, footer) {
 	width: min(72rem, 100% - 2rem);

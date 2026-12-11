@@ -1,5 +1,6 @@
 import { init as initPlausible } from '@plausible-analytics/tracker';
 import type { ClientInit, HandleClientError } from '@sveltejs/kit/hooks';
+import { hasUnsent } from '#lib/unsent.ts';
 
 const SITE = 'explorables.hackclub.com';
 export const init: ClientInit = () => {
@@ -11,11 +12,12 @@ export const init: ClientInit = () => {
 	});
 };
 
-// a deploy renames the chunks a stale page still imports, so it reloads (once a minute at most, so it can't loop)
+// a deploy removes chunks a stale page imports, so reload at most once a minute and never over unsent typing
 const STALE = /dynamically imported module|Importing a module script failed|Unable to preload/i;
 const RELOADED_AT = 'reloaded-for-new-version';
 
 function reloadForNewVersion() {
+	if (hasUnsent()) return false;
 	try {
 		if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT) ?? 0) < 60_000) return false;
 		sessionStorage.setItem(RELOADED_AT, String(Date.now()));

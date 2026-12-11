@@ -2,7 +2,7 @@ import type { Picture } from '@sveltejs/enhanced-img';
 
 const PICTURES = import.meta.glob<Picture>(
 	['/src/lib/assets/images/below/prize-*.{png,webp}', '/src/lib/assets/images/prizes/*.webp'],
-	{ eager: true, import: 'default', query: { enhanced: true, w: '160;240;360;480' } }
+	{ eager: true, import: 'default', query: { enhanced: true, w: '160;240;360;480', format: 'avif;webp' } }
 );
 const picture = (name: string) => {
 	const found = Object.entries(PICTURES).find(([path]) => path.replace(/^.*\/(prize-)?|\.\w+$/g, '') === name);

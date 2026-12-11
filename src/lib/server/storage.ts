@@ -47,7 +47,7 @@ export async function putObject(key: string, bytes: Uint8Array<ArrayBuffer>, typ
 	await writeFile(path, bytes);
 }
 
-// every thumbnail becomes one still webp at most 1200px across, uncropped since the theater shows it whole
+// one still webp at most 1200px across, uncropped since the theater shows it whole
 export async function toThumbnail(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer> | 'animated' | null> {
 	const { default: sharp } = await import('sharp');
 	const input = () => sharp(bytes, { limitInputPixels: 64_000_000 });

@@ -24,9 +24,11 @@
 	const standard = $derived(
 		getStandardEmoji(parsed.name) ?? (unicode ? getStandardEmojiByUnicode(unicode)?.emoji : undefined)
 	);
+	const size = $derived(large ? 'large' : 'medium');
 	const src = $derived(
-		standard ? standardEmojiUrl(standard, tone, large ? 'large' : 'medium') : directory.getCustomEmoji(parsed.name)
+		standard ? standardEmojiUrl(standard, tone, size, false) : directory.getCustomEmoji(parsed.name)
 	);
+	const srcset = $derived(standard && `${standardEmojiUrl(standard, tone, size, true)} 2x`);
 	const colons = $derived(`:${parsed.name}:${tone ? `:skin-tone-${tone}:` : ''}`);
 	const label = $derived(
 		`${parsed.name.replace(/_|-/g, ' ')} emoji${tone && SKIN_TONES[tone] ? ` with ${SKIN_TONES[tone]} skin tone` : ''}`
@@ -39,8 +41,9 @@
 		data-stringify-type="emoji"
 		data-stringify-emoji={colons}
 		{src}
+		{srcset}
 		class="c-emoji c-emoji__large"
 		data-qa="emoji"
 	/>{:else}<span class="c-emoji c-emoji__medium c-emoji--inline" data-qa="emoji">
-		<img aria-label={label} alt={colons} data-stringify-type="emoji" data-stringify-emoji={colons} {src} />
+		<img aria-label={label} alt={colons} data-stringify-type="emoji" data-stringify-emoji={colons} {src} {srcset} />
 	</span>{/if}

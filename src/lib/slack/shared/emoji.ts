@@ -1,19 +1,9 @@
-import rawEmoji from 'emoji-datasource/emoji.json';
+import rawEmoji from 'emoji-datasource/emoji.json?slim';
 
 // slack serves the iamcal emoji-data images, version from getEmojiVersion in slack's client
 const STANDARD_EMOJI_BASE = 'https://a.slack-edge.com/production-standard-emoji-assets/16.0';
 
 export type EmojiSize = 'small' | 'medium' | 'large' | 'xlarge';
-
-interface RawEmoji {
-	unified: string;
-	short_names: string[];
-	short_name: string;
-	sort_order: number;
-	category: string;
-	has_img_apple: boolean;
-	skin_variations?: Record<string, { unified: string }>;
-}
 
 export interface StandardEmoji {
 	name: string;
@@ -33,7 +23,7 @@ const byName = new Map<string, StandardEmoji>();
 const byUnicode = new Map<string, { emoji: StandardEmoji; skinTone?: number }>();
 const all: StandardEmoji[] = [];
 
-for (const raw of rawEmoji as RawEmoji[]) {
+for (const raw of rawEmoji) {
 	if (!raw.has_img_apple) continue;
 	const emoji: StandardEmoji = {
 		name: raw.short_name,
@@ -79,10 +69,14 @@ export function nativeOf(unicode: string): string {
 	return String.fromCodePoint(...unicode.split('-').map((hex) => Number.parseInt(hex, 16)));
 }
 
-export function standardEmojiUrl(emoji: StandardEmoji, skinTone?: number, size: EmojiSize = 'medium'): string {
+export function standardEmojiUrl(
+	emoji: StandardEmoji,
+	skinTone?: number,
+	size: EmojiSize = 'medium',
+	retina = typeof devicePixelRatio !== 'undefined' && devicePixelRatio > 1
+): string {
 	const image = (skinTone && emoji.skinVariations?.[skinTone]?.image) || emoji.image;
-	const scale = typeof devicePixelRatio !== 'undefined' && devicePixelRatio > 1 ? '@2x' : '';
-	return `${STANDARD_EMOJI_BASE}/apple-${size}/${image}${scale}.png`;
+	return `${STANDARD_EMOJI_BASE}/apple-${size}/${image}${retina ? '@2x' : ''}.png`;
 }
 
 /** splits slack's `name::skin-tone-N` form */

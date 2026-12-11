@@ -124,7 +124,7 @@ export const users = pgTable(
 		postalCode: text('postal_code'),
 		country: text('country'),
 		phone: text('phone'),
-		// from the attribution cookie when the account was made; an RSVP links separately by hca_sub
+		// the attribution cookie's ref at sign-up
 		ref: text('ref'),
 		utmSource: text('utm_source'),
 		utmMedium: text('utm_medium'),

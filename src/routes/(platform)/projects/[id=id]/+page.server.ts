@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 				}
 			: null,
 		similar: project.shippedAt ? await similarProjects(project.id, project.tags) : [],
-		comments: project.slackThreadTs ? await listComments(project.id) : null,
+		comments: project.slackThreadTs ? await listComments(project.id, locals.account?.slackId ?? null) : null,
 		slack: {
 			canConnect: connectConfigured(),
 			connected: Boolean(locals.account?.slackToken)

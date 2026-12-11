@@ -51,7 +51,7 @@ export interface UseTextyProps {
 
 /** mounts Texty into `container` and tracks focus, active formats and emptiness (call during component setup) */
 export function useTexty(props: UseTextyProps) {
-	let texty: Texty | null = null;
+	let texty = $state.raw<Texty | null>(null);
 	let autocomplete = $state.raw<AutocompleteController | null>(null);
 	let placeholderEl = $state.raw<HTMLElement | null>(null);
 	let isFocused = $state(false);

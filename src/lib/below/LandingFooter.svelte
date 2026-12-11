@@ -32,7 +32,7 @@
 				<img src={logo} alt={Program.NAME} width="486" height="149" class="footer-logo" loading="lazy" />
 				<div class="footer-partners">
 					<p>in partnership with</p>
-					<PartnerLogos inverted />
+					<PartnerLogos inverted lazy />
 				</div>
 			</div>
 			<nav aria-label="Hack Club">

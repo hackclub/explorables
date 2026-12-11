@@ -29,9 +29,9 @@ const PROBLEMS: Record<CommentProblem, [number, string]> = {
 	failed: [502, "Couldn't reach Slack."]
 };
 
-async function respond(projectId: number, problem: CommentProblem | null) {
+async function respond(projectId: number, me: App.Locals['account'], problem: CommentProblem | null) {
 	if (problem) return json({ problem, message: PROBLEMS[problem][1] }, { status: PROBLEMS[problem][0] });
-	return json(await listComments(projectId));
+	return json(await listComments(projectId, me?.slackId ?? null));
 }
 
 async function readBody(request: Request) {
@@ -47,6 +47,7 @@ function account(locals: App.Locals) {
 // a server-sent event with the whole thread whenever it changes
 export const GET: RequestHandler = async (event) => {
 	const project = await thread(event);
+	const viewer = event.locals.account?.slackId ?? null;
 	const encoder = new TextEncoder();
 	let stop = () => {};
 	const stream = new ReadableStream<Uint8Array>({
@@ -58,7 +59,7 @@ export const GET: RequestHandler = async (event) => {
 					stop();
 				}
 			};
-			const send = async () => write(`data: ${JSON.stringify(await listComments(project.id))}\n\n`);
+			const send = async () => write(`data: ${JSON.stringify(await listComments(project.id, viewer))}\n\n`);
 			const unwatch = await watchComments(project.id, send);
 			const beat = setInterval(() => write(': beat\n\n'), 25_000);
 			stop = () => {
@@ -79,7 +80,7 @@ export const POST: RequestHandler = async (event) => {
 	const project = await thread(event);
 	const { payload } = await readBody(event.request);
 	if (!payload) error(400, "Can't post that.");
-	return respond(project.id, await postComment(project, me, payload));
+	return respond(project.id, me, await postComment(project, me, payload));
 };
 
 export const PATCH: RequestHandler = async (event) => {
@@ -87,7 +88,7 @@ export const PATCH: RequestHandler = async (event) => {
 	const project = await thread(event);
 	const { payload, ts } = await readBody(event.request);
 	if (!payload || !ts) error(400, "Can't post that.");
-	return respond(project.id, await editComment(project, me, ts, payload));
+	return respond(project.id, me, await editComment(project, me, ts, payload));
 };
 
 export const DELETE: RequestHandler = async (event) => {
@@ -95,5 +96,5 @@ export const DELETE: RequestHandler = async (event) => {
 	const project = await thread(event);
 	const { ts } = await readBody(event.request);
 	if (!ts) error(400, 'Pick a comment.');
-	return respond(project.id, await deleteComment(project, me, ts));
+	return respond(project.id, me, await deleteComment(project, me, ts));
 };

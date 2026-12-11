@@ -7,8 +7,8 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 FROM base AS build
 RUN pnpm install --frozen-lockfile
 COPY . .
-# the build requires DATABASE_URL to be set but never reads it
-# encoded images persist between builds, since re-encoding them all took over two minutes
+# sveltekit boots the app to analyze routes, which checks every required env var
+# encoded images persist between builds
 RUN --mount=type=cache,id=explorables-imagetools,target=/app/node_modules/.cache/imagetools \
 	DATABASE_URL=postgres://placeholder pnpm build
 
