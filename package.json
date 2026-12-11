@@ -38,7 +38,7 @@
 		"sharp": "^0.35.6"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.9",
+		"@biomejs/biome": "2.6.10",
 		"@sveltejs/adapter-node": "6.0.6",
 		"@sveltejs/enhanced-img": "1.0.1",
 		"@sveltejs/kit": "3.4.1",
