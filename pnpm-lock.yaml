@@ -210,8 +210,8 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
       jose:
-        specifier: 6.2.18
-        version: 6.2.18
+        specifier: 6.3.1
+        version: 6.3.1
       linkedom:
         specifier: 0.18.15
         version: 0.18.15
@@ -1427,8 +1427,8 @@ packages:
   is-reference@3.0.3:
     resolution: {integrity: sha512-ixkJoqQvAP88E6wLydLGGqCJsrFUnqoH6HnaczB8XmDH1oaWU+xxdptvikTgaEhtZ53Ky6YXiBuUI2WXLMCwjw==}
 
-  jose@6.2.18:
-    resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -2561,7 +2561,7 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.11
 
-  jose@6.2.18: {}
+  jose@6.3.1: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -2649,7 +2649,7 @@ snapshots:
 
   openid-client@6.9.1:
     dependencies:
-      jose: 6.2.18
+      jose: 6.3.1
       oauth4webapi: 3.8.9
 
   picocolors@1.1.1: {}
