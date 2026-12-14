@@ -20,7 +20,7 @@
 	style:--clouds-avif="image-set(url({cloudsAvif}) type('image/avif'), url({cloudsWebp}) type('image/webp'))"
 >
 	{@render children()}
-	{#if dev && page.data.user}<DevPanel />{/if}
+	{#if dev}<DevPanel />{/if}
 
 	{#if plain}
 		<footer>

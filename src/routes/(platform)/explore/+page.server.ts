@@ -1,7 +1,7 @@
 import {
 	countProjects,
+	draftsBy,
 	featuredProjects,
-	hasProjects,
 	newestProjects,
 	popularTags,
 	searchProjects,
@@ -12,7 +12,7 @@ import type { PageServerLoad } from './$types';
 const PER_PAGE = 24;
 
 export const load: PageServerLoad = async ({ url, locals }) => {
-	const firstProject = locals.account ? !(await hasProjects(locals.account.id)) : false;
+	const drafts = locals.account ? await draftsBy(locals.account.id) : [];
 	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
 	const tag = (url.searchParams.get('tag') ?? '').trim().toLowerCase().slice(0, 24);
 	const all = url.searchParams.has('all');
@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 			popularTags()
 		]);
 		return {
-			firstProject,
+			drafts,
 			mode: 'list' as const,
 			q,
 			tag,
@@ -44,5 +44,5 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		countProjects(),
 		popularTags()
 	]);
-	return { firstProject, mode: 'rows' as const, q, tag, newest, featured, top, total, tags };
+	return { drafts, mode: 'rows' as const, q, tag, newest, featured, top, total, tags };
 };

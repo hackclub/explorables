@@ -169,6 +169,9 @@
 	min-height: 5rem;
 	padding: 0 0.75rem;
 }
+.platform-account--guest {
+	padding-inline: calc((5rem - 2.5rem) / 2);
+}
 /* the plus, avatar and chevron are three equal buttons */
 .platform-new,
 .platform-profile,
@@ -198,6 +201,7 @@
 	color: #fff;
 	font-weight: 700;
 	text-decoration: none;
+	white-space: nowrap;
 	cursor: pointer;
 }
 .platform-account form {
@@ -273,6 +277,9 @@
 		min-height: 3.5rem;
 		padding: 0 0.5rem;
 	}
+	.platform-account--guest {
+		padding-inline: calc((3.5rem - 2.5rem) / 2);
+	}
 }
 @media (width < 29rem) {
 	.platform-nav ul {
@@ -281,6 +288,10 @@
 	}
 	.platform-nav a {
 		padding: 0 0.32rem;
+	}
+	.platform-login {
+		padding-inline: 0.75rem;
+		font-size: 0.9375rem;
 	}
 }
 @media (width < 23rem) {
@@ -659,12 +670,12 @@
 	border-radius: 0.5rem;
 	font: inherit;
 }
-.field input[type="file"] {
+:is(.field, .step-form) input[type="file"] {
 	max-width: 100%;
 	padding: 0 6px 6px 0; /* file inputs clip, so this makes room for the button's shadow */
 	font: inherit;
 }
-.field input[type="file"]::file-selector-button {
+:is(.field, .step-form) input[type="file"]::file-selector-button {
 	margin-right: 0.75rem;
 	padding: 0.55rem 1rem;
 	border: 2px solid var(--ink);
@@ -677,10 +688,10 @@
 	cursor: pointer;
 	transition: background-color 150ms;
 }
-.field input[type="file"]:hover::file-selector-button {
+:is(.field, .step-form) input[type="file"]:hover::file-selector-button {
 	background: var(--light-blue);
 }
-.field input[type="file"]:focus-visible {
+:is(.field, .step-form) input[type="file"]:focus-visible {
 	outline: 3px solid var(--sky-blue);
 	outline-offset: 2px;
 	border-radius: 0.5rem;

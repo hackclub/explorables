@@ -42,10 +42,17 @@
 <Head title="Explore" />
 
 <PageHero title="Explore!" color="var(--blue)">
-	{#if data.firstProject}
+	{#if data.drafts.length}
+		{@const [draft] = data.drafts}
 		<p>Check out explorables made by other teens.</p>
-		<div class="sky-lead"><NewProjectButton class="button" label="Start your first explorable!" /></div>
-		<p>New to coding? <a href="/tutorial">Try our beginner tutorial.</a></p>
+		<div class="sky-lead explore-draft">
+			<a class="explore-draft-card" href="/projects/{draft.publicId}">
+				<span class="explore-draft-label">Your draft</span>
+				<strong>{draft.title}</strong>
+				<span class="explore-draft-arrow" aria-hidden="true">&rarr;</span>
+			</a>
+			{#if data.drafts.length > 1}<a href="/projects">All your projects</a>{/if}
+		</div>
 	{:else}
 		<div class="sky-lead">
 			Check out explorables made by other teens. <NewProjectButton label="Wanna make one yourself?" />
@@ -137,6 +144,54 @@
 {/if}
 
 <style>
+	.explore-draft {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 0.75rem 1.5rem;
+	}
+	.explore-draft-card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.1rem 1.25rem;
+		max-width: min(32rem, 100%);
+		padding: 0.85rem 1.25rem;
+		border: 2px solid var(--ink);
+		border-radius: var(--radius);
+		background: #fff;
+		box-shadow: 6px 6px 0 var(--navy);
+		color: var(--ink);
+		text-align: left;
+		text-decoration: none;
+	}
+	.explore-draft-card strong {
+		display: -webkit-box;
+		overflow: hidden;
+		font-family: var(--font-heading);
+		font-weight: 400;
+		line-height: 1.15;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+	.explore-draft-label {
+		grid-column: 1;
+		color: rgb(0 0 0 / 55%);
+		font-size: 0.875rem;
+		font-weight: 700;
+	}
+	.explore-draft-arrow {
+		grid-area: 1 / 2 / 3;
+		font-size: 1.5rem;
+		transition: translate 150ms;
+	}
+	@media (hover: hover) {
+		.explore-draft-card:hover .explore-draft-arrow {
+			translate: 0.25rem 0;
+		}
+	}
 	.show-all {
 		margin: 1rem 0 0;
 		text-align: center;

@@ -4,6 +4,7 @@ import { requireAccount } from '#lib/server/accounts.ts';
 import { listComments, postThread, resyncComments } from '#lib/server/comments.ts';
 import { embeddable, loadOwnProject, OWN_HOSTS, readThumbnail } from '#lib/server/project-actions.ts';
 import {
+	clearThumbnail,
 	getProject,
 	isAuthor,
 	saveThumbnail,
@@ -71,6 +72,12 @@ export const actions: Actions = {
 		const project = await loadOwnProject(params.id, account, locals.isAdmin);
 		const form = await request.formData();
 		const field = String(form.get('field') ?? '');
+		if (field === 'thumbnail' && form.has('remove')) {
+			if (project.shippedAt)
+				return fail(400, { field, value: '', problem: 'Keep a thumbnail on your shipped explorable.' });
+			await clearThumbnail(project.id);
+			return;
+		}
 		if (field === 'thumbnail') {
 			const { image, problem } = await readThumbnail(form);
 			if (!image) return fail(400, { field, value: '', problem: problem ?? 'Choose a thumbnail.' });

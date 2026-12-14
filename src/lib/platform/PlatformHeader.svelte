@@ -72,33 +72,35 @@
 			{/each}
 		</ul>
 	</nav>
-	<div class="pill platform-account">
-		<NewProjectButton class="platform-new" label="New explorable" icon popover={true} />
-		{#if me}
-			<a class="platform-profile" aria-label="Your profile" href="/users/{me.username}">
-				<Avatar username={me.username} slackId={me.slackId} size="var(--header-avatar-size)" />
-			</a>
-			<details class="platform-menu" bind:this={menu}>
-				<summary>
-					<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
-						<path d="M3.5 8l11.5 11.5L26.5 8" fill="none" stroke="currentColor" stroke-width="7" />
-					</svg>
-					<span class="visually-hidden">Your account</span>
-				</summary>
-				<ul>
-					<li><a href="/settings">Settings</a></li>
-					<li>
-						<form method="post" action="/logout"><button type="submit">Log out</button></form>
-					</li>
-				</ul>
-			</details>
-		{:else if page.data.user}
-			<a class="platform-login" href="/welcome">Pick a username</a>
-		{:else}
-			<form method="post" action="/auth/hackclub">
-				<input type="hidden" name="origin" value={page.url.pathname + page.url.search} />
-				<button class="platform-login" type="submit">Log in</button>
-			</form>
-		{/if}
-	</div>
+	{#if me || page.url.pathname !== '/welcome'}
+		<div class={['pill platform-account', { 'platform-account--guest': !me }]}>
+			{#if me}<NewProjectButton class="platform-new" label="New explorable" icon popover={true} />{/if}
+			{#if me}
+				<a class="platform-profile" aria-label="Your profile" href="/users/{me.username}">
+					<Avatar username={me.username} slackId={me.slackId} size="var(--header-avatar-size)" />
+				</a>
+				<details class="platform-menu" bind:this={menu}>
+					<summary>
+						<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
+							<path d="M3.5 8l11.5 11.5L26.5 8" fill="none" stroke="currentColor" stroke-width="7" />
+						</svg>
+						<span class="visually-hidden">Your account</span>
+					</summary>
+					<ul>
+						<li><a href="/settings">Settings</a></li>
+						<li>
+							<form method="post" action="/logout"><button type="submit">Log out</button></form>
+						</li>
+					</ul>
+				</details>
+			{:else if page.data.user}
+				<a class="platform-login" href="/welcome">Set up your account</a>
+			{:else}
+				<form method="post" action="/auth/hackclub">
+					<input type="hidden" name="origin" value={page.url.pathname + page.url.search} />
+					<button class="platform-login" type="submit">Log in</button>
+				</form>
+			{/if}
+		</div>
+	{/if}
 </header>

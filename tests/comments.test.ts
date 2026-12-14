@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { MOCK_SLACK } from '../scripts/mock-slack.js';
 import { Browser, PORTS } from './helpers/browser.ts';
-import { allProjects, createProject, createUser, findProject, makePioneer } from './helpers/db.ts';
+import { allProjects, createProject, createUser, dropWelcomeDraft, findProject, makePioneer } from './helpers/db.ts';
 
 const SLACK = `http://localhost:${PORTS.slack}`;
 const CHANNEL = 'CTESTCOMMENTS';
@@ -36,7 +36,8 @@ beforeEach(async () => {
 async function explorer(username: string, slackId: string) {
 	const browser = new Browser();
 	await browser.logIn({ email: `${username}@example.com`, slackId });
-	await browser.post('/welcome', { username });
+	await browser.post('/welcome', { username, talk_about: 'knots' });
+	await dropWelcomeDraft(username);
 	await makePioneer(username);
 	return browser;
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Head from '#lib/components/Head.svelte';
 	import PageHero from '#lib/platform/PageHero.svelte';
 	import SearchBar from '#lib/platform/SearchBar.svelte';
@@ -61,9 +62,11 @@
 					&times;{claim.quantity}{/each}
 			</p>
 		{/if}
+	{:else if page.data.user}
+		<a class="button login" href="/welcome?next=%2Fprizes">Set up your account to claim prizes</a>
 	{:else}
 		<form class="login" method="post" action="/auth/hackclub">
-			<input type="hidden" name="origin" value="/prizes" />
+			<input type="hidden" name="origin" value="/welcome?next=%2Fprizes" />
 			<button class="button">Log in to claim prizes</button>
 		</form>
 	{/if}

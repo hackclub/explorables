@@ -2,27 +2,9 @@
 	import Head from '#lib/components/Head.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
 	import PageHero from '#lib/platform/PageHero.svelte';
+	import { SUBMISSION_FIELDS } from '#lib/submission-fields.ts';
 
-	/** lines are html */
-	const FIELDS = [
-		['Title', ['The name of your explorable.']],
-		[
-			'Play link',
-			[
-				'The live link to your explorable. Anyone should be able to open it, with no login.',
-				'Most people use GitHub Pages or Vercel.'
-			]
-		],
-		[
-			'Source link',
-			[
-				'A link to your public, open source repo, usually on GitHub.',
-				'See <a href="#code">Your code</a> for what it needs.'
-			]
-		],
-		['Description', ['A sentence or two on what your explorable is about.']],
-		['Thumbnail', ['A screenshot of your explorable. A still image, not a video or a GIF.']]
-	] as const;
+	const FIELDS = Object.values(SUBMISSION_FIELDS).map(({ label, lines }) => [label, lines] as const);
 </script>
 
 <Head title="Submission guidelines" />

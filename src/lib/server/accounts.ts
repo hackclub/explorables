@@ -2,10 +2,10 @@ import { redirect } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
 import type { Attribution } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
+import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
 import { db } from './db/index.ts';
 import { type User, users } from './db/schema.ts';
 
-export const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
 export const BIO_MAX = 500;
 export const LOCATION_MAX = 60;
 const RESERVED = new Set(['admin', 'explorables', 'hackclub', 'orpheus', 'heidi', 'staff', 'mod', 'moderator']);
@@ -17,12 +17,23 @@ export const findAccountByUsername = async (username: string): Promise<User | nu
 	(await db.select().from(users).where(sql`lower(${users.username}) = ${username.toLowerCase()}`).limit(1))[0] ?? null;
 
 export async function usernameProblem(username: string, currentUserId?: string): Promise<string | null> {
-	if (!username) return 'Pick a username.';
-	if (!USERNAME.test(username)) return 'Use 3-20 letters, numbers, dashes or underscores.';
+	const formatProblem = usernameFormatProblem(username);
+	if (formatProblem) return formatProblem;
 	if (RESERVED.has(username.toLowerCase())) return 'That username is taken.';
 	const existing = await findAccountByUsername(username);
 	if (existing && existing.id !== currentUserId) return 'That username is taken.';
 	return null;
+}
+
+// the name as given, or numbered if someone has it already
+export async function freeUsername(base: string): Promise<string> {
+	const name = base.replace(NOT_USERNAME_CHARACTERS, '').slice(0, 17);
+	if (name.length < 3) return '';
+	for (let n = 1; n < 100; n++) {
+		const candidate = n === 1 ? name : `${name}${n}`;
+		if (!(await usernameProblem(candidate))) return candidate;
+	}
+	return '';
 }
 
 export async function createAccount(
@@ -51,7 +62,7 @@ export async function createAccount(
 
 export async function updateProfile(
 	userId: string,
-	values: Partial<Pick<User, 'username' | 'bio' | 'location' | 'featuredProjectId' | 'pioneerAt'>>
+	values: Partial<Pick<User, 'username' | 'bio' | 'location' | 'featuredProjectId' | 'pioneerAt' | 'talkAbout'>>
 ) {
 	await db
 		.update(users)

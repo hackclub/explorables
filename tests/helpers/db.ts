@@ -62,5 +62,10 @@ export const findUser = async (username: string) =>
 	(await db.select().from(users).where(eq(users.username, username)))[0];
 export const makePioneer = (username: string) =>
 	db.update(users).set({ pioneerAt: new Date() }).where(eq(users.username, username));
+// most tests start from an account with nothing in it, not the draft /welcome makes
+export async function dropWelcomeDraft(username: string) {
+	const user = await findUser(username);
+	await db.delete(projects).where(eq(projects.createdBy, user.id));
+}
 export const claimRows = () => sql`select prize, quantity, tokens from prize_claims order by prize`;
 export const viewRows = () => sql`select project_id, user_id, seconds from project_views order by created_at`;

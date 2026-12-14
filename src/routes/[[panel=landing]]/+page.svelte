@@ -160,11 +160,11 @@
 		{#if page.data.platform}
 			<form
 				method={page.data.user ? 'get' : 'post'}
-				action={page.data.user ? '/explore' : '/auth/hackclub'}
+				action={page.data.me ? '/explore' : page.data.user ? '/welcome' : '/auth/hackclub'}
 				class="landing-form landing-form--start"
 			>
 				{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
-				{#if !page.data.user}<input type="hidden" name="origin" value="/welcome?next=%2Fexplore" />{/if}
+				{#if !page.data.user}<input type="hidden" name="origin" value="/welcome" />{/if}
 				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teen!</button>
 				<a class="landing-form-adult" href={Program.EDUCATOR_GUIDE} {@attach buttonSound(SOUNDS.ps5Dull)}>
 					I'm a teacher

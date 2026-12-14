@@ -1,16 +1,18 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { applyAction, enhance } from '$app/forms';
 	import Head from '#lib/components/Head.svelte';
 	import AdminMenu from '#lib/platform/AdminMenu.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import Comments from '#lib/platform/Comments.svelte';
-	import InlineEdit, { openEditor } from '#lib/platform/InlineEdit.svelte';
+	import InlineEdit from '#lib/platform/InlineEdit.svelte';
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
 	import TagPicker from '#lib/platform/TagPicker.svelte';
 	import { previewThumbnail } from '#lib/platform/thumbnail.ts';
 	import { PROJECT_MAX } from '#lib/project-form.ts';
+	import { SUBMISSION_FIELDS } from '#lib/submission-fields.ts';
 	import check from '#lib/assets/images/platform/icon-check.svg?raw';
 	import eye from '#lib/assets/images/platform/icon-eye.svg?raw';
 	import heart from '#lib/assets/images/platform/icon-heart.svg?raw';
@@ -23,17 +25,69 @@
 	let { data, form }: PageProps = $props();
 	const project = $derived(data.project);
 	const failure = $derived(form?.field && form.problem ? form : undefined);
-	const readyToShip = $derived(project.playUrl && project.sourceUrl && project.thumbnailUrl);
-	const toShip = $derived([
-		['play_url', 'Play link', project.playUrl],
-		['source_url', 'Source link', project.sourceUrl],
-		['thumbnail', 'Thumbnail', project.thumbnailUrl]
-	] as const);
-	const sideThumb = $derived(project.thumbnailUrl && (project.embed || !project.playUrl));
-	const jump = (field: string) => (event: MouseEvent) => {
-		event.preventDefault();
-		openEditor(field);
+	const readyToShip = $derived(Boolean(project.playUrl && project.sourceUrl && project.thumbnailUrl));
+	const steps = $derived([
+		{
+			key: 'build',
+			label: 'Build it',
+			lines: ['A website that explains it through play.'],
+			done: Boolean(project.playUrl)
+		},
+		...(['play_url', 'source_url', 'thumbnail'] as const).map((key) => ({
+			key,
+			...SUBMISSION_FIELDS[key],
+			done: Boolean({ play_url: project.playUrl, source_url: project.sourceUrl, thumbnail: project.thumbnailUrl }[key])
+		})),
+		{ key: 'ship', label: 'Ship it', lines: [], done: false }
+	]);
+	const current = $derived(steps.findIndex((step) => !step.done));
+	let opened = $state<string | null>(null);
+	const openKey = $derived(
+		opened ?? (steps.some((step) => step.key === failure?.field) ? failure?.field : steps[current]?.key)
+	);
+	let saving = $state<string | null>(null);
+	let stepProblem = $state<{ field: string; problem: string } | null>(null);
+	let draftBox: HTMLElement | undefined = $state();
+	async function openStep(key: string) {
+		opened = key;
+		stepProblem = null;
+		await tick();
+		document.getElementById(`step-${key}`)?.focus();
+	}
+	const saveStep: SubmitFunction = ({ formData, formElement, cancel }) => {
+		const field = String(formData.get('field'));
+		const value = formData.get(field);
+		if (saving) return cancel();
+		// a blank link clears a saved one; the thumbnail has its own remove button
+		const blank = !value || (value instanceof File && !value.size);
+		const saved = field === 'play_url' ? project.playUrl : field === 'source_url' ? project.sourceUrl : '';
+		if (blank && !formData.has('remove') && !saved) {
+			stepProblem = { field, problem: field === 'thumbnail' ? 'Choose a screenshot.' : 'Paste a link.' };
+			return cancel();
+		}
+		saving = field;
+		stepProblem = null;
+		const before = draftBox?.getBoundingClientRect().top;
+		return async ({ result, update }) => {
+			try {
+				if (result.type === 'failure' && typeof result.data?.problem === 'string') {
+					stepProblem = { field, problem: result.data.problem };
+					return;
+				}
+				await update({ reset: false });
+				if (field === 'thumbnail') formElement.reset();
+				opened = null;
+				preview = null;
+				await tick();
+				// the player appears above once there's a play link; keep the checklist where it was
+				const after = draftBox?.getBoundingClientRect().top;
+				if (before !== undefined && after !== undefined) scrollBy(0, after - before);
+			} finally {
+				saving = null;
+			}
+		};
 	};
+	const sideThumb = $derived(project.thumbnailUrl && (project.embed || !project.playUrl));
 	let preview = $state<string | null>(null);
 	const showPreview = previewThumbnail((url) => (preview = url));
 
@@ -202,39 +256,131 @@
 			<h1>{project.title}</h1>
 		</InlineEdit>
 		{#if !project.shippedAt}
-			<div class="draft">
-				<div class="draft-row">
-					<p role="status">
-						<strong>Draft.</strong> Only {project.authors.length > 1 ? 'your team' : 'you'} can see it.
-					</p>
-					{#if data.canEdit && !data.canShip}
-						<p class="coming-soon">Shipping is coming soon.</p>
-					{:else if readyToShip && data.canEdit}
-						<form method="post" action="?/ship" use:enhance>
-							<button class="button button--small">Ship it!</button>
-						</form>
-					{/if}
-				</div>
+			<section class="draft" aria-labelledby={data.canEdit ? 'to-ship-heading' : undefined} bind:this={draftBox}>
+				<p class="draft-status" role="status">
+					<strong>Draft.</strong> Only {project.authors.length > 1 ? 'your team' : 'you'} can see it.
+				</p>
 				{#if data.canEdit}
-					<div class="to-ship">
-						<h2 id="to-ship-heading">To ship</h2>
-						<ul aria-labelledby="to-ship-heading">
-							{#each toShip as [field, label, done] (field)}
-								<li>
-									<a class={{ done }} href="#edit-{field}" onclick={jump(field)}>
-										<span class="to-ship-mark">
-											{#if done}{@html inlineSvg(check, 'to-ship-check')}{/if}
-										</span>
-										{label}<span class="visually-hidden">{done ? ', done' : ''}</span>
-									</a>
-								</li>
-							{/each}
-						</ul>
-						<a class="to-ship-guidelines" href="/submission-guidelines">Submission guidelines &rarr;</a>
-					</div>
+					<h2 id="to-ship-heading" class="visually-hidden">To ship</h2>
+					<ol class="steps">
+						{#each steps as step, i (step.key)}
+							{@const open = step.key === openKey}
+							<li class={['step', { done: step.done, open }]} aria-current={i === current ? 'step' : undefined}>
+								<span class="step-mark">
+									{#if step.done}{@html inlineSvg(check, 'step-check')}<span class="visually-hidden">
+											Done:
+										</span>{:else}{i + 1}{/if}
+								</span>
+								<details
+									class="step-details"
+									name="to-ship"
+									{open}
+									ontoggle={(event) => event.currentTarget.open && (opened = step.key)}
+								>
+									<!-- one step is always open, so the open one can't close -->
+									<summary class="step-title" aria-disabled={open} onclick={(event) => open && event.preventDefault()}>
+										{step.label}
+									</summary>
+									<div class="step-body">
+										{#each step.lines as line (line)}<p>{@html line}</p>{/each}
+										{#if step.key === 'build'}
+											<a class="button button--small" href="/tutorial">Try the tutorial</a>
+										{:else if step.key === 'ship'}
+											{#if !data.canShip}
+												<p class="step-note">Shipping is coming soon.</p>
+											{:else}
+												<form method="post" action="?/ship" use:enhance>
+													<button class="button button--small">Ship it!</button>
+												</form>
+											{/if}
+										{:else}
+											{@const problem =
+												stepProblem?.field === step.key
+													? stepProblem.problem
+													: failure?.field === step.key
+														? failure.problem
+														: null}
+											{#if step.key === 'thumbnail' && (preview || project.thumbnailUrl)}<span
+													class="step-preview card-thumb"
+												>
+													<img src={preview ?? project.thumbnailUrl} alt="Thumbnail preview" width="600" height="400" />
+												</span>{/if}
+											<form
+												class="step-form"
+												method="post"
+												enctype="multipart/form-data"
+												action="?/edit"
+												novalidate
+												use:enhance={saveStep}
+											>
+												<input type="hidden" name="field" value={step.key} />
+												<label class="visually-hidden" for="step-{step.key}">{step.label}</label>
+												{#if step.key === 'thumbnail'}
+													<input
+														id="step-{step.key}"
+														name="thumbnail"
+														type="file"
+														accept="image/*"
+														aria-invalid={problem ? 'true' : undefined}
+														aria-describedby={problem ? `${step.key}_error` : undefined}
+														onchange={() => (stepProblem = null)}
+														{@attach showPreview}
+													/>
+												{:else}
+													<input
+														id="step-{step.key}"
+														name={step.key}
+														type="url"
+														placeholder="https://"
+														value={failure?.field === step.key
+															? failure.value
+															: step.key === 'play_url'
+																? project.playUrl
+																: project.sourceUrl}
+														maxlength={PROJECT_MAX.play_url}
+														aria-invalid={problem ? 'true' : undefined}
+														aria-describedby={problem ? `${step.key}_error` : undefined}
+														oninput={() => (stepProblem = null)}
+													/>
+												{/if}
+												{#if step.key === 'thumbnail' && project.thumbnailUrl && !preview}
+													<button
+														class="button button--small button--quiet"
+														name="remove"
+														value="1"
+														disabled={saving === step.key}
+													>
+														Remove
+													</button>
+												{/if}
+												<button class="button button--small" disabled={saving === step.key}>
+													{saving === step.key ? 'Saving...' : 'Save'}
+												</button>
+											</form>
+											{#if problem}<p class="field-error" id="{step.key}_error" role="alert">{problem}</p>{/if}
+										{/if}
+									</div>
+								</details>
+								{#if open}{:else if step.key === 'ship'}
+									{#if !data.canShip}<p class="step-note">Shipping is coming soon.</p>{/if}
+								{:else if step.key === 'build' && !step.done}
+									<a class="button button--small button--quiet step-open" href="/tutorial"> Try the tutorial </a>
+								{:else if !step.done}
+									<button
+										type="button"
+										class="button button--small button--quiet step-open"
+										onclick={() => openStep(step.key)}
+									>
+										Add {step.label.toLowerCase()}
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+					<a class="to-ship-guidelines" href="/submission-guidelines">Submission guidelines &rarr;</a>
 				{/if}
 				{#if form?.shipProblem}<p class="field-error" role="alert">{form.shipProblem}</p>{/if}
-			</div>
+			</section>
 		{/if}
 		{#snippet teamPanel()}
 			{#if data.team}
@@ -344,7 +490,7 @@
 	</div>
 
 	<aside class="project-side">
-		<div class={['links', { editable: data.canEdit }]}>
+		<div class={['links', { editable: data.canEdit && project.shippedAt }]}>
 			{#if project.playUrl && project.embed && canFullscreen}
 				<button type="button" class="button button--small button--quiet" onclick={() => frame?.requestFullscreen()}>
 					Fullscreen
@@ -356,7 +502,7 @@
 				label="Play link"
 				type="url"
 				value={project.playUrl}
-				editable={data.canEdit}
+				editable={data.canEdit && Boolean(project.shippedAt)}
 				maxlength={PROJECT_MAX.play_url}
 				required={Boolean(project.shippedAt)}
 				{failure}
@@ -376,7 +522,7 @@
 				label="Source link"
 				type="url"
 				value={project.sourceUrl}
-				editable={data.canEdit}
+				editable={data.canEdit && Boolean(project.shippedAt)}
 				maxlength={PROJECT_MAX.source_url}
 				required={Boolean(project.shippedAt)}
 				{failure}
@@ -399,7 +545,7 @@
 				field="thumbnail"
 				label="Thumbnail"
 				value={project.thumbnailUrl ?? ''}
-				editable={data.canEdit}
+				editable={data.canEdit && Boolean(project.shippedAt)}
 				trigger={!sideThumb && project.thumbnailUrl ? 'Replace thumbnail' : undefined}
 				children={sideThumb ? thumb : undefined}
 				{failure}
@@ -509,87 +655,184 @@
 	}
 	.draft {
 		display: grid;
-		gap: 0.85rem;
+		gap: 1rem;
 		margin: 0.5rem 0 1.5rem;
-		padding: 1rem 1.25rem;
+		padding: 1.25rem;
 		border-radius: var(--radius);
 		background: var(--light-blue);
-	}
-	.draft-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem 1rem;
-		min-height: 2.75rem;
 	}
 	.draft p,
 	.draft form {
 		margin: 0;
 	}
-	.draft-row form,
-	.draft-row .coming-soon {
-		margin-left: auto;
-	}
-	.coming-soon {
-		font-weight: 700;
-	}
-	.to-ship {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 1.25rem;
-	}
-	.to-ship h2 {
-		margin: 0;
-		font-size: 1rem;
-	}
-	.to-ship ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.5rem;
+	.steps {
+		display: grid;
+		gap: 0.25rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		interpolate-size: allow-keywords;
 	}
-	.to-ship li a {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.3rem 0.65rem 0.3rem 0.4rem;
-		border-radius: 999px;
-		color: var(--ink);
-		font-weight: 700;
-		text-decoration: none;
-		transition: background-color 150ms;
-	}
-	@media (hover: hover) {
-		.to-ship li a:hover {
-			background: #fff;
-		}
-	}
-	.to-ship-guidelines {
-		margin-left: auto;
-		color: var(--blue);
-		font-weight: 700;
-	}
-	.to-ship-mark {
+	.step {
 		display: grid;
+		grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+		align-items: start;
+		column-gap: 0.85rem;
+		padding: 0.25rem 0.75rem;
+		border-radius: var(--radius);
+		transition: background-color 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.step.open {
+		background: #fff;
+	}
+	.step-mark {
+		display: grid;
+		grid-row: 1;
+		margin-top: 0.5rem;
 		place-items: center;
 		box-sizing: border-box;
-		width: 1.375rem;
-		height: 1.375rem;
+		width: 1.75rem;
+		height: 1.75rem;
 		border: 2px solid var(--ink);
 		border-radius: 50%;
 		background: #fff;
+		font-weight: 700;
+		font-size: 0.875rem;
 	}
-	.done .to-ship-mark {
+	.done .step-mark {
 		border-color: var(--blue);
 		background: var(--blue);
 		color: #fff;
 	}
-	.to-ship-mark :global(.to-ship-check) {
-		width: 1rem;
-		height: 1rem;
+	.open:not(.done) .step-mark {
+		border-color: var(--blue);
+		color: var(--blue);
+	}
+	.step-mark :global(.step-check) {
+		width: 1.125rem;
+		height: 1.125rem;
+	}
+	.step-details {
+		grid-column: 2 / -1;
+		grid-row: 1;
+	}
+	.step-details::details-content {
+		block-size: 0;
+		overflow: clip;
+		transition:
+			block-size 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			content-visibility 300ms allow-discrete;
+	}
+	.step-details[open]::details-content {
+		block-size: auto;
+	}
+	.step-title {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: 1.125rem;
+		font-weight: 700;
+		line-height: 1.2;
+		list-style: none;
+		cursor: pointer;
+	}
+	.step-title::-webkit-details-marker {
+		display: none;
+	}
+	.open .step-title {
+		cursor: default;
+	}
+	@media (hover: hover) {
+		.step:not(.open) .step-title:hover {
+			color: var(--blue);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.step,
+		.step-details::details-content {
+			transition: none;
+		}
+	}
+	.done:not(.open) .step-title {
+		color: rgb(0 0 0 / 55%);
+	}
+	.step > :is(.step-open, .step-note) {
+		grid-row: 1;
+		grid-column: 3;
+		align-self: center;
+	}
+	.step-body {
+		display: grid;
+		justify-items: start;
+		gap: 0.5rem;
+		/* the clip during the open animation would cut off button shadows */
+		padding: 0.25rem 6px 1rem 0;
+	}
+	.step-body p {
+		line-height: 1.35;
+	}
+	.step-body p :global(a) {
+		color: var(--blue);
+		font-weight: 700;
+	}
+	.step-body > :is(.button, form) {
+		margin-top: 0.75rem;
+	}
+	.step-note {
+		font-weight: 700;
+	}
+	.step-form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		width: 100%;
+	}
+	.step-form input[type='url'] {
+		flex: 1 1 16rem;
+		box-sizing: border-box;
+		min-width: 0;
+		height: 2.75rem;
+		padding: 0 0.75rem;
+		border: 2px solid var(--ink);
+		border-radius: 0.5rem;
+		background: #fff;
+		font: inherit;
+	}
+	.step-form input[type='file'] {
+		flex: 1 1 10rem;
+		min-width: 0;
+	}
+	.step-form :is(input, .button)[aria-invalid='true'] {
+		border-color: var(--magenta);
+	}
+	.step-body .button {
+		display: inline-flex;
+		align-items: center;
+		box-sizing: border-box;
+		height: 2.75rem;
+	}
+	.step-preview {
+		width: min(100%, 18rem);
+		margin-top: 0.75rem;
+	}
+	.step-preview img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.to-ship-guidelines {
+		justify-self: end;
+		color: var(--blue);
+		font-weight: 700;
+	}
+	@media (width < 40rem) {
+		.step > :is(.step-open, .step-note) {
+			grid-row: 2;
+			grid-column: 2 / -1;
+			justify-self: start;
+			margin-top: 0.35rem;
+		}
 	}
 	.team {
 		margin-top: 1.5rem;

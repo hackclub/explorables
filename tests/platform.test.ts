@@ -6,6 +6,7 @@ import {
 	createProject,
 	createSignup,
 	createUser,
+	dropWelcomeDraft,
 	findProject,
 	findSignup,
 	findUser,
@@ -49,7 +50,8 @@ async function editLinks(browser: Browser, path: string) {
 async function explorer(username = 'ada', { pioneer = true } = {}) {
 	const browser = new Browser();
 	await browser.logIn({ email: `${username}@example.com` });
-	await browser.post('/welcome', { username });
+	await browser.post('/welcome', { username, talk_about: 'knots' });
+	await dropWelcomeDraft(username);
 	if (pioneer) await makePioneer(username);
 	return browser;
 }
@@ -60,18 +62,40 @@ describe('accounts', () => {
 		expect((await browser.get('/projects/new')).location).toBe('/login?next=%2Fprojects%2Fnew');
 		await browser.logIn();
 		expect((await browser.get('/projects/new')).location).toBe('/welcome?next=%2Fprojects%2Fnew');
-		expect((await browser.post('/welcome?next=%2Fprojects%2Fnew', { username: 'ada' })).location).toBe('/projects/new');
-		expect((await browser.get('/projects/new')).status).toBe(200);
+		const draft = (await browser.post('/welcome?next=%2Fprojects%2Fnew', { username: 'ada', talk_about: 'knots' }))
+			.location;
+		expect(draft).toMatch(/^\/projects\/[a-z0-9]{8}$/);
+		expect((await browser.get(draft ?? '')).texts('h1')).toEqual(['knots']);
+	});
+
+	test('a dead invite link still asks the topic question, so they get their own draft', async () => {
+		const browser = new Browser();
+		await browser.logIn();
+		const page = await browser.get('/welcome?next=%2Fjoin%2Fabc');
+		expect(page.texts('.welcome-invite-problem')).toEqual(['That invite link no longer works.']);
+		expect(page.all('#talk_about')).toHaveLength(1);
+		const draft = await browser.post('/welcome?next=%2Fjoin%2Fabc', { username: 'cyd', talk_about: 'knots' });
+		expect(draft.location).toMatch(/^\/projects\//);
+	});
+
+	test('picking a taken username offers a free one before you submit', async () => {
+		await createUser('marbles');
+		const browser = new Browser();
+		await browser.logIn();
+		const check = async (name: string) => JSON.parse((await browser.get(`/welcome/username?name=${name}`)).text);
+		expect(await check('marbles')).toEqual({ problem: 'That username is taken.', suggestion: 'marbles2' });
+		expect(await check('pebbles')).toEqual({ problem: null, suggestion: null });
+		expect((await new Browser().get('/welcome/username?name=marbles')).status).toBe(401);
 	});
 
 	test('usernames are unique regardless of case', async () => {
 		await createUser('Orpheus');
 		const browser = new Browser();
 		await browser.logIn();
-		const page = await browser.post('/welcome', { username: 'orpheus' });
+		const page = await browser.post('/welcome', { username: 'orpheus', talk_about: 'knots' });
 		expect(page.status).toBe(400);
 		expect(page.texts('#username_error')).toEqual(['That username is taken.']);
-		expect((await browser.post('/welcome', { username: 'a b' })).status).toBe(400);
+		expect((await browser.post('/welcome', { username: 'a b', talk_about: 'knots' })).status).toBe(400);
 	});
 
 	test('public profile edits and private shipping saves do not overwrite each other', async () => {
@@ -133,7 +157,7 @@ describe('projects', () => {
 		await editLinks(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		const draft = await browser.get(path);
-		expect(draft.texts('.coming-soon')).toEqual(['Shipping is coming soon.']);
+		expect(draft.texts('.step-note')).toEqual(['Shipping is coming soon.']);
 		expect(draft.all('form[action="?/ship"]')).toHaveLength(0);
 		expect((await browser.post(`${path}?/ship`)).status).toBe(403);
 		expect((await browser.post('/users/ada?/pioneer', { on: 'true' })).status).toBe(403);
@@ -141,7 +165,7 @@ describe('projects', () => {
 
 		const admin = new Browser();
 		await admin.logInAsAdmin();
-		await admin.post('/welcome', { username: 'admin' });
+		await admin.post('/welcome', { username: 'admin', talk_about: 'knots' });
 		expect((await admin.get('/users/ada')).texts('.admin-menu button')).toEqual(['Give pioneer access']);
 		await admin.post('/users/ada?/pioneer', { on: 'true' });
 		expect((await admin.get('/users/ada')).texts('.admin-menu button')).toEqual(['Remove pioneer access']);
@@ -158,7 +182,7 @@ describe('projects', () => {
 		const path = draft.location ?? '';
 		expect(path).toMatch(/^\/projects\/[2-9a-hjkmnp-z]{8}$/);
 		expect((await new Browser().get(path)).status).toBe(404);
-		expect((await browser.get(path)).texts('.draft p')).toEqual(['Draft. Only you can see it.']);
+		expect((await browser.get(path)).texts('.draft-status')).toEqual(['Draft. Only you can see it.']);
 
 		await editLinks(browser, path);
 		const noThumbnail = await browser.post(`${path}?/ship`);
@@ -168,6 +192,11 @@ describe('projects', () => {
 		]);
 
 		expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(200);
+		await browser.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' });
+		await browser.post(`${path}?/edit`, { field: 'source_url', source_url: '' });
+		expect(await allProjects()).toMatchObject([{ thumbnailKey: null, sourceUrl: '' }]);
+		await editLinks(browser, path);
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
 		const [project] = await allProjects();
 		expect(project.shippedAt).not.toBeNull();
@@ -178,6 +207,7 @@ describe('projects', () => {
 		const thumbnail = await new Browser().get(`/uploads/${project.thumbnailKey}`);
 		expect(thumbnail.headers.get('content-type')).toBe('image/webp');
 		expect((await browser.post(`${path}?/edit`, { field: 'play_url', play_url: '' })).status).toBe(400);
+		expect((await browser.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' })).status).toBe(400);
 	});
 
 	test('a new project needs only a title, and shipping needs the links', async () => {
@@ -187,7 +217,7 @@ describe('projects', () => {
 		]);
 		const path = (await browser.post('/projects/new', { title: 'Why do cats purr?' })).location ?? '';
 		const empty = await browser.get(path);
-		expect(empty.texts('.links summary')).toEqual(['Add play link', 'Add source link', 'Add thumbnail']);
+		expect(empty.texts('.step-open')).toEqual(['Add play link', 'Add source link', 'Add thumbnail']);
 		expect(empty.all('#invite-link')).toHaveLength(1);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.post(`${path}?/ship`, {})).status).toBe(400);
@@ -328,6 +358,19 @@ describe('teams', () => {
 		return { ada, path, invite: new URL(invite).pathname };
 	}
 
+	test('signing up through an invite shows the team and joins it in one step', async () => {
+		const { path, invite } = await draftWithInvite();
+		const cyd = new Browser();
+		await cyd.logIn({ email: 'cyd@example.com' });
+		const welcome = `/welcome?next=${encodeURIComponent(invite)}`;
+		const page = await cyd.get(welcome);
+		expect(page.all('#talk_about')).toHaveLength(0);
+		expect(page.texts('h1')).toEqual([FIELDS.title]);
+		expect((await cyd.post(welcome, { username: 'cyd' })).location).toBe(path);
+		expect(members(await cyd.get(path))).toEqual(['ada', 'cyd (you) Leave']);
+		expect(await allProjects()).toHaveLength(1);
+	});
+
 	test('an invite link adds up to three people, who can all edit and see the draft', async () => {
 		const { ada, path, invite } = await draftWithInvite();
 		expect(invite).toMatch(/^\/join\/[2-9a-hjkmnp-z]{12}$/);
@@ -336,7 +379,7 @@ describe('teams', () => {
 		expect((await ben.get(path)).status).toBe(404);
 		expect((await ben.get(invite)).texts('.join-lead')).toEqual(['Why is toast brown? by ada']);
 		expect((await ben.post(invite, {})).location).toBe(path);
-		expect((await ben.get(path)).texts('.draft p')).toEqual(['Draft. Only your team can see it.']);
+		expect((await ben.get(path)).texts('.draft-status')).toEqual(['Draft. Only your team can see it.']);
 		expect((await ben.post(`${path}?/edit`, { field: 'title', title: 'Toast!' })).status).toBe(200);
 		expect((await ada.get(path)).texts('h1')).toEqual(['Toast!']);
 
@@ -406,11 +449,11 @@ describe('home', () => {
 		expect((await new Browser().get('/tutorial')).status).toBe(200);
 	});
 
-	test('beginners find the tutorial from Explore, the new project form and Information', async () => {
+	test('beginners find the tutorial from their draft and Information', async () => {
 		const browser = await explorer();
-		for (const path of ['/explore', '/projects/new', '/resources']) {
-			expect((await browser.get(path)).all('main a[href="/tutorial"]'), path).toHaveLength(1);
-		}
+		expect((await browser.get('/resources')).all('main a[href="/tutorial"]')).toHaveLength(1);
+		const draft = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		expect((await browser.get(draft)).all('.draft a[href="/tutorial"]').length).toBeGreaterThan(0);
 		const tutorial = await browser.get('/tutorial');
 		expect(tutorial.texts('.platform-nav a[aria-current="page"]')).toEqual(['Information']);
 	});
@@ -424,11 +467,10 @@ describe('home', () => {
 		expect((await browser.get('/stickers')).status).toBe(200);
 	});
 
-	test('explorers without a project get a big start button on Explore', async () => {
+	test('your draft shows on Explore', async () => {
 		const browser = await explorer();
-		expect((await browser.get('/explore')).texts('.sky-body .button')).toEqual(['Start your first explorable!']);
 		await browser.post('/projects/new', { title: 'Why do cats purr?' });
-		expect((await browser.get('/explore')).texts('.sky-body .button')).toEqual([]);
+		expect((await browser.get('/explore')).texts('.explore-draft-card strong')).toEqual(['Why do cats purr?']);
 	});
 
 	test('my projects lists drafts too', async () => {
@@ -495,7 +537,7 @@ describe('prizes', () => {
 				country: 'US'
 			}
 		});
-		await browser.post('/welcome', { username: 'ada' });
+		await browser.post('/welcome', { username: 'ada', talk_about: 'knots' });
 		const checkout = await browser.get('/prizes/magazine');
 		const value = (name: string) => checkout.all(`input[name=${name}]`)[0]?.getAttribute('value');
 		expect([value('address_line1'), value('address_line2'), value('city'), value('country')]).toEqual([

@@ -33,15 +33,15 @@ describe('/stats/hourofai', () => {
 		const late = new Browser();
 		await late.get('/?ref=hourofai');
 		await late.logIn({ email: 'j@example.com' });
-		await late.post('/welcome', { username: 'j_late' });
+		await late.post('/welcome', { username: 'j_late', talk_about: 'knots' });
 		const referred = new Browser();
 		await referred.get('/?ref=HourOfAI');
 		await referred.logIn({ email: 'h@example.com' });
-		await referred.post('/welcome', { username: 'h_ref' });
+		await referred.post('/welcome', { username: 'h_ref', talk_about: 'knots' });
 		for (const email of ['g@example.com', 'i@example.com']) {
 			const browser = new Browser();
 			await browser.logIn({ email });
-			await browser.post('/welcome', { username: `${email[0]}_user` });
+			await browser.post('/welcome', { username: `${email[0]}_user`, talk_about: 'knots' });
 		}
 
 		expect((await findUser('h_ref')).ref).toBe('HourOfAI');

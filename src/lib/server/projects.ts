@@ -104,19 +104,19 @@ export async function countProjects({ q, tag }: { q: string; tag: string } = { q
 	return row.n;
 }
 
+export const draftsBy = (userId: string, limit = 2) =>
+	cards(
+		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId}) and not ${SHIPPED}`,
+		sql`p.created_at desc`,
+		limit
+	);
+
 export const projectsBy = (userId: string, { drafts }: { drafts: boolean }) =>
 	cards(
 		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId})${drafts ? sql`` : sql` and ${SHIPPED}`}`,
 		sql`p.shipped_at desc nulls first, p.created_at desc`,
 		50
 	);
-
-export async function hasProjects(userId: string) {
-	const [row] = await db.execute<{ any: boolean }>(
-		sql`select exists (select 1 from project_authors where user_id = ${userId}) as any`
-	);
-	return row.any;
-}
 
 export const favoritesOf = (userId: string) =>
 	cards(
@@ -271,6 +271,10 @@ export async function saveThumbnail(
 			.catch((error) => console.error('making the Slack copy of a thumbnail failed', error));
 	}
 	await db.update(projects).set({ thumbnailKey: key, updatedAt: new Date() }).where(eq(projects.id, project.id));
+}
+
+export async function clearThumbnail(id: number) {
+	await db.update(projects).set({ thumbnailKey: null, updatedAt: new Date() }).where(eq(projects.id, id));
 }
 
 export async function setReaction(kind: 'like' | 'favorite', projectId: number, userId: string, on: boolean) {

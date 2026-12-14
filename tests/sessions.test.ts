@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { BARE, Browser } from './helpers/browser.ts';
+import { createUser } from './helpers/db.ts';
 
 describe('logging in', () => {
 	test('logging in returns to the page it started from, and logging out ends it', async () => {
+		await createUser('ada');
 		const browser = new Browser();
 		expect((await browser.logIn({ origin: '/admin' })).location).toBe('/admin');
 		// the landing page has no account links
@@ -10,6 +12,11 @@ describe('logging in', () => {
 
 		expect((await browser.post('/logout')).location).toBe('/');
 		expect((await browser.get('/signup')).texts('button')).not.toContain('Log out');
+	});
+
+	test('logging in without an account goes through welcome first', async () => {
+		expect((await new Browser().logIn({ origin: '/explore' })).location).toBe('/welcome?next=%2Fexplore');
+		expect((await new Browser().logIn({ origin: '/status' })).location).toBe('/status');
 	});
 
 	test("won't send you off-site after login", async () => {

@@ -116,6 +116,8 @@ export const users = pgTable(
 		username: text('username').notNull(),
 		bio: text('bio').notNull().default(''),
 		location: text('location').notNull().default(''),
+		// their answer to the welcome question, which also titled their first draft
+		talkAbout: text('talk_about'),
 		shipName: text('ship_name'),
 		addressLine1: text('address_line1'),
 		addressLine2: text('address_line2'),

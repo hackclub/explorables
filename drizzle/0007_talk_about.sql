@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "talk_about" text;

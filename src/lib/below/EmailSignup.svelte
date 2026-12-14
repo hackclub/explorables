@@ -36,11 +36,11 @@
 {#if page.data.platform}
 	<form
 		method={page.data.user ? 'get' : 'post'}
-		action={page.data.user ? '/explore' : '/auth/hackclub'}
+		action={page.data.me ? '/explore' : page.data.user ? '/welcome' : '/auth/hackclub'}
 		class={['signup-form', 'signup-form--start', { 'signup-form--split': teacherHref }, className]}
 		{style}
 	>
-		{#if !page.data.user}<input type="hidden" name="origin" value="/welcome?next=%2Fexplore" />{/if}
+		{#if !page.data.user}<input type="hidden" name="origin" value="/welcome" />{/if}
 		<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{teacherHref ? "I'm a teen!" : label}</button>
 		{#if teacherHref}
 			<a class="signup-form-adult" href={teacherHref} {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teacher</a>

@@ -17,7 +17,7 @@ const mine = (locals: App.Locals) => {
 export const actions: Actions = {
 	reset: async ({ locals }) => {
 		await resetAccount(mine(locals).id);
-		redirect(303, '/welcome?next=%2Fexplore');
+		redirect(303, '/welcome');
 	},
 	tokens: async ({ locals, request }) => {
 		const tokens = Number((await request.formData()).get('tokens'));

@@ -105,7 +105,7 @@ export const buttonSound =
 		el.addEventListener(
 			'pointerdown',
 			(down) => {
-				if (down.button !== 0 || el.matches(':disabled')) return;
+				if (down.button !== 0 || el.matches(':disabled, [aria-disabled="true"]')) return;
 				play(sound, PRESS);
 				const up = (e: PointerEvent) => {
 					if (e.pointerId !== down.pointerId) return;
@@ -161,7 +161,7 @@ export const pressSounds =
 			if (!(target instanceof Element)) return null;
 			for (const [selector, sound] of Object.entries(sounds)) {
 				const el = target.closest(selector);
-				if (!el || !root.contains(el) || el.matches(':disabled')) continue;
+				if (!el || !root.contains(el) || el.matches(':disabled, [aria-disabled="true"]')) continue;
 				return 'isOn' in sound ? (sound.isOn(el) ? sound.off : sound.on) : sound;
 			}
 			return null;

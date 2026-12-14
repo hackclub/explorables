@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { findAccount } from '#lib/server/accounts.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { finishLogin, parsePendingLogin } from '#lib/server/hca.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
@@ -27,5 +28,9 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		secure,
 		sameSite: 'lax'
 	});
-	redirect(303, safeNextPath(pending.next, url.origin) ?? '/status');
+	const next = safeNextPath(pending.next, url.origin);
+	// /status is for checking a signup, which needs no account
+	if (next !== '/status' && !(await findAccount(identity.sub)))
+		redirect(303, next ? `/welcome?next=${encodeURIComponent(next)}` : '/welcome');
+	redirect(303, next ?? '/status');
 };

@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 
 	const me = $derived(page.data.me as { username: string } | null);
+	const user = $derived(page.data.user as { email: string } | null);
 	// stays on the current page instead of going to /dev, the form's page
 	const stay: SubmitFunction =
 		() =>
@@ -17,7 +18,19 @@
 <details class="dev-panel">
 	<summary>dev</summary>
 	<div class="dev-body">
-		<p>{me ? `@${me.username}` : 'No username yet'}{page.data.isAdmin ? ', admin' : ''}</p>
+		<p>
+			{#if !user}Logged out{:else}{user.email}{me ? ` @${me.username}` : ', no username yet'}{page.data.isAdmin
+					? ', admin'
+					: ''}{/if}
+		</p>
+		{#if !user}
+			<form method="post" action="/auth/hackclub">
+				<input type="hidden" name="origin" value="/welcome" />
+				<button>Log in</button>
+			</form>
+		{:else if !me}
+			<a href="/welcome">Pick a username</a>
+		{/if}
 		{#if me}
 			<form method="post" action="/dev?/tokens" use:enhance={stay}>
 				<input name="tokens" type="number" min="1" max="100" value="5" aria-label="Tokens" />
@@ -29,6 +42,9 @@
 			<form method="post" action="/dev?/reset" use:enhance={stay}>
 				<button class="danger">Reset my account</button>
 			</form>
+		{/if}
+		{#if user}
+			<form method="post" action="/logout"><button>Log out</button></form>
 		{/if}
 	</div>
 </details>
@@ -84,8 +100,11 @@
 		border-radius: 0.4rem;
 		font: inherit;
 	}
-	button {
+	button,
+	a {
 		flex: 1;
+		text-align: center;
+		text-decoration: none;
 		padding: 0.4rem 0.7rem;
 		border: 0;
 		border-radius: 0.4rem;
