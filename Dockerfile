@@ -10,7 +10,7 @@ COPY . .
 # sveltekit boots the app to analyze routes, which checks every required env var
 # encoded images persist between builds
 RUN --mount=type=cache,id=explorables-imagetools,target=/app/node_modules/.cache/imagetools \
-	DATABASE_URL=postgres://placeholder pnpm build
+	DATABASE_URL=postgres://placeholder IP_ENCRYPTION_KEY=build-time-placeholder-not-the-real-key pnpm build
 
 FROM base AS prod-deps
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
@@ -25,7 +25,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY package.json ./
 COPY drizzle ./drizzle
-COPY scripts/migrate.js scripts/examples.js ./scripts/
+COPY scripts/migrate.js scripts/examples.js scripts/decrypt-ip.js ./scripts/
 COPY scripts/examples ./scripts/examples
 USER node
 EXPOSE 4321

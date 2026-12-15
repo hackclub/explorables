@@ -2,7 +2,14 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { PROJECT_MAX, type ProjectInput, readProjectForm, validateProject } from '#lib/project-form.ts';
 import { requireAccount } from '#lib/server/accounts.ts';
 import { listComments, postThread, resyncComments } from '#lib/server/comments.ts';
-import { embeddable, loadOwnProject, OWN_HOSTS, readThumbnail } from '#lib/server/project-actions.ts';
+import {
+	canEditProject,
+	embeddable,
+	loadEditableProject,
+	loadOwnProject,
+	OWN_HOSTS,
+	readThumbnail
+} from '#lib/server/project-actions.ts';
 import {
 	clearThumbnail,
 	getProject,
@@ -17,6 +24,7 @@ import {
 import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
 import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from '#lib/server/teams.ts';
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
+import { verifiedViewCount } from '#lib/server/views.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const canShip = (locals: App.Locals) => Boolean(locals.account?.pioneerAt) || locals.isAdmin;
@@ -25,7 +33,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
 	const mine = Boolean(project && isAuthor(project, locals.account?.id));
 	if (!project || (!project.shippedAt && !mine && !locals.isAdmin)) error(404, 'No explorable here.');
-	const canEdit = Boolean(locals.account && (mine || locals.isAdmin));
+	const canEdit = canEditProject(project, locals.account, locals.isAdmin);
 	const code = mine && !project.shippedAt ? await inviteCodeFor(project.id) : null;
 	return {
 		project: {
@@ -35,6 +43,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			slackChannel: undefined,
 			slackError: locals.isAdmin ? project.slackError : null
 		},
+		// logged-in viewers only, for judging the public count; admins only
+		verifiedViews: locals.isAdmin && project.shippedAt ? await verifiedViewCount(project.id) : null,
 		mine,
 		canEdit,
 		canShip: canShip(locals),
@@ -69,7 +79,7 @@ export const actions: Actions = {
 	favorite: (event) => react('favorite', event),
 	edit: async ({ request, locals, url, params }) => {
 		const account = requireAccount(locals, url);
-		const project = await loadOwnProject(params.id, account, locals.isAdmin);
+		const project = await loadEditableProject(params.id, account, locals.isAdmin);
 		const form = await request.formData();
 		const field = String(form.get('field') ?? '');
 		if (field === 'thumbnail' && form.has('remove')) {

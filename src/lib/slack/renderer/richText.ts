@@ -1,6 +1,7 @@
 // slack's rich text pre-pass: jumbomoji, link merging, code caps, spaces, edited label, list nesting
 
 import type { RichTextElement, RichTextInline, TextStyle } from '../shared/types';
+import { safeCount } from './safe';
 
 export type NodeStyle = TextStyle & { noLeftCap?: boolean; noRightCap?: boolean };
 export type InlineNode =
@@ -244,11 +245,32 @@ function groupQuotedElements(elements: BlockNode[]): BlockNode[] {
 }
 
 /** prepares a rich_text block's elements for drawing like slack */
+const COUNTS = ['indent', 'offset', 'border', 'level'] as const;
+
+/** a copy with every list indent, offset, border and header level a small whole number or gone, since they reach attributes and styles */
+function cleanCounts(nodes: unknown): BlockNode[] {
+	if (!Array.isArray(nodes)) return [];
+	return nodes
+		.filter((node): node is BlockNode => Boolean(node) && typeof node === 'object')
+		.map((node) => {
+			const clean: BlockNode = { ...node };
+			for (const key of COUNTS) {
+				if (key in clean) {
+					const count = safeCount(clean[key], key === 'offset' ? 1_000_000 : 1000);
+					if (count === undefined) delete clean[key];
+					else clean[key] = count;
+				}
+			}
+			if ('elements' in clean) clean.elements = cleanCounts(clean.elements);
+			return clean;
+		});
+}
+
 export function prepareRichText(
 	elements: RichTextElement[],
 	{ jumbomoji = true, editedTs }: { jumbomoji?: boolean; editedTs?: string } = {}
 ): BlockNode[] {
-	let nodes = elements as unknown as BlockNode[];
+	let nodes = cleanCounts(elements);
 	if (jumbomoji) nodes = markJumbomoji(nodes);
 	nodes = mapChunks(nodes, combineIdenticalLinks);
 	nodes = mapChunks(nodes, decorateInlineCode);
@@ -265,10 +287,9 @@ export function prepareRichText(
 
 /** the `start` number and counter reset of an ordered list with an offset */
 export function listStart(list: BlockNode): { start?: number; counterReset?: string } {
-	const hasOffset = typeof list.offset === 'number' && list.offset >= 0;
-	if (!hasOffset) return {};
-	const start = (list.offset ?? 0) + 1;
-	return { start, counterReset: `list-${list.indent ?? 0} ${start - 1}` };
+	const offset = safeCount(list.offset, 1_000_000);
+	if (offset === undefined) return {};
+	return { start: offset + 1, counterReset: `list-${safeCount(list.indent) ?? 0} ${offset}` };
 }
 
 /** splits text into runs, line breaks ("\n") and paragraph breaks (blank lines), like slack */

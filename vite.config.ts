@@ -17,6 +17,7 @@ if (process.env.VITEST) {
 	process.env.HACK_CLUB_AUTH_CLIENT_SECRET = '';
 	process.env.HACK_CLUB_AUTH_ISSUER = '';
 	process.env.EXTRA_HOSTS = '';
+	process.env.IP_ENCRYPTION_KEY = 'test-only-ip-encryption-key-0123456789';
 	for (const name of [
 		'BOT_TOKEN',
 		'SIGNING_SECRET',
@@ -128,7 +129,42 @@ export default defineConfig({
 			},
 			adapter: adapter(),
 			// served from the root, so asset urls can be absolute strings
-			paths: { relative: false }
+			paths: { relative: false },
+			// sveltekit adds a nonce for its own inline script; src/hooks.server.ts adds hosts only known at runtime
+			// (the thumbnail bucket, and where logging in and connecting Slack send a form)
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					// the hash is svelte's onload/onerror="this.__e=event", which catches an image failing before hydration
+					'script-src': ['self', 'unsafe-hashes', 'sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I='],
+					// svelte's style: directives write style attributes
+					// Google Fonts: Lato for comments, from src/lib/slack/styles/tokens.css
+					'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
+					// avatars (cachet sends them on to Slack's or Gravatar's, or its own default picture), Slack emoji, thumbnail previews
+					'img-src': [
+						'self',
+						'data:',
+						'blob:',
+						'https://cachet.hackclub.com',
+						'https://l4-bucket.dunkirk.sh',
+						'https://*.slack-edge.com',
+						'https://secure.gravatar.com',
+						'https://*.wp.com'
+					],
+					'font-src': ['self', 'https://fonts.gstatic.com'],
+					'media-src': ['self'],
+					// analytics, and the address lookup on shipping forms
+					'connect-src': ['self', 'https://plausible.io', 'https://photon.komoot.io'],
+					// explorables are on any https site; tutorial previews are here
+					'frame-src': ['self', 'https:'],
+					'worker-src': ['none'],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self'],
+					'frame-ancestors': ['none']
+				}
+			}
 		})
 	],
 	// the port registered with Hack Club Auth for local logins (http://localhost:4321/auth/callback)

@@ -17,7 +17,6 @@
 		BARS_UPDATE,
 		BARS_UPDATE_NOTES,
 		FINISHED,
-		GROWING,
 		HEADING,
 		PIZZA_CONST,
 		PIZZA_SIZE,
@@ -29,17 +28,13 @@
 		REPLACED_LINE,
 		ROUND_LINE,
 		ROUND_NOTES,
-		ROUNDED,
 		SCRIPT,
 		SCRIPT_NOTES,
 		SLIDER,
 		SLIDER_NOTES,
 		SQUARE_STYLE,
-		SQUARES,
 		STYLE_NOTES,
-		TWO_LINES,
-		WITH_SCRIPT,
-		WITH_SLIDER
+		TWO_LINES
 	} from '#lib/tutorial/pizza.ts';
 
 	// the pizza explorable's four parts, then other questions with the same shape
@@ -148,7 +143,7 @@
 			Save it, and double-click the <code>index.html</code> file in your file browser in order to open it as a website. Congratulations
 			— that’s your first site!
 		</p>
-		<BrowserPreview html={BOILERPLATE} caption="How your site should look in the browser." height="9rem" />
+		<BrowserPreview page="boilerplate" caption="How your site should look in the browser." height="9rem" />
 	</section>
 
 	<Dashes color="var(--light-blue)" />
@@ -183,7 +178,7 @@
 		</Callout>
 		<p>Save and refresh your browser. There’ll be a slider!</p>
 		<p>You can drag it, but nothing will happen yet. We’ll make something happen in the next step.</p>
-		<BrowserPreview html={WITH_SLIDER} caption="Observe your beautiful slider." height="10rem" />
+		<BrowserPreview page="slider" caption="Observe your beautiful slider." height="10rem" />
 		<p>
 			Last thing for this step: some text to show the pizza’s size and area. We give each number an
 			<code>id</code> so that we can find it with JavaScript later. Add these lines
@@ -206,7 +201,7 @@
 		</p>
 		<CodeBlock file="index.html" code={SCRIPT} notes={SCRIPT_NOTES} wide />
 		<p>Save and refresh. Drag the slider, and watch the numbers follow it. Try it here too:</p>
-		<BrowserPreview html={WITH_SCRIPT} caption="The numbers follow the slider." height="13rem" />
+		<BrowserPreview page="script" caption="The numbers follow the slider." height="13rem" />
 	</section>
 
 	<Dashes color="var(--light-blue)" />
@@ -225,13 +220,13 @@
 			<strong>inside <code>&lt;head&gt;</code>, right after the <code>&lt;/title&gt;</code></strong>:
 		</p>
 		<CodeBlock file="index.html" code={SQUARE_STYLE} notes={STYLE_NOTES} />
-		<BrowserPreview html={SQUARES} caption="Square pizzas. Hmm. (They won’t grow yet.)" height="37rem" />
+		<BrowserPreview page="squares" caption="Square pizzas. Hmm. (They won’t grow yet.)" height="37rem" />
 		<p>
 			Every box on a webpage starts out as a rectangle. Pizzas aren’t, so let’s round off the corners. Add this line
 			<strong>inside the <code>.pizza</code> rules, right after the <code>border</code> line</strong>:
 		</p>
 		<CodeBlock file="index.html" code={ROUND_LINE} notes={ROUND_NOTES} />
-		<BrowserPreview html={ROUNDED} caption="Much better. Making them grow is next." height="37rem" />
+		<BrowserPreview page="rounded" caption="Much better. Making them grow is next." height="37rem" />
 		<p>
 			Last thing: the first pizza should follow the slider. In your <code>&lt;script&gt;</code>, add this line
 			<strong>right after the <code>const area = …</code> line</strong>:
@@ -244,7 +239,7 @@
 		</p>
 		<CodeBlock file="index.html" code={PIZZA_SIZE} notes={PIZZA_SIZE_NOTES} wide />
 		<p>Save and refresh, then drag the slider:</p>
-		<BrowserPreview html={GROWING} caption="It grows!" height="43rem" />
+		<BrowserPreview page="growing" caption="It grows!" height="43rem" />
 	</section>
 
 	<Dashes color="var(--light-blue)" />
@@ -276,7 +271,7 @@
 		</p>
 		<CodeBlock file="index.html" code={BARS_UPDATE} notes={BARS_UPDATE_NOTES} wide />
 		<p>Save, refresh and drag. Here’s the finished explorable:</p>
-		<BrowserPreview html={FINISHED} caption="Your first explorable!" height="54rem" />
+		<BrowserPreview page="finished" caption="Your first explorable!" height="54rem" />
 		<Callout>
 			<strong>Stuck?</strong> Open the whole file below. Compare it with yours line by line, or copy it and start from here.
 		</Callout>

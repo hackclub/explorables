@@ -1,7 +1,9 @@
 <script lang="ts">
-	let { html, caption, height = '16rem' }: { html: string; caption: string; height?: string } = $props();
+	import { PREVIEWS, type PreviewName } from './pizza.ts';
 
-	const title = $derived(html.match(/<title>(.*)<\/title>/)?.[1] ?? 'index.html');
+	let { page, caption, height = '16rem' }: { page: PreviewName; caption: string; height?: string } = $props();
+
+	const title = $derived(PREVIEWS[page].match(/<title>(.*)<\/title>/)?.[1] ?? 'index.html');
 </script>
 
 <figure class="preview">
@@ -10,8 +12,9 @@
 			<span class="preview-dots"><i></i><i></i><i></i></span>
 			<span class="preview-tab">{title}</span>
 		</div>
-		<!-- the reader's page, live: scripts run, but sandboxed away from this site -->
-		<iframe srcdoc={html} sandbox="allow-scripts" title="Preview: {caption}" style:height></iframe>
+		<!-- the reader's page, live: scripts run, but sandboxed away from this site, and served with its own
+		     CSP, since a srcdoc page would have to follow this one's (which doesn't let its inline script run) -->
+		<iframe src="/tutorial/preview/{page}" sandbox="allow-scripts" title="Preview: {caption}" style:height></iframe>
 	</div>
 	<figcaption>{caption}</figcaption>
 </figure>

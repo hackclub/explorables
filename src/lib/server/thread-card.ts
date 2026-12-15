@@ -3,6 +3,7 @@ import { SITE_ORIGIN } from '$app/env/private';
 import { db } from './db/index.ts';
 import { commentsConfigured, SlackError, slack } from './slack.ts';
 import { objectUrl, slackImageKey } from './storage.ts';
+import { VIEW_COUNT } from './views.ts';
 
 type Card = {
 	public_id: string;
@@ -38,7 +39,7 @@ export async function loadCard(projectId: number) {
 				from project_authors pa join users u on u.id = pa.user_id where pa.project_id = p.id), '[]') as authors,
 			(select count(*)::int from likes l where l.project_id = p.id) as likes,
 			(select count(*)::int from favorites f where f.project_id = p.id) as favorites,
-			(select count(distinct v.visitor_id)::int from project_views v where v.project_id = p.id) as views
+			${VIEW_COUNT} as views
 		from projects p where p.id = ${projectId} and p.shipped_at is not null`);
 	return card ?? null;
 }
@@ -63,7 +64,8 @@ export function cardMessage(card: Card, requestOrigin: string, { image = true } 
 	const stats = `:heart: ${card.likes}   :star: ${card.favorites}   :eyes: ${card.views}`;
 	const lead = card.example_by === null ? `${by} just shipped a new explorable!` : "Here's an example explorable!";
 	return {
-		text: `${card.title} by ${card.example_by ?? card.authors.map((a) => a.username).join(', ')}`,
+		// the notification text is read as mrkdwn too, so a title can't ping a channel or forge a link
+		text: `${escapeMrkdwn(card.title)} by ${escapeMrkdwn(card.example_by ?? card.authors.map((a) => a.username).join(', '))}`,
 		unfurl_links: false,
 		unfurl_media: false,
 		blocks: [

@@ -3,9 +3,10 @@ import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { type ProjectValues, STARTER_TAGS } from '#lib/project-form.ts';
 import { postThread } from './comments.ts';
 import { db } from './db/index.ts';
-import { favorites, likes, projectAuthors, projects, projectViews } from './db/schema.ts';
+import { favorites, likes, projectAuthors, projects } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
 import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpeg } from './storage.ts';
+import { VIEW_COUNT } from './views.ts';
 
 export type Author = { id: string; username: string; slackId: string | null };
 export type ProjectCard = {
@@ -67,11 +68,7 @@ export const featuredProjects = (limit = 12) =>
 	cards(sql`${SHIPPED} and p.featured_at is not null`, sql`p.featured_at desc`, limit);
 
 export const topProjects = (limit = 12) =>
-	cards(
-		SHIPPED,
-		sql`${SCORE} desc, (select count(distinct v.visitor_id) from project_views v where v.project_id = p.id) desc, p.shipped_at desc`,
-		limit
-	);
+	cards(SHIPPED, sql`${SCORE} desc, ${VIEW_COUNT} desc, p.shipped_at desc`, limit);
 
 export function searchProjects({ q, tag }: { q: string; tag: string }, limit: number, offset: number) {
 	const filters = [SHIPPED];
@@ -177,6 +174,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		created_by: string | null;
 		example_by: string | null;
 		featured_at: Date | null;
+		reviewed_at: Date | null;
 		slack_channel: string | null;
 		slack_thread_ts: string | null;
 		slack_error: string | null;
@@ -191,7 +189,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		select p.*, ${AUTHORS} as authors,
 			(select count(*)::int from likes l where l.project_id = p.id) as likes,
 			(select count(*)::int from favorites f where f.project_id = p.id) as favorites,
-			(select count(distinct v.visitor_id)::int from project_views v where v.project_id = p.id) as views,
+			${VIEW_COUNT} as views,
 			exists (select 1 from likes l where l.project_id = p.id and l.user_id = ${viewerId}) as liked,
 			exists (select 1 from favorites f where f.project_id = p.id and f.user_id = ${viewerId}) as favorited
 		from projects p
@@ -211,6 +209,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		createdBy: row.created_by,
 		exampleBy: row.example_by,
 		featured: Boolean(row.featured_at),
+		reviewed: Boolean(row.reviewed_at),
 		slackChannel: row.slack_channel,
 		slackThreadTs: row.slack_thread_ts,
 		slackError: row.slack_error,
@@ -281,23 +280,6 @@ export async function setReaction(kind: 'like' | 'favorite', projectId: number, 
 	const table = kind === 'like' ? likes : favorites;
 	if (on) await db.insert(table).values({ projectId, userId }).onConflictDoNothing();
 	else await db.delete(table).where(and(eq(table.projectId, projectId), eq(table.userId, userId)));
-}
-
-export async function startView(projectId: number, visitorId: string, userId: string | null): Promise<string> {
-	const [view] = await db
-		.insert(projectViews)
-		.values({ projectId, visitorId, userId })
-		.returning({ id: projectViews.id });
-	return view.id;
-}
-
-// a beat covers at most 30 seconds, so a tab left open can't add more than it was watched
-export async function addViewSeconds(viewId: string, visitorId: string, seconds: number) {
-	const clamped = Math.max(0, Math.min(30, Math.round(seconds)));
-	await db
-		.update(projectViews)
-		.set({ seconds: sql`${projectViews.seconds} + ${clamped}`, updatedAt: new Date() })
-		.where(and(eq(projectViews.id, viewId), eq(projectViews.visitorId, visitorId)));
 }
 
 export type Activity = {

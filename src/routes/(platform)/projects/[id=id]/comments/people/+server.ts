@@ -7,11 +7,12 @@ import { slugifyUrls } from '#lib/server/slack.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, locals, url }) => {
+	if (!locals.platform) error(404, 'No explorable here.');
 	if (!locals.account?.slackToken) error(401, 'Connect Slack first.');
 	const [project] = await db
 		.select({ channel: projects.slackChannel })
 		.from(projects)
-		.where(and(eq(projects.publicId, params.id), isNotNull(projects.slackChannel)));
+		.where(and(eq(projects.publicId, params.id), isNotNull(projects.shippedAt), isNotNull(projects.slackChannel)));
 	if (!project?.channel) error(404, 'No comments here.');
 	const query = (url.searchParams.get('q') ?? '').slice(0, 40);
 	if (url.searchParams.has('slugs')) {

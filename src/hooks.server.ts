@@ -10,16 +10,57 @@ import { findAccount } from '#lib/server/accounts.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { findSession } from '#lib/server/sessions.ts';
 import { dev } from '$app/env';
-import { ADMIN_SLACK_IDS, EXTRA_HOSTS, PLATFORM } from '$app/env/private';
+import {
+	ADMIN_SLACK_IDS,
+	EXTRA_HOSTS,
+	HACK_CLUB_AUTH_ISSUER,
+	PLATFORM,
+	R2_PUBLIC_URL,
+	SLACK_API_URL
+} from '$app/env/private';
 
 // only our hosts, since absolute URLs (link previews, the OIDC redirect URI) use the request host
 const allowedHost = (host: string) =>
 	host.endsWith('.hackclub.com') || host.endsWith('.k.hackclub.dev') || EXTRA_HOSTS.includes(host);
 
+// on every response that doesn't set its own
+const SECURITY_HEADERS: Record<string, string> = {
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'strict-origin-when-cross-origin',
+	// frame-ancestors in the CSP says the same to browsers that read it
+	'x-frame-options': 'DENY',
+	'cross-origin-opener-policy': 'same-origin',
+	// nothing here uses these, and embedded explorables only get what their iframe's allow attribute grants
+	'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=()'
+};
+
+const originOf = (address: string | undefined) => (address ? URL.parse(address)?.origin : undefined);
+// hosts the CSP in vite.config.ts can't know until the server starts
+const RUNTIME_SOURCES: Record<string, (string | undefined)[]> = {
+	'img-src': [originOf(R2_PUBLIC_URL)],
+	// logging in and connecting Slack post a form here that redirects there
+	'form-action': [originOf(HACK_CLUB_AUTH_ISSUER), originOf(SLACK_API_URL)]
+};
+const withRuntimeSources = (policy: string) =>
+	policy
+		.split(';')
+		.map((directive) => {
+			const sources = RUNTIME_SOURCES[directive.trim().split(/\s+/)[0]]?.filter(Boolean) ?? [];
+			return [directive.trim(), ...sources].join(' ');
+		})
+		.join('; ');
+
+// only a project's thumbnail upload needs adapter-node's 21 MB BODY_SIZE_LIMIT (see the Dockerfile)
+const BODY_LIMIT = 1024 * 1024;
+const BIG_BODY_ROUTES = new Set(['/(platform)/projects/[id=id]']);
+
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, cookies, request } = event;
 	if (!dev && url.pathname !== '/up' && !allowedHost(url.hostname)) {
 		return new Response('Blocked host', { status: 403 });
+	}
+	if (Number(request.headers.get('content-length')) > BODY_LIMIT && !BIG_BODY_ROUTES.has(event.route.id ?? '')) {
+		return new Response('Payload Too Large', { status: 413 });
 	}
 
 	if (request.method === 'GET') {
@@ -69,5 +110,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (url.protocol === 'https:') {
 		response.headers.set('strict-transport-security', 'max-age=63072000; includeSubDomains');
 	}
+	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+		if (!response.headers.has(name)) response.headers.set(name, value);
+	}
+	const policy = response.headers.get('content-security-policy');
+	if (policy) response.headers.set('content-security-policy', withRuntimeSources(policy));
 	return response;
 };

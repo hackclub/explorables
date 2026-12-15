@@ -166,11 +166,15 @@ const soon = <T>(promise: Promise<T>) =>
 	Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]).catch(() => null);
 
 const channelInfo = new Map<string, Promise<string | null>>();
+const CHANNEL_ID = /^[CG][A-Z0-9]{2,20}$/;
 
 // public channels only; private ones stay unnamed
 async function channelNames(ids: Set<string>): Promise<Record<string, string>> {
 	if (!ids.size || !commentsConfigured()) return {};
-	for (const id of ids) {
+	// comments decide which ids show up here, so only real-looking ones get looked up, and the cache can't grow forever
+	const wanted = [...ids].filter((id) => CHANNEL_ID.test(id)).slice(0, 200);
+	if (channelInfo.size > 5000) channelInfo.clear();
+	for (const id of wanted) {
 		if (channelInfo.has(id)) continue;
 		const name = slack<{ channel: { name: string; is_private: boolean } }>('conversations.info', { channel: id }).then(
 			({ channel }) => (channel.is_private ? null : channel.name),
@@ -179,7 +183,7 @@ async function channelNames(ids: Set<string>): Promise<Record<string, string>> {
 		channelInfo.set(id, name);
 	}
 	const named = await Promise.all(
-		[...ids].map(async (id) => [id, await soon(channelInfo.get(id) as Promise<string | null>)])
+		wanted.map(async (id) => [id, await soon(channelInfo.get(id) as Promise<string | null>)])
 	);
 	return Object.fromEntries(named.filter((entry): entry is [string, string] => Boolean(entry[1])));
 }
@@ -304,7 +308,9 @@ async function saveMessage(projectId: number, message: SlackMessage, { notify = 
 		.insert(comments)
 		.values({ projectId, ts: message.ts, slackUserId: message.user, createdAt: tsDate(message.ts), ...values })
 		.onConflictDoUpdate({ target: [comments.projectId, comments.ts], set: values });
-	await learnNames(new Set([message.user, ...mentionedUsers({ text: values.text, blocks: values.blocks })]));
+	// a message stuffed with mentions shouldn't turn into hundreds of Slack lookups
+	const mentioned = [...mentionedUsers({ text: values.text, blocks: values.blocks })].slice(0, 50);
+	await learnNames(new Set([message.user, ...mentioned]));
 	if (notify) await notifyComments(projectId);
 }
 

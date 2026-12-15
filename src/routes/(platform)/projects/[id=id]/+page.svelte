@@ -255,6 +255,11 @@
 		>
 			<h1>{project.title}</h1>
 		</InlineEdit>
+		{#if data.mine && project.reviewed && !data.canEdit}
+			<p class="reviewed-note">
+				It's been reviewed, so it stays as it is. Ask an organizer if something needs to change.
+			</p>
+		{/if}
 		{#if !project.shippedAt}
 			<section class="draft" aria-labelledby={data.canEdit ? 'to-ship-heading' : undefined} bind:this={draftBox}>
 				<p class="draft-status" role="status">
@@ -568,6 +573,9 @@
 			</InlineEdit>
 			{#if data.isAdmin}
 				<AdminMenu open={Boolean(form?.recheck || form?.slack)}>
+					{#if data.verifiedViews !== null}
+						<p>{data.verifiedViews} logged-in {data.verifiedViews === 1 ? 'viewer' : 'viewers'}</p>
+					{/if}
 					<form
 						method="post"
 						action="?/recheck"
@@ -601,6 +609,11 @@
 <style>
 	.project-top {
 		padding-bottom: 1.5rem;
+	}
+	.reviewed-note {
+		margin: 0.25rem 0 1rem;
+		opacity: 0.8;
+		font-size: 0.95rem;
 	}
 	/* leaves the title row in view below the player */
 	.theater {

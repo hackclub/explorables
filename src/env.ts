@@ -66,6 +66,16 @@ export const variables = defineEnvVars({
 			'Hostnames to answer for besides *.hackclub.com and *.k.hackclub.dev, comma separated (like a preview).',
 		schema: list
 	},
+	IP_ENCRYPTION_KEY: {
+		description:
+			'Encrypts the addresses kept with project views, and keys the hash that counts each one once. At least 32 random characters (openssl rand -base64 32); changing it makes saved addresses unreadable and recounts views from scratch.',
+		schema: (value) => {
+			const key = value?.trim() ?? '';
+			if (key.length < 32)
+				throw new Error('IP_ENCRYPTION_KEY must be at least 32 characters (openssl rand -base64 32)');
+			return key;
+		}
+	},
 	SITE_ORIGIN: {
 		description:
 			"The site's public address for links and pictures in Slack, when Slack can't reach the request's (like a local server behind a preview tunnel).",

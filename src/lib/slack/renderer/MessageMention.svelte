@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getDirectory } from '../shared/directory.svelte';
 	import type { RichTextMessageMention } from '../shared/types';
+	import { safeHref } from './safe';
 
 	const LOCK_PATH =
 		'M10 3a3 3 0 0 1 3 3v1.5H7V6a3 3 0 0 1 3-3M5.5 7.5V6a4.5 4.5 0 0 1 9 0v1.5h.25A2.25 2.25 0 0 1 17 9.75v6.5A1.75 1.75 0 0 1 15.25 18H4.75A1.75 1.75 0 0 1 3 16.25v-6.5A2.25 2.25 0 0 1 5.25 7.5z';
@@ -13,7 +14,8 @@
 	const directory = getDirectory();
 	const channel = $derived(directory.getChannel(element.channel_id));
 	const author = $derived(element.author_id ? directory.getUser(element.author_id)?.name : undefined);
-	const disabled = $derived(!channel || !author || !element.url);
+	const href = $derived(safeHref(element.url));
+	const disabled = $derived(!channel || !author || !href);
 </script>
 
 {#snippet slug()}
@@ -22,8 +24,8 @@
 			? ' p-rich_text_slug--disabled'
 			: ''} c-base_entity c-base_entity--small c-base_entity--has-avatar"
 		data-id={element.message_ts}
-		data-stringify-type={element.url ? 'replace' : undefined}
-		data-stringify-text={element.url}
+		data-stringify-type={href ? 'replace' : undefined}
+		data-stringify-text={href}
 	>
 		<svg viewBox="0 0 20 20" data-5jx="true" aria-hidden="true" class="is-inline">
 			<path fill="currentColor" d={MESSAGE_PATH} />
@@ -50,7 +52,7 @@
 {#if disabled}
 	<span class="c-link--button c-link--underline-inherit">{@render slug()}</span>
 {:else}
-	<a target="_blank" class="c-link c-link--underline-inherit" href={element.url} rel="noopener noreferrer">
+	<a target="_blank" class="c-link c-link--underline-inherit" {href} rel="noopener noreferrer">
 		{@render slug()}
 	</a>
 {/if}

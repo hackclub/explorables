@@ -382,3 +382,15 @@ export const BARS_UPDATE_NOTES: Note[] = [
 ];
 
 export const FINISHED = page(`${BODY}\n${PIZZAS}\n${BARS}\n\n${script(2)}`, style(true, true));
+
+/** the pages the tutorial shows running, by the name in their address (src/routes/(platform)/tutorial/preview) */
+export const PREVIEWS = {
+	boilerplate: BOILERPLATE,
+	slider: WITH_SLIDER,
+	script: WITH_SCRIPT,
+	squares: SQUARES,
+	rounded: ROUNDED,
+	growing: GROWING,
+	finished: FINISHED
+};
+export type PreviewName = keyof typeof PREVIEWS;

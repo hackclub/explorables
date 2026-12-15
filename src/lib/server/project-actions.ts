@@ -31,3 +31,13 @@ export async function loadOwnProject(
 	if (!isAuthor(project, account.id) && !isAdmin) error(403, "That's not your explorable.");
 	return project;
 }
+
+/** once reviewed, what earned its tokens stays as it was reviewed: only admins change it */
+export const canEditProject = (project: FullProject, account: { id: string } | null, isAdmin: boolean) =>
+	Boolean(account && (isAdmin || (isAuthor(project, account.id) && !project.reviewed)));
+
+export async function loadEditableProject(publicId: string, account: { id: string }, isAdmin: boolean) {
+	const project = await loadOwnProject(publicId, account, isAdmin);
+	if (!canEditProject(project, account, isAdmin)) error(403, "It's been reviewed, so ask an organizer to change it.");
+	return project;
+}

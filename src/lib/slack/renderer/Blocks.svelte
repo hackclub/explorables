@@ -56,16 +56,8 @@
 				<div class="p-context_block">
 					{#each block.elements as e, j (j)}
 						<div class="p-context_block_element">
-							{#if e.type === 'image'}
-								<div
-									class="p-section_block__image p-context_block_group__image"
-									role="img"
-									aria-label={e.alt_text}
-									title={e.alt_text}
-									style:background-image={`url("${e.image_url}")`}
-								></div>
-								<div class="p-context_block_spacing--image"></div>
-							{:else}
+							<!-- images aren't drawn: their urls are anyone's server, which would see every reader's address -->
+							{#if e.type !== 'image'}
 								<TextObject text={e} class="p-context_block__text" />
 								{#if e.type === 'mrkdwn'}<div class="p-context_block_spacing--mrkdwn"></div>{/if}
 							{/if}

@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { error, json } from '@sveltejs/kit';
-import { addViewSeconds, getProject, isAuthor, startView } from '#lib/server/projects.ts';
+import { getProject, isAuthor } from '#lib/server/projects.ts';
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
+import { addViewSeconds, startView } from '#lib/server/views.ts';
 import type { RequestHandler } from './$types';
 
 const VISITOR_COOKIE = 'rh_visitor';
 
 // the page posts {} when it opens and {view, seconds} while it stays visible
-export const POST: RequestHandler = async ({ params, request, cookies, locals, url }) => {
+export const POST: RequestHandler = async ({ params, request, cookies, locals, url, getClientAddress }) => {
 	const body = await request.json().catch(() => null);
 	if (!body || typeof body !== 'object') error(400, 'Expected JSON.');
 
@@ -30,7 +31,7 @@ export const POST: RequestHandler = async ({ params, request, cookies, locals, u
 
 	const project = await getProject(params.id, null);
 	if (!project?.shippedAt || isAuthor(project, locals.account?.id)) return json({ view: null });
-	const view = await startView(project.id, visitor, locals.account?.id ?? null);
+	const view = await startView(project.id, visitor, locals.account?.id ?? null, getClientAddress());
 	refreshThreadSoon(project.id, url.origin, REFRESH.view);
 	return json({ view });
 };

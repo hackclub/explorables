@@ -233,6 +233,10 @@ export const projectViews = pgTable(
 			.references(() => projects.id, { onDelete: 'cascade' }),
 		userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
 		visitorId: text('visitor_id').notNull(),
+		/** a keyed hash of the viewer's network (an IPv4 address or an IPv6 /64), so each counts once; null before ip counting */
+		ipKey: text('ip_key'),
+		/** the viewer's address, encrypted (src/lib/server/ip.ts) so it can be read back to weed out proxies */
+		ip: text('ip'),
 		seconds: integer('seconds').notNull().default(0),
 		createdAt: timestamptz('created_at').notNull().defaultNow(),
 		updatedAt: timestamptz('updated_at').notNull().defaultNow()

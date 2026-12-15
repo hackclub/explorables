@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
 import { BARE, Browser } from './helpers/browser.ts';
 import {
@@ -292,6 +293,30 @@ describe('projects', () => {
 		expect((await findProject(project.id)).title).toBe('Why is the sky blue?');
 	});
 
+	test("once it's reviewed, only admins can change it", async () => {
+		const browser = await explorer();
+		const ada = await findUser('ada');
+		const project = await createProject(ada.id, { reviewedAt: new Date(), reviewedBy: 'test', tokens: 2 });
+		const path = `/projects/${project.publicId}`;
+		const page = await browser.get(path);
+		expect(page.all('form[action="?/edit"]')).toHaveLength(0);
+		expect(page.texts('.reviewed-note')).toHaveLength(1);
+		for (const [field, value] of Object.entries(FIELDS)) {
+			expect((await browser.post(`${path}?/edit`, { field, [field]: value })).status, field).toBe(403);
+		}
+		expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(403);
+		expect(await findProject(project.id)).toMatchObject({
+			title: 'Why is the sky blue?',
+			playUrl: 'https://ada.github.io/sky/'
+		});
+
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'orga', talk_about: 'knots' });
+		expect((await admin.post(`${path}?/edit`, { field: 'title', title: FIELDS.title })).status).toBe(200);
+		expect((await findProject(project.id)).title).toBe(FIELDS.title);
+	});
+
 	test('likes and favorites toggle, and favorites show on your profile', async () => {
 		const owner = await createUser('heidi');
 		const project = await createProject(owner.id);
@@ -314,7 +339,7 @@ describe('projects', () => {
 		expect(loggedOut.location).toMatch(/^\/login/);
 	});
 
-	test('views count each visitor once and skip the authors', async () => {
+	test('views count each address once, keep it encrypted, and skip the authors', async () => {
 		const owner = await createUser('heidi');
 		const project = await createProject(owner.id);
 		const visitor = new Browser();
@@ -322,11 +347,29 @@ describe('projects', () => {
 		await visitor.postJson(`/projects/${project.publicId}/view`, { view, seconds: 12 });
 		await visitor.postJson(`/projects/${project.publicId}/view`, { view, seconds: 9000 });
 		await visitor.postJson(`/projects/${project.publicId}/view`, {});
-		expect(await viewRows()).toMatchObject([
+		// a fresh cookie from the same address (every test browser is 127.0.0.1) is the same viewer
+		await new Browser().postJson(`/projects/${project.publicId}/view`, {});
+		const rows = await viewRows();
+		expect(rows).toMatchObject([
 			{ project_id: project.id, seconds: 42 },
+			{ project_id: project.id, seconds: 0 },
 			{ project_id: project.id, seconds: 0 }
 		]);
+		expect(new Set(rows.map((row) => row.ip_key)).size).toBe(1);
+		for (const row of rows) expect(row.ip).toMatch(/^v1:/);
+		expect(rows.map((row) => row.ip).join()).not.toContain('127.0.0.1');
 		expect((await visitor.get(`/projects/${project.publicId}`)).texts('.stat')[2]).toMatch(/^1 views/);
+
+		const reader = execFileSync('node', ['scripts/decrypt-ip.js', rows[0].ip], { encoding: 'utf8' });
+		expect(reader.trim()).toMatch(/^(::ffff:)?127\.0\.0\.1$/);
+
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'orga', talk_about: 'knots' });
+		await admin.postJson(`/projects/${project.publicId}/view`, {});
+		const adminPage = await admin.get(`/projects/${project.publicId}`);
+		expect(adminPage.texts('.stat')[2]).toMatch(/^1 views/);
+		expect(adminPage.text).toContain('1 logged-in viewer');
 
 		const author = new Browser();
 		await author.logIn({ email: 'heidi@example.com' });
@@ -499,6 +542,37 @@ describe('embedding', () => {
 	test('only admins can check embedding again', async () => {
 		const project = await createProject((await createUser('ada')).id);
 		expect((await (await explorer('bob')).post(`/projects/${project.publicId}?/recheck`, {})).status).toBe(403);
+	});
+});
+
+describe('security headers', () => {
+	test('pages carry a CSP with a nonce and the runtime hosts, and refuse framing', async () => {
+		const page = await new Browser().get('/explore');
+		const policy = page.headers.get('content-security-policy') ?? '';
+		expect(policy).toMatch(/script-src 'self' [^;]*'nonce-[^']+'/);
+		expect(policy).toContain("object-src 'none'");
+		expect(policy).toContain("frame-ancestors 'none'");
+		// the mock Hack Club Auth, which logging in posts a form to
+		expect(policy).toMatch(/form-action 'self' http:\/\/localhost:\d+/);
+		expect(page.headers.get('x-frame-options')).toBe('DENY');
+		expect(page.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(page.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+	});
+
+	test('big bodies are refused except for thumbnail uploads', async () => {
+		const page = await new Browser().request('/auth/hackclub', { method: 'POST', body: 'x'.repeat(1024 * 1024 + 1) });
+		expect(page.status).toBe(413);
+	});
+
+	test("tutorial previews are sandboxed pages of their own, and only the tutorial's", async () => {
+		const page = await new Browser().get('/tutorial/preview/finished');
+		expect(page.status).toBe(200);
+		expect(page.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
+		expect(page.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+		expect((await new Browser().get('/tutorial/preview/toString')).status).toBe(404);
+		const tutorial = await new Browser().get('/tutorial');
+		expect(tutorial.all('iframe[srcdoc]')).toHaveLength(0);
+		expect(tutorial.all('iframe[src^="/tutorial/preview/"]').length).toBeGreaterThan(0);
 	});
 });
 

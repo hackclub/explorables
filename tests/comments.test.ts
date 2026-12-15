@@ -143,6 +143,9 @@ describe('comments', () => {
 			title: { text: '*Why is toast &lt;brown&gt;?*' },
 			subtitle: { text: `by <@UADA>  |  ${tag('physics')}  ${tag('chemistry')}` }
 		});
+		// the notification text is mrkdwn too
+		const updates = await slackCalls('chat.update');
+		expect(updates[updates.length - 1].args.text).toBe('Why is toast &lt;brown&gt;? by ada');
 	});
 
 	test("a Slack outage doesn't stop shipping, and an admin can post the thread later", async () => {

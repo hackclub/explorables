@@ -7,6 +7,7 @@
 	import Link from './Link.svelte';
 	import MessageMention from './MessageMention.svelte';
 	import { decodeEntities } from './mrkdwn';
+	import { safeColor } from './safe';
 	import { type BlockNode, type InlineNode, listStart, prepareRichText, splitTextBreaks } from './richText';
 	import SlackDate from './SlackDate.svelte';
 	import Styled from './Styled.svelte';
@@ -71,9 +72,10 @@
 		<Styled {style}><SlackDate ts={d.timestamp} format={d.format} link={d.url} fallback={d.fallback} /></Styled>
 	{:else if node.type === 'color'}
 		{@const value = (node as { value: string }).value}
+		{@const color = safeColor(value)}
 		<Styled {style}>
 			{value}
-			<div class="c-mrkdwn__hex" style:background={value}></div>
+			{#if color}<div class="c-mrkdwn__hex" style:background={color}></div>{/if}
 		</Styled>
 	{:else if node.type === 'message_mention'}
 		<MessageMention element={node as InlineNode & { type: 'message_mention' }} />

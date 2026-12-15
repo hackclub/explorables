@@ -4,6 +4,7 @@
 	import Emoji from './Emoji.svelte';
 	import Link from './Link.svelte';
 	import { decodeEntities, type MrkdwnNode, parseMrkdwn } from './mrkdwn';
+	import { safeColor } from './safe';
 	import SlackDate from './SlackDate.svelte';
 	import UserMention from './UserMention.svelte';
 	import UsergroupMention from './UsergroupMention.svelte';
@@ -62,7 +63,8 @@
 	{:else if node.type === 'jumbomoji'}
 		<Emoji name={node.name} large />
 	{:else if node.type === 'hex'}
-		<div class="c-mrkdwn__hex" style:background={node.color}></div>
+		{@const color = safeColor(node.color)}
+		{#if color}<div class="c-mrkdwn__hex" style:background={color}></div>{/if}
 	{:else if node.type === 'command'}
 		{@const data = node.data}
 		{#if data.type === 'here' || data.type === 'channel' || data.type === 'everyone' || data.type === 'group'}
