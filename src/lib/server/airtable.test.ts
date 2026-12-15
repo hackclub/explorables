@@ -69,6 +69,7 @@ describe('the Airtable sync', () => {
 		const ada = await createUser('ada', {
 			email: 'ada@example.com',
 			firstName: 'Ada L.',
+			lastName: 'Lovelace',
 			slackId: 'UADA',
 			ref: 'slack_announcement',
 			createdAt: at('2026-12-14T23:00:00Z'),
@@ -77,7 +78,12 @@ describe('the Airtable sync', () => {
 		await createProject(ada.id, { shippedAt: at('2026-12-15T01:00:00Z'), exampleBy: 'Someone' });
 		await createProject(ada.id, { shippedAt: at('2026-12-16T01:00:00Z'), reviewedAt: new Date(), tokens: 2 });
 		await createProject(ada.id, { publicId: 'olddraft', shippedAt: null, createdAt: at('2026-12-14T23:00:00Z') });
-		await createProject(ada.id, { publicId: 'newdraft', shippedAt: null, createdAt: at('2026-12-15T23:00:00Z') });
+		await createProject(ada.id, {
+			publicId: 'newdraft',
+			shippedAt: null,
+			createdAt: at('2026-12-15T23:00:00Z'),
+			playUrlAddedAt: at('2026-12-15T23:30:00Z')
+		});
 		await db.insert(workshopSignups).values({
 			firstName: 'Grace',
 			lastName: 'Hopper',
@@ -94,10 +100,15 @@ describe('the Airtable sync', () => {
 			{
 				Email: 'rsvp@example.com',
 				'First Name': 'Rae',
+				'Last Name': null,
 				Username: null,
 				'Slack ID': null,
 				Ref: null,
 				'Draft URL': null,
+				'Play Link Added At': null,
+				'Source Link Added At': null,
+				'Screenshot Added At': null,
+				'Description Added At': null,
 				'RSVP At': '2026-12-02T10:00:00.000Z',
 				'Account Created At': null,
 				'Welcomed At': null,
@@ -108,10 +119,15 @@ describe('the Airtable sync', () => {
 			{
 				Email: 'ada@example.com',
 				'First Name': 'Ada L.',
+				'Last Name': 'Lovelace',
 				Username: 'ada',
 				'Slack ID': 'UADA',
 				Ref: 'hourofai',
 				'Draft URL': 'https://explorables.hackclub.com/projects/newdraft',
+				'Play Link Added At': '2026-12-15T23:30:00.000Z',
+				'Source Link Added At': null,
+				'Screenshot Added At': null,
+				'Description Added At': null,
 				'RSVP At': '2026-12-01T10:00:00.000Z',
 				'Account Created At': '2026-12-14T23:00:00.000Z',
 				'Welcomed At': '2026-12-14T23:00:00.000Z',

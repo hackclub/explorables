@@ -33,6 +33,10 @@ export async function startMockHca(port) {
 			// the same email is the same account across restarts
 			sub: params.get('sub') || `mock!${createHash('sha256').update(email).digest('hex').slice(0, 12)}`,
 			givenName: params.get('given_name') || email.split('@')[0],
+			familyName: params.get('family_name') || undefined,
+			birthdate: params.get('birthdate') || undefined,
+			verificationStatus: params.get('verification_status') || undefined,
+			yswsEligible: params.has('ysws_eligible') ? params.get('ysws_eligible') === 'true' : undefined,
 			address: params.get('address') ? JSON.parse(params.get('address')) : undefined,
 			slackId:
 				params.get('slack_id') || `U${createHash('sha256').update(email).digest('hex').slice(0, 9).toUpperCase()}`,
@@ -125,6 +129,10 @@ export async function startMockHca(port) {
 				email_verified: true,
 				slack_id: grant.slackId,
 				given_name: grant.givenName,
+				family_name: grant.familyName,
+				birthdate: grant.birthdate,
+				verification_status: grant.verificationStatus,
+				ysws_eligible: grant.yswsEligible,
 				address: grant.address,
 				nonce: grant.nonce ?? undefined
 			})

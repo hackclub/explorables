@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
 	type AnyPgColumn,
 	boolean,
+	date,
 	index,
 	integer,
 	jsonb,
@@ -116,6 +117,10 @@ export const users = pgTable(
 		// from Hack Club Auth at each login
 		email: text('email'),
 		firstName: text('first_name'),
+		lastName: text('last_name'),
+		birthdate: date('birthdate', { mode: 'string' }),
+		verificationStatus: text('verification_status'),
+		yswsEligible: boolean('ysws_eligible'),
 		// null until they finish /welcome
 		username: text('username'),
 		welcomedAt: timestamptz('welcomed_at'),
@@ -162,6 +167,11 @@ export const projects = pgTable(
 		playUrl: text('play_url').notNull().default(''),
 		sourceUrl: text('source_url').notNull().default(''),
 		thumbnailKey: text('thumbnail_key'),
+		// when each was first filled in; clearing it later keeps the date
+		playUrlAddedAt: timestamptz('play_url_added_at'),
+		sourceUrlAddedAt: timestamptz('source_url_added_at'),
+		thumbnailAddedAt: timestamptz('thumbnail_added_at'),
+		descriptionAddedAt: timestamptz('description_added_at'),
 		embed: boolean('embed').notNull().default(true),
 		tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
 		shippedAt: timestamptz('shipped_at'),

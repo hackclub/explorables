@@ -5,6 +5,7 @@ import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
 import { db } from './db/index.ts';
 import { type Login, type User, users } from './db/schema.ts';
+import type { HcaIdentity } from './hca.ts';
 
 export const BIO_MAX = 500;
 export const LOCATION_MAX = 60;
@@ -50,7 +51,10 @@ export async function freeUsername(base: string): Promise<string> {
 	return '';
 }
 
-type Identity = { sub: string; slackId: string | null; email: string; givenName: string | null };
+type Identity = Pick<
+	HcaIdentity,
+	'sub' | 'slackId' | 'email' | 'givenName' | 'familyName' | 'birthdate' | 'verificationStatus' | 'yswsEligible'
+>;
 
 const attributionColumns = ({ ref, utm_source, utm_medium, utm_campaign, utm_term, utm_content }: Attribution) => ({
 	ref,
@@ -70,6 +74,10 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 			slackId: identity.slackId,
 			email: identity.email,
 			firstName: identity.givenName,
+			lastName: identity.familyName,
+			birthdate: identity.birthdate,
+			verificationStatus: identity.verificationStatus,
+			yswsEligible: identity.yswsEligible,
 			...attributionColumns(attribution)
 		})
 		.onConflictDoUpdate({
@@ -78,6 +86,11 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 				slackId: sql`coalesce(excluded.slack_id, ${users.slackId})`,
 				email: sql`excluded.email`,
 				firstName: sql`excluded.first_name`,
+				// a session doesn't carry these, so finishing /welcome mustn't blank them
+				lastName: sql`coalesce(excluded.last_name, ${users.lastName})`,
+				birthdate: sql`coalesce(excluded.birthdate, ${users.birthdate})`,
+				verificationStatus: sql`coalesce(excluded.verification_status, ${users.verificationStatus})`,
+				yswsEligible: sql`coalesce(excluded.ysws_eligible, ${users.yswsEligible})`,
 				// the first ref we saw wins
 				ref: sql`coalesce(${users.ref}, excluded.ref)`,
 				utmSource: sql`coalesce(${users.utmSource}, excluded.utm_source)`,

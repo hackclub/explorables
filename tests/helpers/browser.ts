@@ -123,6 +123,7 @@ export class Browser {
 		givenName = 'Ada',
 		slackId,
 		address,
+		claims = {},
 		origin = '/status'
 	}: {
 		email?: string;
@@ -131,6 +132,8 @@ export class Browser {
 		slackId?: string;
 		/** an OIDC address claim */
 		address?: Record<string, string>;
+		/** more ID token claims, like family_name or birthdate */
+		claims?: Record<string, string>;
 		origin?: string;
 	} = {}): Promise<Page> {
 		const start = await this.post('/auth/hackclub', { origin });
@@ -140,6 +143,7 @@ export class Browser {
 		authorize.searchParams.set('given_name', givenName);
 		if (slackId) authorize.searchParams.set('slack_id', slackId);
 		if (address) authorize.searchParams.set('address', JSON.stringify(address));
+		for (const [key, value] of Object.entries(claims)) authorize.searchParams.set(key, value);
 		const back = await fetch(authorize, { redirect: 'manual' });
 		return this.get(back.headers.get('location') ?? '');
 	}

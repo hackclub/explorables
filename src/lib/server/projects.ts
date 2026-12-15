@@ -227,11 +227,28 @@ export type FullProject = NonNullable<Awaited<ReturnType<typeof getProject>>>;
 export const isAuthor = (project: FullProject, userId: string | undefined) =>
 	Boolean(userId && project.authors.some((author) => author.id === userId));
 
+const ADDED_AT = {
+	playUrl: projects.playUrlAddedAt,
+	sourceUrl: projects.sourceUrlAddedAt,
+	description: projects.descriptionAddedAt
+} as const;
+
+// stamps the first time each of these is filled in
+function addedAt(values: Partial<Record<keyof typeof ADDED_AT, unknown>>) {
+	return Object.fromEntries(
+		(Object.keys(ADDED_AT) as (keyof typeof ADDED_AT)[])
+			.filter((key) => typeof values[key] === 'string' && values[key] !== '')
+			.map((key) => [`${key}AddedAt`, sql`coalesce(${ADDED_AT[key]}, now())`])
+	);
+}
+
 export async function createProject(userId: string, values: ProjectValues & { embed: boolean }) {
+	const now = new Date();
+	const stamps = Object.fromEntries(Object.keys(addedAt(values)).map((key) => [key, now]));
 	return db.transaction(async (tx) => {
 		const [project] = await tx
 			.insert(projects)
-			.values({ ...values, publicId: newPublicId(), createdBy: userId })
+			.values({ ...values, ...stamps, publicId: newPublicId(), createdBy: userId })
 			.returning({ id: projects.id, publicId: projects.publicId });
 		await tx.insert(projectAuthors).values({ projectId: project.id, userId });
 		return project;
@@ -244,7 +261,7 @@ export async function updateProject(
 ) {
 	await db
 		.update(projects)
-		.set({ ...values, updatedAt: new Date() })
+		.set({ ...values, ...addedAt(values), updatedAt: new Date() })
 		.where(eq(projects.id, id));
 }
 
@@ -269,7 +286,14 @@ export async function saveThumbnail(
 			.then((jpeg) => putObject(slackImageKey(key), jpeg, 'image/jpeg'))
 			.catch((error) => console.error('making the Slack copy of a thumbnail failed', error));
 	}
-	await db.update(projects).set({ thumbnailKey: key, updatedAt: new Date() }).where(eq(projects.id, project.id));
+	await db
+		.update(projects)
+		.set({
+			thumbnailKey: key,
+			thumbnailAddedAt: sql`coalesce(${projects.thumbnailAddedAt}, now())`,
+			updatedAt: new Date()
+		})
+		.where(eq(projects.id, project.id));
 }
 
 export async function clearThumbnail(id: number) {

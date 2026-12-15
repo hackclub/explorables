@@ -86,6 +86,26 @@ describe('accounts', () => {
 		expect(await peopleCount()).toBe(1);
 	});
 
+	test('a login keeps the name, birthdate and verification Hack Club Auth sends', async () => {
+		const browser = new Browser();
+		await browser.logIn({
+			claims: {
+				family_name: 'Lovelace',
+				birthdate: '2010-12-10',
+				verification_status: 'verified',
+				ysws_eligible: 'true'
+			}
+		});
+		await browser.post('/welcome', { username: 'ada', talk_about: 'knots' });
+		expect(await findLogin('hca-ada@example.com')).toMatchObject({
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			birthdate: '2010-12-10',
+			verificationStatus: 'verified',
+			yswsEligible: true
+		});
+	});
+
 	test('a dead invite link still asks the topic question, so they get their own draft', async () => {
 		const browser = new Browser();
 		await browser.logIn();
@@ -192,6 +212,29 @@ describe('projects', () => {
 		expect((await browser.get(path)).all('form[action="?/ship"]')).toHaveLength(1);
 		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
 		expect((await allProjects())[0].shippedAt).not.toBeNull();
+	});
+
+	test('each draft step keeps the date it was first added', async () => {
+		const browser = await explorer();
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		expect((await allProjects())[0]).toMatchObject({ playUrlAddedAt: null, thumbnailAddedAt: null });
+
+		await editLinks(browser, path);
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		const [first] = await allProjects();
+		expect(first.playUrlAddedAt).toBeInstanceOf(Date);
+		expect(first.sourceUrlAddedAt).toBeInstanceOf(Date);
+		expect(first.thumbnailAddedAt).toBeInstanceOf(Date);
+		expect(first.descriptionAddedAt).toBeNull();
+
+		await browser.post(`${path}?/edit`, { field: 'play_url', play_url: '' });
+		await browser.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' });
+		await editLinks(browser, path);
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		expect((await allProjects())[0]).toMatchObject({
+			playUrlAddedAt: first.playUrlAddedAt,
+			thumbnailAddedAt: first.thumbnailAddedAt
+		});
 	});
 
 	test('a draft stays private until it ships with a thumbnail', async () => {

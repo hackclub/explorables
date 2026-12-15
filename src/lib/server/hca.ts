@@ -15,6 +15,11 @@ export type HcaIdentity = {
 	givenName: string | null;
 	slackId: string | null;
 	shipping: Shipping | null;
+	// only at login; sessions don't keep these
+	familyName?: string | null;
+	birthdate?: string | null;
+	verificationStatus?: string | null;
+	yswsEligible?: boolean | null;
 };
 
 export const hcaConfigured = () => Boolean(HACK_CLUB_AUTH_CLIENT_ID && HACK_CLUB_AUTH_CLIENT_SECRET);
@@ -90,6 +95,10 @@ export async function finishLogin(callbackUrl: URL, pending: PendingLogin): Prom
 		sub: claims.sub,
 		email,
 		givenName: text(claims.given_name),
+		familyName: text(claims.family_name),
+		birthdate: /^\d{4}-\d{2}-\d{2}$/.test(String(claims.birthdate)) ? String(claims.birthdate) : null,
+		verificationStatus: text(claims.verification_status),
+		yswsEligible: typeof claims.ysws_eligible === 'boolean' ? claims.ysws_eligible : null,
 		slackId: text(claims.slack_id),
 		shipping: shippingFrom(text(claims.name), fromOidcAddress(claims.address), text(claims.phone_number))
 	};

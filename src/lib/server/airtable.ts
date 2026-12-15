@@ -13,10 +13,15 @@ export const PEOPLE = {
 	columns: {
 		Email: 'text',
 		'First Name': 'text',
+		'Last Name': 'text',
 		Username: 'text',
 		'Slack ID': 'text',
 		Ref: 'text',
 		'Draft URL': 'text',
+		'Play Link Added At': 'date',
+		'Source Link Added At': 'date',
+		'Screenshot Added At': 'date',
+		'Description Added At': 'date',
 		'RSVP At': 'date',
 		'Account Created At': 'date',
 		'Welcomed At': 'date',
@@ -56,6 +61,7 @@ type AccountRow = {
 	hca_sub: string;
 	email: string | null;
 	first_name: string | null;
+	last_name: string | null;
 	username: string | null;
 	slack_id: string | null;
 	ref: string | null;
@@ -63,6 +69,10 @@ type AccountRow = {
 	welcomed_at: Date | null;
 	pioneer_at: Date | null;
 	draft: string | null;
+	play_url_added_at: Date | null;
+	source_url_added_at: Date | null;
+	thumbnail_added_at: Date | null;
+	description_added_at: Date | null;
 	first_shipped_at: Date | null;
 	tokens: number;
 };
@@ -71,14 +81,18 @@ type RsvpRow = { hca_sub: string | null; email: string; first_name: string; ref:
 export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[] }> {
 	const [accounts, rsvps] = await Promise.all([
 		db.execute<AccountRow>(sql`
-			select u.hca_sub, u.email, u.first_name, u.username, u.slack_id, u.ref, u.created_at, u.welcomed_at, u.pioneer_at,
-				(select p.public_id from projects p join project_authors pa on pa.project_id = p.id
-					where pa.user_id = u.id and p.shipped_at is null order by p.created_at desc limit 1) as draft,
+			select u.hca_sub, u.email, u.first_name, u.last_name, u.username, u.slack_id, u.ref, u.created_at, u.welcomed_at,
+				u.pioneer_at, d.public_id as draft, d.play_url_added_at, d.source_url_added_at, d.thumbnail_added_at,
+				d.description_added_at,
 				(select min(p.shipped_at) from projects p join project_authors pa on pa.project_id = p.id
 					where pa.user_id = u.id and p.example_by is null) as first_shipped_at,
 				(select coalesce(sum(p.tokens), 0)::int from projects p join project_authors pa on pa.project_id = p.id
 					where pa.user_id = u.id and p.reviewed_at is not null and p.tokens is not null) as tokens
 			from users u
+			left join lateral (
+				select p.* from projects p join project_authors pa on pa.project_id = p.id
+				where pa.user_id = u.id and p.shipped_at is null order by p.created_at desc limit 1
+			) d on true
 			order by u.created_at`),
 		db.execute<RsvpRow>(sql`
 			select hca_sub, email, first_name, ref, created_at from signups
@@ -109,10 +123,15 @@ export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[
 		rows.set(email, {
 			Email: email,
 			'First Name': text(rsvp.first_name),
+			'Last Name': null,
 			Username: null,
 			'Slack ID': null,
 			Ref: text(rsvp.ref)?.toLowerCase() ?? null,
 			'Draft URL': null,
+			'Play Link Added At': null,
+			'Source Link Added At': null,
+			'Screenshot Added At': null,
+			'Description Added At': null,
 			'RSVP At': date(rsvp.created_at),
 			'Account Created At': null,
 			'Welcomed At': null,
@@ -130,10 +149,15 @@ export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[
 		rows.set(email, {
 			Email: email,
 			'First Name': text(account.first_name) ?? text(rsvp?.first_name),
+			'Last Name': text(account.last_name),
 			Username: account.username,
 			'Slack ID': account.slack_id,
 			Ref: text(ref)?.toLowerCase() ?? null,
 			'Draft URL': account.draft ? `${SITE}/projects/${account.draft}` : null,
+			'Play Link Added At': date(account.play_url_added_at),
+			'Source Link Added At': date(account.source_url_added_at),
+			'Screenshot Added At': date(account.thumbnail_added_at),
+			'Description Added At': date(account.description_added_at),
 			'RSVP At': date(rsvp?.created_at ?? null),
 			'Account Created At': date(account.created_at),
 			'Welcomed At': date(account.welcomed_at),
@@ -300,7 +324,13 @@ export async function runSync(dryRun = false) {
 	const at = new Date().toISOString();
 	try {
 		const result = await syncAirtable({ dryRun });
-		if (result) status = { at, dryRun, result, problem: null };
+		if (result) {
+			status = { at, dryRun, result, problem: null };
+			const counts = (c: Counts) => `+${c.created} ~${c.updated} -${c.deleted} =${c.unchanged}`;
+			console.log(
+				`airtable ${dryRun ? 'dry run' : 'sync'}: people ${counts(result.people)}, teachers ${counts(result.teachers)}`
+			);
+		}
 	} catch (problem) {
 		console.error('syncing Airtable failed', problem);
 		status = { at, dryRun, result: null, problem: String(problem instanceof Error ? problem.message : problem) };
