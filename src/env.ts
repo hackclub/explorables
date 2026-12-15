@@ -53,6 +53,15 @@ export const variables = defineEnvVars({
 		description: 'Where Slack is (a local mock in development and tests).',
 		schema: (value) => (optional(value) ?? 'https://slack.com').replace(/\/+$/, '')
 	},
+	AIRTABLE_TOKEN: {
+		description:
+			'Airtable personal access token with data.records:read and data.records:write on the base. Without it (and the base), nothing syncs to Airtable.',
+		schema: optional
+	},
+	AIRTABLE_BASE_ID: {
+		description: 'The Airtable base (app...) whose People and Teachers tables the sync keeps current.',
+		schema: optional
+	},
 	PLATFORM: {
 		description: "Set to 'open' at launch; until then only admins see Explore, projects, profiles and prizes.",
 		schema: (value) => value?.trim() === 'open'

@@ -36,7 +36,7 @@ export const allWorkshopSignups = () => db.select().from(workshopSignups);
 export async function createUser(username: string, overrides?: Partial<typeof users.$inferInsert>) {
 	const [user] = await db
 		.insert(users)
-		.values({ hcaSub: `hca-${username}@example.com`, username, ...overrides })
+		.values({ hcaSub: `hca-${username}@example.com`, username, welcomedAt: new Date(), ...overrides })
 		.returning();
 	return user;
 }
@@ -60,6 +60,8 @@ export const findProject = async (id: number) => (await db.select().from(project
 export const allProjects = () => db.select().from(projects);
 export const findUser = async (username: string) =>
 	(await db.select().from(users).where(eq(users.username, username)))[0];
+export const findLogin = async (hcaSub: string) => (await db.select().from(users).where(eq(users.hcaSub, hcaSub)))[0];
+export const peopleCount = async () => (await sql`select count(*)::int as n from stats.people`)[0].n;
 export const makePioneer = (username: string) =>
 	db.update(users).set({ pioneerAt: new Date() }).where(eq(users.username, username));
 // most tests start from an account with nothing in it, not the draft /welcome makes

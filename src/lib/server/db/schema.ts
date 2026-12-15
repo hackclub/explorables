@@ -106,14 +106,19 @@ export const sessions = pgTable(
 	(t) => [uniqueIndex('sessions_token_hash').on(t.tokenHash)]
 );
 
-// a platform account; signups.project_url is the Hour of AI link, not one of these projects
+// everyone who has logged in; an account once they finish /welcome. signups.project_url is the Hour of AI link, not one of these projects
 export const users = pgTable(
 	'users',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
 		hcaSub: text('hca_sub').notNull(),
 		slackId: text('slack_id'),
-		username: text('username').notNull(),
+		// from Hack Club Auth at each login
+		email: text('email'),
+		firstName: text('first_name'),
+		// null until they finish /welcome
+		username: text('username'),
+		welcomedAt: timestamptz('welcomed_at'),
 		bio: text('bio').notNull().default(''),
 		location: text('location').notNull().default(''),
 		// their answer to the welcome question, which also titled their first draft
@@ -297,5 +302,6 @@ export const prizeClaims = pgTable(
 export type Signup = typeof signups.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type WorkshopSignup = typeof workshopSignups.$inferSelect;
-export type User = typeof users.$inferSelect;
+export type Login = typeof users.$inferSelect;
+export type User = Login & { username: string; welcomedAt: Date };
 export type Project = typeof projects.$inferSelect;

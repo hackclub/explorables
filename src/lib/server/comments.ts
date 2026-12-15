@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import { render } from 'svelte/server';
 import { SLACK_COMMENTS_CHANNEL } from '$app/env/private';
 import CommentBody from './CommentBody.svelte';
@@ -107,7 +107,7 @@ export async function listComments(projectId: number, viewer: string | null): Pr
 	}>(sql`
 		select c.ts, c.slack_user_id, c.text, c.blocks, u.username, su.name as slack_name
 		from comments c
-		left join lateral (select username from users where slack_id = c.slack_user_id order by created_at limit 1) u on true
+		left join lateral (select username from users where slack_id = c.slack_user_id and welcomed_at is not null order by welcomed_at limit 1) u on true
 		left join slack_users su on su.slack_id = c.slack_user_id
 		where c.project_id = ${projectId} and c.deleted_at is null
 		order by c.ts::numeric`);
@@ -151,8 +151,8 @@ async function displayNames(slackIds: string[]): Promise<Record<string, string>>
 		db
 			.select({ slackId: users.slackId, name: users.username })
 			.from(users)
-			.where(inArray(users.slackId, slackIds))
-			.orderBy(desc(users.createdAt)),
+			.where(and(inArray(users.slackId, slackIds), isNotNull(users.welcomedAt)))
+			.orderBy(desc(users.welcomedAt)),
 		db
 			.select({ slackId: slackUsers.slackId, name: slackUsers.name })
 			.from(slackUsers)
@@ -222,7 +222,10 @@ async function learnNames(slackIds: Set<string>) {
 	if (!slackIds.size) return;
 	const ids = [...slackIds];
 	const [withAccounts, fresh] = await Promise.all([
-		db.select({ id: users.slackId }).from(users).where(inArray(users.slackId, ids)),
+		db
+			.select({ id: users.slackId })
+			.from(users)
+			.where(and(inArray(users.slackId, ids), isNotNull(users.welcomedAt))),
 		db
 			.select({ id: slackUsers.slackId })
 			.from(slackUsers)
@@ -277,14 +280,14 @@ export async function searchPeople(channel: string, query: string) {
 		...(await db.execute<{ id: string; name: string }>(sql`
 			with accounts as (
 				select distinct on (slack_id) slack_id as id, username as name
-				from users where slack_id is not null
-				order by slack_id, created_at
+				from users where slack_id is not null and welcomed_at is not null
+				order by slack_id, welcomed_at
 			)
 			select id, name from (
 				select id, name from accounts
 				union all
 				select su.slack_id, su.name from slack_users su
-				where not exists (select 1 from users u where u.slack_id = su.slack_id)
+				where not exists (select 1 from users u where u.slack_id = su.slack_id and u.welcomed_at is not null)
 			) people
 			where name ilike ${pattern}
 			order by name

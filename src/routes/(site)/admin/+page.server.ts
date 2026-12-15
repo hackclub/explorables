@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { count, desc } from 'drizzle-orm';
+import { airtableConfigured, lastSync, runSync } from '#lib/server/airtable.ts';
 import { db } from '#lib/server/db/index.ts';
 import { signups, workshopSignups } from '#lib/server/db/schema.ts';
 import { setExcludedFromStats } from '#lib/server/signups.ts';
@@ -24,6 +25,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 	return {
 		wide: true,
+		airtable: airtableConfigured() ? lastSync() : undefined,
 		total,
 		limit: LIMIT,
 		rows: rows.map((signup) => ({
@@ -51,6 +53,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
+	sync: async ({ locals, request }) => {
+		requireAdmin(locals);
+		if (!airtableConfigured()) error(400, "Airtable isn't set up.");
+		await runSync((await request.formData()).has('dry'));
+	},
 	exclude: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const form = await request.formData();

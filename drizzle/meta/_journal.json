@@ -64,6 +64,13 @@
       "when": 1797297035228,
       "tag": "0008_view_ips",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797366229040,
+      "tag": "0009_user_logins",
+      "breakpoints": true
     }
   ]
 }

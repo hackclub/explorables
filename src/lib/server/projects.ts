@@ -304,7 +304,7 @@ export async function activityOf(userId: string, limit = 6): Promise<Activity[]>
 		(select 'shipped', p.shipped_at, p.public_id, p.title from project_authors pa join projects p on p.id = pa.project_id
 			where pa.user_id = ${userId} and p.shipped_at is not null)
 		union all
-		(select 'joined', u.created_at, null, null from users u where u.id = ${userId})
+		(select 'joined', u.welcomed_at, null, null from users u where u.id = ${userId})
 		order by at desc
 		limit ${limit}`);
 	return rows.map((row) => ({

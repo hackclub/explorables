@@ -3,7 +3,7 @@ import { EMPTY_SHIPPING, fromOidcAddress, type Shipping } from '#lib/signup-form
 import { dev } from '$app/env';
 import { HACK_CLUB_AUTH_CLIENT_ID, HACK_CLUB_AUTH_CLIENT_SECRET, HACK_CLUB_AUTH_ISSUER } from '$app/env/private';
 
-const SCOPES = 'openid email profile slack_id address phone';
+const SCOPES = 'openid email profile slack_id address phone birthdate verification_status';
 
 // long enough to create a Hack Club Auth account and enter its emailed code
 export const LOGIN_COOKIE_MAX_AGE = 60 * 60;

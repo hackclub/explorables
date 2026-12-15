@@ -8,10 +8,12 @@ import {
 	createSignup,
 	createUser,
 	dropWelcomeDraft,
+	findLogin,
 	findProject,
 	findSignup,
 	findUser,
 	makePioneer,
+	peopleCount,
 	viewRows
 } from './helpers/db.ts';
 
@@ -67,6 +69,21 @@ describe('accounts', () => {
 			.location;
 		expect(draft).toMatch(/^\/projects\/[a-z0-9]{8}$/);
 		expect((await browser.get(draft ?? '')).texts('h1')).toEqual(['knots']);
+	});
+
+	test('every login is kept, and finishing welcome makes it an account', async () => {
+		const browser = new Browser();
+		await browser.logIn({ email: 'Ada@Example.com', slackId: 'UADA' });
+		const login = await findLogin('hca-Ada@Example.com');
+		expect(login).toMatchObject({ username: null, welcomedAt: null, email: 'ada@example.com', slackId: 'UADA' });
+		expect(await peopleCount()).toBe(0);
+		expect((await browser.get('/projects/new')).location).toBe('/welcome?next=%2Fprojects%2Fnew');
+
+		await browser.post('/welcome', { username: 'ada', talk_about: 'knots' });
+		const account = await findLogin('hca-Ada@Example.com');
+		expect(account).toMatchObject({ id: login.id, username: 'ada', createdAt: login.createdAt });
+		expect(account.welcomedAt).toBeInstanceOf(Date);
+		expect(await peopleCount()).toBe(1);
 	});
 
 	test('a dead invite link still asks the topic question, so they get their own draft', async () => {

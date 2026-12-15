@@ -18,6 +18,9 @@ if (process.env.VITEST) {
 	process.env.HACK_CLUB_AUTH_ISSUER = '';
 	process.env.EXTRA_HOSTS = '';
 	process.env.IP_ENCRYPTION_KEY = 'test-only-ip-encryption-key-0123456789';
+	process.env.AIRTABLE_TOKEN = '';
+	process.env.AIRTABLE_BASE_ID = '';
+	process.env.SITE_ORIGIN = '';
 	for (const name of [
 		'BOT_TOKEN',
 		'SIGNING_SECRET',

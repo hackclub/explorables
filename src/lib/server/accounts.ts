@@ -1,20 +1,34 @@
 import { redirect } from '@sveltejs/kit';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Attribution } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
 import { db } from './db/index.ts';
-import { type User, users } from './db/schema.ts';
+import { type Login, type User, users } from './db/schema.ts';
 
 export const BIO_MAX = 500;
 export const LOCATION_MAX = 60;
 const RESERVED = new Set(['admin', 'explorables', 'hackclub', 'orpheus', 'heidi', 'staff', 'mod', 'moderator']);
 
-export const findAccount = async (hcaSub: string): Promise<User | null> =>
-	(await db.select().from(users).where(eq(users.hcaSub, hcaSub)).limit(1))[0] ?? null;
+const welcomed = isNotNull(users.welcomedAt);
 
-export const findAccountByUsername = async (username: string): Promise<User | null> =>
-	(await db.select().from(users).where(sql`lower(${users.username}) = ${username.toLowerCase()}`).limit(1))[0] ?? null;
+export const findAccount = async (hcaSub: string) =>
+	((
+		await db
+			.select()
+			.from(users)
+			.where(and(eq(users.hcaSub, hcaSub), welcomed))
+			.limit(1)
+	)[0] as User | undefined) ?? null;
+
+export const findAccountByUsername = async (username: string) =>
+	((
+		await db
+			.select()
+			.from(users)
+			.where(and(sql`lower(${users.username}) = ${username.toLowerCase()}`, welcomed))
+			.limit(1)
+	)[0] as User | undefined) ?? null;
 
 export async function usernameProblem(username: string, currentUserId?: string): Promise<string | null> {
 	const formatProblem = usernameFormatProblem(username);
@@ -36,28 +50,56 @@ export async function freeUsername(base: string): Promise<string> {
 	return '';
 }
 
-export async function createAccount(
-	identity: { sub: string; slackId: string | null },
-	username: string,
-	attribution: Attribution = {}
-) {
-	const { ref, utm_source, utm_medium, utm_campaign, utm_term, utm_content } = attribution;
-	const [user] = await db
+type Identity = { sub: string; slackId: string | null; email: string; givenName: string | null };
+
+const attributionColumns = ({ ref, utm_source, utm_medium, utm_campaign, utm_term, utm_content }: Attribution) => ({
+	ref,
+	utmSource: utm_source,
+	utmMedium: utm_medium,
+	utmCampaign: utm_campaign,
+	utmTerm: utm_term,
+	utmContent: utm_content
+});
+
+// every login has a row, so people who never finish /welcome are still counted and reachable
+export async function recordLogin(identity: Identity, attribution: Attribution = {}): Promise<Login> {
+	const [row] = await db
 		.insert(users)
 		.values({
 			hcaSub: identity.sub,
 			slackId: identity.slackId,
-			username,
-			ref,
-			utmSource: utm_source,
-			utmMedium: utm_medium,
-			utmCampaign: utm_campaign,
-			utmTerm: utm_term,
-			utmContent: utm_content
+			email: identity.email,
+			firstName: identity.givenName,
+			...attributionColumns(attribution)
 		})
-		.onConflictDoNothing({ target: users.hcaSub })
+		.onConflictDoUpdate({
+			target: users.hcaSub,
+			set: {
+				slackId: sql`coalesce(excluded.slack_id, ${users.slackId})`,
+				email: sql`excluded.email`,
+				firstName: sql`excluded.first_name`,
+				// the first ref we saw wins
+				ref: sql`coalesce(${users.ref}, excluded.ref)`,
+				utmSource: sql`coalesce(${users.utmSource}, excluded.utm_source)`,
+				utmMedium: sql`coalesce(${users.utmMedium}, excluded.utm_medium)`,
+				utmCampaign: sql`coalesce(${users.utmCampaign}, excluded.utm_campaign)`,
+				utmTerm: sql`coalesce(${users.utmTerm}, excluded.utm_term)`,
+				utmContent: sql`coalesce(${users.utmContent}, excluded.utm_content)`,
+				updatedAt: new Date()
+			}
+		})
 		.returning();
-	return user ?? (await findAccount(identity.sub));
+	return row;
+}
+
+export async function createAccount(identity: Identity, username: string, attribution: Attribution = {}) {
+	const login = await recordLogin(identity, attribution);
+	const [user] = await db
+		.update(users)
+		.set({ username, welcomedAt: new Date(), updatedAt: new Date() })
+		.where(and(eq(users.id, login.id), sql`${users.welcomedAt} is null`))
+		.returning();
+	return (user as User | undefined) ?? (await findAccount(identity.sub));
 }
 
 export async function updateProfile(

@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import {
 	ATTRIBUTION_COOKIE,
 	ATTRIBUTION_COOKIE_MAX_AGE,
@@ -7,6 +7,7 @@ import {
 	serializeAttribution
 } from '#lib/attribution.ts';
 import { findAccount } from '#lib/server/accounts.ts';
+import { startSync } from '#lib/server/airtable.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { findSession } from '#lib/server/sessions.ts';
 import { dev } from '$app/env';
@@ -53,6 +54,8 @@ const withRuntimeSources = (policy: string) =>
 // only a project's thumbnail upload needs adapter-node's 21 MB BODY_SIZE_LIMIT (see the Dockerfile)
 const BODY_LIMIT = 1024 * 1024;
 const BIG_BODY_ROUTES = new Set(['/(platform)/projects/[id=id]']);
+
+export const init: ServerInit = () => startSync();
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, cookies, request } = event;

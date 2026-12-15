@@ -1,9 +1,11 @@
 import { redirect } from '@sveltejs/kit';
-import { findAccount } from '#lib/server/accounts.ts';
+import { ATTRIBUTION_COOKIE, parseAttributionCookie } from '#lib/attribution.ts';
+import { recordLogin } from '#lib/server/accounts.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { finishLogin, parsePendingLogin } from '#lib/server/hca.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
 import { createSession, deleteSession, SESSION_MAX_AGE } from '#lib/server/sessions.ts';
+import { signupForLogin } from '#lib/server/signups.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
@@ -19,7 +21,9 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		redirect(303, '/auth/failure?message=failed');
 	});
 
+	const user = await recordLogin(identity, parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE)));
 	// a fresh session on every login, against session fixation
+	await signupForLogin(identity).catch((error) => console.error('linking an RSVP failed', error));
 	await deleteSession(cookies.get(session));
 	cookies.set(session, await createSession(identity), {
 		path: '/',
@@ -30,7 +34,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	});
 	const next = safeNextPath(pending.next, url.origin);
 	// /status is for checking a signup, which needs no account
-	if (next !== '/status' && !(await findAccount(identity.sub)))
+	if (next !== '/status' && !user.welcomedAt)
 		redirect(303, next ? `/welcome?next=${encodeURIComponent(next)}` : '/welcome');
 	redirect(303, next ?? '/status');
 };

@@ -16,6 +16,25 @@
 </script>
 
 <Head title="Admin" />
+{#if data.airtable !== undefined}
+	<form method="post" action="?/sync" use:enhance>
+		<p>
+			Airtable:
+			{#if !data.airtable}not synced yet
+			{:else if data.airtable.problem}failed <time datetime={data.airtable.at}>{when(data.airtable.at)}</time>: {data
+					.airtable.problem}
+			{:else if data.airtable.result}
+				{@const { people, teachers, missingEmail } = data.airtable.result}
+				{data.airtable.dryRun ? 'dry run' : 'synced'} <time datetime={data.airtable.at}>{when(data.airtable.at)}</time>.
+				People +{people.created} ~{people.updated}
+				-{people.deleted}, teachers +{teachers.created} ~{teachers.updated} -{teachers.deleted}.
+				{#if missingEmail.length}No email: {missingEmail.join(', ')}.{/if}
+			{/if}
+		</p>
+		<button class="button button--small">Sync now</button>
+		<button class="button button--small" name="dry" value="1">Dry run</button>
+	</form>
+{/if}
 <h1>Signups ({data.total})</h1>
 
 {#if data.rows.length === 0}
