@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, DrizzleQueryError, eq, isNotNull, sql } from 'drizzle-orm';
+import postgres from 'postgres';
 import type { Attribution } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
@@ -12,6 +13,9 @@ export const LOCATION_MAX = 60;
 const RESERVED = new Set(['admin', 'explorables', 'hackclub', 'orpheus', 'heidi', 'staff', 'mod', 'moderator']);
 
 const welcomed = isNotNull(users.welcomedAt);
+
+const isUniqueViolation = (error: unknown) =>
+	error instanceof DrizzleQueryError && error.cause instanceof postgres.PostgresError && error.cause.code === '23505';
 
 export const findAccount = async (hcaSub: string) =>
 	((
@@ -67,6 +71,21 @@ const attributionColumns = ({ ref, utm_source, utm_medium, utm_campaign, utm_ter
 
 // every login has a row, so people who never finish /welcome are still counted and reachable
 export async function recordLogin(identity: Identity, attribution: Attribution = {}): Promise<Login> {
+	const now = new Date();
+	// an RSVP made with this email becomes their row
+	await db
+		.update(users)
+		.set({ hcaSub: identity.sub, firstLoginAt: now, emailVerifiedAt: now, updatedAt: now })
+		.where(
+			and(
+				sql`${users.id} = (select id from users where hca_sub is null and lower(email) = ${identity.email.toLowerCase()} limit 1)`,
+				sql`not exists (select 1 from users where hca_sub = ${identity.sub})`
+			)
+		)
+		.catch((error) => {
+			// a second tab logging in at the same moment already claimed it
+			if (!isUniqueViolation(error)) throw error;
+		});
 	const [row] = await db
 		.insert(users)
 		.values({
@@ -78,6 +97,8 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 			birthdate: identity.birthdate,
 			verificationStatus: identity.verificationStatus,
 			yswsEligible: identity.yswsEligible,
+			firstLoginAt: now,
+			emailVerifiedAt: now,
 			...attributionColumns(attribution)
 		})
 		.onConflictDoUpdate({
@@ -85,7 +106,9 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 			set: {
 				slackId: sql`coalesce(excluded.slack_id, ${users.slackId})`,
 				email: sql`excluded.email`,
-				firstName: sql`excluded.first_name`,
+				firstName: sql`coalesce(excluded.first_name, ${users.firstName})`,
+				firstLoginAt: sql`coalesce(${users.firstLoginAt}, excluded.first_login_at)`,
+				emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, excluded.email_verified_at)`,
 				// a session doesn't carry these, so finishing /welcome mustn't blank them
 				lastName: sql`coalesce(excluded.last_name, ${users.lastName})`,
 				birthdate: sql`coalesce(excluded.birthdate, ${users.birthdate})`,

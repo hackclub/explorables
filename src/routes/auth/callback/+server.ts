@@ -5,7 +5,6 @@ import { authCookies } from '#lib/server/cookies.ts';
 import { finishLogin, parsePendingLogin } from '#lib/server/hca.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
 import { createSession, deleteSession, SESSION_MAX_AGE } from '#lib/server/sessions.ts';
-import { signupForLogin } from '#lib/server/signups.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
@@ -23,7 +22,6 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
 	const user = await recordLogin(identity, parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE)));
 	// a fresh session on every login, against session fixation
-	await signupForLogin(identity).catch((error) => console.error('linking an RSVP failed', error));
 	await deleteSession(cookies.get(session));
 	cookies.set(session, await createSession(identity), {
 		path: '/',

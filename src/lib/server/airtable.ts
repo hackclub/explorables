@@ -22,8 +22,9 @@ export const PEOPLE = {
 		'Source Link Added At': 'date',
 		'Screenshot Added At': 'date',
 		'Description Added At': 'date',
+		'Signed Up At': 'date',
 		'RSVP At': 'date',
-		'Account Created At': 'date',
+		'First Login At': 'date',
 		'Welcomed At': 'date',
 		'First Shipped At': 'date',
 		'Pioneer At': 'date',
@@ -57,8 +58,8 @@ const date = (value: Date | string | null) => {
 };
 const text = (value: string | null | undefined) => value?.trim() || null;
 
-type AccountRow = {
-	hca_sub: string;
+type PersonRow = {
+	hca_sub: string | null;
 	email: string | null;
 	first_name: string | null;
 	last_name: string | null;
@@ -66,6 +67,8 @@ type AccountRow = {
 	slack_id: string | null;
 	ref: string | null;
 	created_at: Date;
+	rsvp_at: Date | null;
+	first_login_at: Date | null;
 	welcomed_at: Date | null;
 	pioneer_at: Date | null;
 	draft: string | null;
@@ -76,97 +79,57 @@ type AccountRow = {
 	first_shipped_at: Date | null;
 	tokens: number;
 };
-type RsvpRow = { hca_sub: string | null; email: string; first_name: string; ref: string | null; created_at: Date };
 
 export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[] }> {
-	const [accounts, rsvps] = await Promise.all([
-		db.execute<AccountRow>(sql`
-			select u.hca_sub, u.email, u.first_name, u.last_name, u.username, u.slack_id, u.ref, u.created_at, u.welcomed_at,
-				u.pioneer_at, d.public_id as draft, d.play_url_added_at, d.source_url_added_at, d.thumbnail_added_at,
-				d.description_added_at,
-				(select min(p.shipped_at) from projects p join project_authors pa on pa.project_id = p.id
-					where pa.user_id = u.id and p.example_by is null) as first_shipped_at,
-				(select coalesce(sum(p.tokens), 0)::int from projects p join project_authors pa on pa.project_id = p.id
-					where pa.user_id = u.id and p.reviewed_at is not null and p.tokens is not null) as tokens
-			from users u
-			left join lateral (
-				select p.* from projects p join project_authors pa on pa.project_id = p.id
-				where pa.user_id = u.id and p.shipped_at is null order by p.created_at desc limit 1
-			) d on true
-			order by u.created_at`),
-		db.execute<RsvpRow>(sql`
-			select hca_sub, email, first_name, ref, created_at from signups
-			where not excluded_from_stats
-			order by created_at`)
-	]);
+	const people = await db.execute<PersonRow>(sql`
+		select u.hca_sub, u.email, u.first_name, u.last_name, u.username, u.slack_id, credited_ref(u) as ref,
+			u.created_at, u.rsvp_at, u.first_login_at, u.welcomed_at, u.pioneer_at,
+			d.public_id as draft, d.play_url_added_at, d.source_url_added_at, d.thumbnail_added_at, d.description_added_at,
+			(select min(p.shipped_at) from projects p join project_authors pa on pa.project_id = p.id
+				where pa.user_id = u.id and p.example_by is null) as first_shipped_at,
+			(select coalesce(sum(p.tokens), 0)::int from projects p join project_authors pa on pa.project_id = p.id
+				where pa.user_id = u.id and p.reviewed_at is not null and p.tokens is not null) as tokens
+		from users u
+		left join lateral (
+			select p.* from projects p join project_authors pa on pa.project_id = p.id
+			where pa.user_id = u.id and p.shipped_at is null order by p.created_at desc limit 1
+		) d on true
+		where not u.is_test
+		order by u.welcomed_at is null, u.hca_sub is null, u.created_at`);
 
-	const missingEmail = accounts
-		.filter((account) => !account.email)
-		.map((account) => account.slack_id ?? account.hca_sub);
-	const bySub = new Map(accounts.map((account) => [account.hca_sub, account]));
-	const byEmail = new Map<string, AccountRow>();
-	for (const account of accounts) {
-		const email = account.email?.toLowerCase();
-		if (email && !byEmail.has(email)) byEmail.set(email, account);
-	}
-
-	const rsvpOf = new Map<AccountRow, RsvpRow>();
+	const missingEmail = people
+		.filter((person) => !person.email)
+		.map((person) => person.slack_id ?? person.hca_sub ?? '');
 	const rows = new Map<string, Row>();
-	for (const rsvp of rsvps) {
-		const account = (rsvp.hca_sub && bySub.get(rsvp.hca_sub)) || byEmail.get(rsvp.email.toLowerCase());
-		if (account?.email && !rsvpOf.has(account)) {
-			rsvpOf.set(account, rsvp);
-			continue;
-		}
-		const email = rsvp.email.toLowerCase();
-		if (rows.has(email)) continue;
+	for (const person of people) {
+		const email = person.email?.toLowerCase();
+		// two logins can share an email; an account, then the older, keeps the row
+		if (!email || rows.has(email)) continue;
 		rows.set(email, {
 			Email: email,
-			'First Name': text(rsvp.first_name),
-			'Last Name': null,
-			Username: null,
-			'Slack ID': null,
-			Ref: text(rsvp.ref)?.toLowerCase() ?? null,
-			'Draft URL': null,
-			'Play Link Added At': null,
-			'Source Link Added At': null,
-			'Screenshot Added At': null,
-			'Description Added At': null,
-			'RSVP At': date(rsvp.created_at),
-			'Account Created At': null,
-			'Welcomed At': null,
-			'First Shipped At': null,
-			'Pioneer At': null,
-			'Tokens Earned': 0
+			'First Name': text(person.first_name),
+			'Last Name': text(person.last_name),
+			Username: person.username,
+			'Slack ID': person.slack_id,
+			Ref: person.ref,
+			'Draft URL': person.draft ? `${SITE}/projects/${person.draft}` : null,
+			'Play Link Added At': date(person.play_url_added_at),
+			'Source Link Added At': date(person.source_url_added_at),
+			'Screenshot Added At': date(person.thumbnail_added_at),
+			'Description Added At': date(person.description_added_at),
+			'Signed Up At': date(person.created_at),
+			'RSVP At': date(person.rsvp_at),
+			'First Login At': date(person.first_login_at),
+			'Welcomed At': date(person.welcomed_at),
+			'First Shipped At': date(person.first_shipped_at),
+			'Pioneer At': date(person.pioneer_at),
+			'Tokens Earned': person.tokens
 		});
 	}
-
-	for (const account of byEmail.values()) {
-		const email = (account.email as string).toLowerCase();
-		const rsvp = rsvpOf.get(account);
-		// credited to whichever record gave us the email first, as in stats.people
-		const ref = rsvp && rsvp.created_at <= account.created_at ? rsvp.ref : account.ref;
-		rows.set(email, {
-			Email: email,
-			'First Name': text(account.first_name) ?? text(rsvp?.first_name),
-			'Last Name': text(account.last_name),
-			Username: account.username,
-			'Slack ID': account.slack_id,
-			Ref: text(ref)?.toLowerCase() ?? null,
-			'Draft URL': account.draft ? `${SITE}/projects/${account.draft}` : null,
-			'Play Link Added At': date(account.play_url_added_at),
-			'Source Link Added At': date(account.source_url_added_at),
-			'Screenshot Added At': date(account.thumbnail_added_at),
-			'Description Added At': date(account.description_added_at),
-			'RSVP At': date(rsvp?.created_at ?? null),
-			'Account Created At': date(account.created_at),
-			'Welcomed At': date(account.welcomed_at),
-			'First Shipped At': date(account.first_shipped_at),
-			'Pioneer At': date(account.pioneer_at),
-			'Tokens Earned': account.tokens
-		});
-	}
-	return { rows: [...rows.values()], missingEmail };
+	const bySignup = [...rows.values()].sort((a, b) =>
+		String(a['Signed Up At']).localeCompare(String(b['Signed Up At']))
+	);
+	return { rows: bySignup, missingEmail };
 }
 
 export async function teacherRows(): Promise<Row[]> {

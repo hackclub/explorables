@@ -1,8 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { projectAuthors, projects, signups, users, workshopSignups } from '../../src/lib/server/db/schema.ts';
+import { projectAuthors, projects, users, workshopSignups } from '../../src/lib/server/db/schema.ts';
 import { newPublicId } from '../../src/lib/server/public-id.ts';
+import { rsvpOf } from '../../src/lib/server/rsvp.ts';
 
 const sql = postgres(process.env.DATABASE_URL ?? '', { max: 2, onnotice: () => {} });
 const db = drizzle(sql);
@@ -12,24 +13,57 @@ export const resetDatabase = () =>
 
 export const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
-export async function createSignup(overrides?: Partial<typeof signups.$inferInsert>) {
-	const [signup] = await db
-		.insert(signups)
+type RsvpFixture = Partial<{
+	firstName: string;
+	email: string;
+	hcaSub: string | null;
+	projectUrl: string;
+	projectLab: string;
+	projectId: string;
+	ageConfirmed: boolean;
+	addressLine1: string | null;
+	country: string | null;
+	ref: string | null;
+	excludedFromStats: boolean;
+	createdAt: Date;
+}>;
+
+// an RSVP, as the users row it now is
+export async function createSignup(overrides: RsvpFixture = {}) {
+	const o = { ...RSVP, ...overrides };
+	const at = o.createdAt ?? new Date();
+	const [row] = await db
+		.insert(users)
 		.values({
-			firstName: 'Ada',
-			email: 'ada@example.com',
-			projectUrl: PROJECT,
-			projectLab: 'weblab2',
-			projectId: '11111111-2222-4333-8444-555555555555',
-			ageConfirmed: true,
-			...overrides
+			firstName: o.firstName,
+			email: o.email,
+			hcaSub: o.hcaSub ?? null,
+			hourOfAiUrl: o.projectUrl || null,
+			hourOfAiLab: o.projectLab || null,
+			hourOfAiId: o.projectId || null,
+			ageConfirmed: o.ageConfirmed,
+			rsvpAddressLine1: o.addressLine1 ?? null,
+			rsvpCountry: o.country ?? null,
+			rsvpRef: o.ref ?? null,
+			isTest: o.excludedFromStats ?? false,
+			rsvpAt: at,
+			createdAt: at
 		})
 		.returning();
-	return signup;
+	return rsvpOf(row);
 }
+const RSVP = {
+	firstName: 'Ada',
+	email: 'ada@example.com',
+	projectUrl: PROJECT,
+	projectLab: 'weblab2',
+	projectId: '11111111-2222-4333-8444-555555555555',
+	ageConfirmed: true
+};
 
-export const findSignup = async (id: string) => (await db.select().from(signups).where(eq(signups.id, id)))[0];
-export const allSignups = () => db.select().from(signups);
+export const findSignup = async (id: string) => rsvpOf((await db.select().from(users).where(eq(users.id, id)))[0]);
+export const allSignups = async () =>
+	(await db.select().from(users).where(isNotNull(users.rsvpAt)).orderBy(users.rsvpAt)).map(rsvpOf);
 export const statsSignups = () => sql`select ref, has_project from stats.signups order by created_at`;
 export const allWorkshopSignups = () => db.select().from(workshopSignups);
 

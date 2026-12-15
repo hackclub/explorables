@@ -4,7 +4,6 @@ import { validateProject } from '#lib/project-form.ts';
 import { createAccount, freeUsername, updateProfile, usernameProblem } from '#lib/server/accounts.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
 import { createProject } from '#lib/server/projects.ts';
-import { signupForLogin } from '#lib/server/signups.ts';
 import { invitation, joinTeam, TEAM_MAX } from '#lib/server/teams.ts';
 import { TALK_ABOUT_EXAMPLES } from '#lib/talk-about.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -69,8 +68,6 @@ export const actions: Actions = {
 		const attribution = parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE));
 		const account = await createAccount(locals.user, username, attribution).catch(() => null);
 		if (!account) return fail(400, { username, talkAbout, problem: 'That username is taken.', talkProblem: null });
-		// links an RSVP made with this email, so stats count the person once
-		await signupForLogin(locals.user).catch((error) => console.error('linking an RSVP failed', error));
 		if (invite.code && invite.team) {
 			const joined = await joinTeam(invite.code, account.id);
 			// full or shipped since the page loaded: the invite page says which

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { createProject, createSignup, createUser } from '../../../tests/helpers/db.ts';
 import { syncAirtable } from './airtable.ts';
 import { db } from './db/index.ts';
-import { signups, users, workshopSignups } from './db/schema.ts';
+import { users, workshopSignups } from './db/schema.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -57,13 +57,7 @@ const options = (fake: ReturnType<typeof fakeAirtable>) => ({
 const at = (iso: string) => new Date(iso);
 
 describe('the Airtable sync', () => {
-	test('writes one row per person, merging RSVPs into accounts', async () => {
-		await createSignup({
-			email: 'Ada@Example.com',
-			firstName: 'Ada',
-			ref: 'hourofai',
-			createdAt: at('2026-12-01T10:00:00Z')
-		});
+	test('writes one row per person, leaving out tests', async () => {
 		await createSignup({ email: 'rsvp@example.com', firstName: 'Rae', createdAt: at('2026-12-02T10:00:00Z') });
 		await createSignup({ email: 'test@example.com', excludedFromStats: true });
 		const ada = await createUser('ada', {
@@ -72,7 +66,10 @@ describe('the Airtable sync', () => {
 			lastName: 'Lovelace',
 			slackId: 'UADA',
 			ref: 'slack_announcement',
-			createdAt: at('2026-12-14T23:00:00Z'),
+			rsvpRef: 'hourofai',
+			rsvpAt: at('2026-12-01T10:00:00Z'),
+			createdAt: at('2026-12-01T10:00:00Z'),
+			firstLoginAt: at('2026-12-14T23:00:00Z'),
 			welcomedAt: at('2026-12-14T23:00:00Z')
 		});
 		await createProject(ada.id, { shippedAt: at('2026-12-15T01:00:00Z'), exampleBy: 'Someone' });
@@ -98,25 +95,6 @@ describe('the Airtable sync', () => {
 		expect(result?.people).toEqual({ created: 2, updated: 0, deleted: 0, unchanged: 0 });
 		expect(fake.rows('People')).toEqual([
 			{
-				Email: 'rsvp@example.com',
-				'First Name': 'Rae',
-				'Last Name': null,
-				Username: null,
-				'Slack ID': null,
-				Ref: null,
-				'Draft URL': null,
-				'Play Link Added At': null,
-				'Source Link Added At': null,
-				'Screenshot Added At': null,
-				'Description Added At': null,
-				'RSVP At': '2026-12-02T10:00:00.000Z',
-				'Account Created At': null,
-				'Welcomed At': null,
-				'First Shipped At': null,
-				'Pioneer At': null,
-				'Tokens Earned': 0
-			},
-			{
 				Email: 'ada@example.com',
 				'First Name': 'Ada L.',
 				'Last Name': 'Lovelace',
@@ -128,12 +106,33 @@ describe('the Airtable sync', () => {
 				'Source Link Added At': null,
 				'Screenshot Added At': null,
 				'Description Added At': null,
+				'Signed Up At': '2026-12-01T10:00:00.000Z',
 				'RSVP At': '2026-12-01T10:00:00.000Z',
-				'Account Created At': '2026-12-14T23:00:00.000Z',
+				'First Login At': '2026-12-14T23:00:00.000Z',
 				'Welcomed At': '2026-12-14T23:00:00.000Z',
 				'First Shipped At': '2026-12-16T01:00:00.000Z',
 				'Pioneer At': null,
 				'Tokens Earned': 2
+			},
+			{
+				Email: 'rsvp@example.com',
+				'First Name': 'Rae',
+				'Last Name': null,
+				Username: null,
+				'Slack ID': null,
+				Ref: null,
+				'Draft URL': null,
+				'Play Link Added At': null,
+				'Source Link Added At': null,
+				'Screenshot Added At': null,
+				'Description Added At': null,
+				'Signed Up At': '2026-12-02T10:00:00.000Z',
+				'RSVP At': '2026-12-02T10:00:00.000Z',
+				'First Login At': null,
+				'Welcomed At': null,
+				'First Shipped At': null,
+				'Pioneer At': null,
+				'Tokens Earned': 0
 			}
 		]);
 		expect(fake.rows('Teachers')).toEqual([
@@ -165,7 +164,7 @@ describe('the Airtable sync', () => {
 		await syncAirtable(options(fake));
 		for (const fields of fake.table('People').values()) fields.Notes = 'ours';
 
-		await db.update(signups).set({ excludedFromStats: true }).where(eq(signups.id, rsvp.id));
+		await db.update(users).set({ isTest: true }).where(eq(users.id, rsvp.id));
 		await db.update(users).set({ username: 'ada2' }).where(eq(users.id, ada.id));
 		const result = await syncAirtable(options(fake));
 
@@ -187,15 +186,15 @@ describe('the Airtable sync', () => {
 		expect(fake.rows('People')).toHaveLength(120);
 	});
 
-	test('reports accounts with no email and keeps their RSVP', async () => {
-		await createSignup({ email: 'ada@example.com', hcaSub: 'hca-ada@example.com' });
+	test('reports accounts with no email', async () => {
+		await createSignup({ email: 'rsvp@example.com' });
 		await createUser('ada', { slackId: 'UADA' });
 		const fake = fakeAirtable();
 
 		const result = await syncAirtable(options(fake));
 
 		expect(result?.missingEmail).toEqual(['UADA']);
-		expect(fake.rows('People')).toEqual([expect.objectContaining({ Email: 'ada@example.com', Username: null })]);
+		expect(fake.rows('People')).toEqual([expect.objectContaining({ Email: 'rsvp@example.com', Username: null })]);
 	});
 
 	test('a dry run writes nothing', async () => {

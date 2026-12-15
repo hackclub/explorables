@@ -28,7 +28,8 @@ export const actions: Actions = {
 			await createSignup(values, {
 				attribution: submittedAttribution(attribution, parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE))),
 				ip: getClientAddress(),
-				userAgent: request.headers.get('user-agent')
+				userAgent: request.headers.get('user-agent'),
+				sub: locals.user?.sub
 			});
 		} catch (error) {
 			if (error instanceof DuplicateEmail) {

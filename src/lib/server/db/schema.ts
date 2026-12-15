@@ -18,51 +18,6 @@ import type { Shipping } from '#lib/signup-form.ts';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
-export const signups = pgTable(
-	'signups',
-	{
-		id: uuid('id').primaryKey().defaultRandom(),
-		firstName: text('first_name').notNull(),
-		email: text('email').notNull(), // trimmed and lowercased
-
-		// https://studio.code.org/projects/<lab>/<id>, or empty for an email-only signup
-		projectUrl: text('project_url').notNull(),
-		projectLab: text('project_lab').notNull(),
-		projectId: text('project_id').notNull(),
-
-		ageConfirmed: boolean('age_confirmed').notNull(),
-
-		// all null, or all set (line 2 optional)
-		addressLine1: text('address_line1'),
-		addressLine2: text('address_line2'),
-		city: text('city'),
-		state: text('state'),
-		postalCode: text('postal_code'),
-		country: text('country'),
-
-		ref: text('ref'),
-		utmSource: text('utm_source'),
-		utmMedium: text('utm_medium'),
-		utmCampaign: text('utm_campaign'),
-		utmTerm: text('utm_term'),
-		utmContent: text('utm_content'),
-
-		// left out of the stats schema views
-		excludedFromStats: boolean('excluded_from_stats').notNull().default(false),
-
-		hcaSub: text('hca_sub'),
-		emailVerifiedAt: timestamptz('email_verified_at'),
-
-		// for manual abuse review only
-		ip: text('ip'),
-		userAgent: text('user_agent'),
-
-		createdAt: timestamptz('created_at').notNull().defaultNow(),
-		updatedAt: timestamptz('updated_at').notNull().defaultNow()
-	},
-	(t) => [uniqueIndex('signups_lower_email').on(sql`lower(${t.email})`), uniqueIndex('signups_hca_sub').on(t.hcaSub)]
-);
-
 export const workshopSignups = pgTable(
 	'workshop_signups',
 	{
@@ -107,15 +62,17 @@ export const sessions = pgTable(
 	(t) => [uniqueIndex('sessions_token_hash').on(t.tokenHash)]
 );
 
-// everyone who has logged in; an account once they finish /welcome. signups.project_url is the Hour of AI link, not one of these projects
+// everyone who gave us their email: by RSVP, by logging in, or both. an account once they finish /welcome
 export const users = pgTable(
 	'users',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
-		hcaSub: text('hca_sub').notNull(),
+		// null until they log in with Hack Club Auth
+		hcaSub: text('hca_sub'),
 		slackId: text('slack_id'),
-		// from Hack Club Auth at each login
+		// trimmed and lowercased; Hack Club Auth's at each login
 		email: text('email'),
+		emailVerifiedAt: timestamptz('email_verified_at'),
 		firstName: text('first_name'),
 		lastName: text('last_name'),
 		birthdate: date('birthdate', { mode: 'string' }),
@@ -123,7 +80,33 @@ export const users = pgTable(
 		yswsEligible: boolean('ysws_eligible'),
 		// null until they finish /welcome
 		username: text('username'),
+		rsvpAt: timestamptz('rsvp_at'),
+		firstLoginAt: timestamptz('first_login_at'),
 		welcomedAt: timestamptz('welcomed_at'),
+		// left out of stats and Airtable
+		isTest: boolean('is_test').notNull().default(false),
+
+		// from the RSVP form; the Hour of AI link is studio.code.org/projects/<lab>/<id>, not one of our projects
+		hourOfAiUrl: text('hour_of_ai_url'),
+		hourOfAiLab: text('hour_of_ai_lab'),
+		hourOfAiId: text('hour_of_ai_id'),
+		ageConfirmed: boolean('age_confirmed'),
+		// typed by someone not logged in, so kept apart from the shipping address
+		rsvpAddressLine1: text('rsvp_address_line1'),
+		rsvpAddressLine2: text('rsvp_address_line2'),
+		rsvpCity: text('rsvp_city'),
+		rsvpState: text('rsvp_state'),
+		rsvpPostalCode: text('rsvp_postal_code'),
+		rsvpCountry: text('rsvp_country'),
+		rsvpRef: text('rsvp_ref'),
+		rsvpUtmSource: text('rsvp_utm_source'),
+		rsvpUtmMedium: text('rsvp_utm_medium'),
+		rsvpUtmCampaign: text('rsvp_utm_campaign'),
+		rsvpUtmTerm: text('rsvp_utm_term'),
+		rsvpUtmContent: text('rsvp_utm_content'),
+		// for manual abuse review only
+		ip: text('ip'),
+		userAgent: text('user_agent'),
 		bio: text('bio').notNull().default(''),
 		location: text('location').notNull().default(''),
 		// their answer to the welcome question, which also titled their first draft
@@ -136,8 +119,10 @@ export const users = pgTable(
 		postalCode: text('postal_code'),
 		country: text('country'),
 		phone: text('phone'),
-		// the attribution cookie's ref at sign-up
+		// the attribution cookie's ref at first login; the earlier of this and rsvp_ref is credited
 		ref: text('ref'),
+		// set by an admin; beats both, and '' means no ref
+		refOverride: text('ref_override'),
 		utmSource: text('utm_source'),
 		utmMedium: text('utm_medium'),
 		utmCampaign: text('utm_campaign'),
@@ -153,7 +138,13 @@ export const users = pgTable(
 		createdAt: timestamptz('created_at').notNull().defaultNow(),
 		updatedAt: timestamptz('updated_at').notNull().defaultNow()
 	},
-	(t) => [uniqueIndex('users_hca_sub').on(t.hcaSub), uniqueIndex('users_lower_username').on(sql`lower(${t.username})`)]
+	(t) => [
+		uniqueIndex('users_hca_sub').on(t.hcaSub),
+		uniqueIndex('users_lower_username').on(sql`lower(${t.username})`),
+		// one never-logged-in row per email; logged-in rows can share an email
+		uniqueIndex('users_unclaimed_email').on(sql`lower(${t.email})`).where(sql`${t.hcaSub} is null`),
+		index('users_lower_email').on(sql`lower(${t.email})`)
+	]
 );
 
 export const projects = pgTable(
@@ -309,7 +300,6 @@ export const prizeClaims = pgTable(
 	(t) => [index('prize_claims_user').on(t.userId)]
 );
 
-export type Signup = typeof signups.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type WorkshopSignup = typeof workshopSignups.$inferSelect;
 export type Login = typeof users.$inferSelect;

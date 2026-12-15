@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { count, desc } from 'drizzle-orm';
+import { count, desc, isNotNull } from 'drizzle-orm';
 import { airtableConfigured, lastSync, runSync } from '#lib/server/airtable.ts';
 import { db } from '#lib/server/db/index.ts';
-import { signups, workshopSignups } from '#lib/server/db/schema.ts';
-import { setExcludedFromStats } from '#lib/server/signups.ts';
+import { users, workshopSignups } from '#lib/server/db/schema.ts';
+import { rsvpOf, setExcludedFromStats } from '#lib/server/signups.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const LIMIT = 500;
@@ -18,8 +18,8 @@ const requireAdmin = (locals: App.Locals) => {
 export const load: PageServerLoad = async ({ locals }) => {
 	requireAdmin(locals);
 	const [rows, [{ total }], teachers, [{ total: teacherTotal }]] = await Promise.all([
-		db.select().from(signups).orderBy(desc(signups.createdAt)).limit(LIMIT),
-		db.select({ total: count() }).from(signups),
+		db.select().from(users).where(isNotNull(users.rsvpAt)).orderBy(desc(users.rsvpAt)).limit(LIMIT),
+		db.select({ total: count() }).from(users).where(isNotNull(users.rsvpAt)),
 		db.select().from(workshopSignups).orderBy(desc(workshopSignups.createdAt)).limit(LIMIT),
 		db.select({ total: count() }).from(workshopSignups)
 	]);
@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		airtable: airtableConfigured() ? lastSync() : undefined,
 		total,
 		limit: LIMIT,
-		rows: rows.map((signup) => ({
+		rows: rows.map(rsvpOf).map((signup) => ({
 			id: signup.id,
 			at: signup.createdAt.toISOString(),
 			email: signup.email,

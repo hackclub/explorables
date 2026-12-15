@@ -1,6 +1,10 @@
+import { eq, sql } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
 import { readSignupForm, validateSignup } from '#lib/signup-form.ts';
 import { findSignup, createSignup as insertSignup, PROJECT, statsSignups } from '../../../tests/helpers/db.ts';
+import { recordLogin } from './accounts.ts';
+import { db } from './db/index.ts';
+import { users } from './db/schema.ts';
 import { createSignup, DuplicateEmail, setExcludedFromStats, signupForLogin } from './signups.ts';
 
 const extra = { attribution: {}, ip: null, userAgent: null };
@@ -39,15 +43,36 @@ describe('signups', () => {
 		await expect(createSignup(values('ada@example.com'), extra)).rejects.toBeInstanceOf(DuplicateEmail);
 	});
 
-	test('a login links the signup with its verified email, once', async () => {
-		const signup = await insertSignup();
-		expect((await signupForLogin({ sub: 'hca-1', email: 'ADA@example.com' }))?.id).toBe(signup.id);
+	test('a login takes over the RSVP made with its email, once', async () => {
+		const signup = await insertSignup({ ref: 'hourofai' });
+		const login = await recordLogin(
+			{ sub: 'hca-1', slackId: null, email: 'ADA@example.com', givenName: 'Ada' },
+			{ ref: 'other' }
+		);
+		expect(login.id).toBe(signup.id);
 		const linked = await findSignup(signup.id);
-		expect(linked.hcaSub).toBe('hca-1');
+		expect([linked.hcaSub, linked.ref]).toEqual(['hca-1', 'hourofai']);
 		expect(linked.emailVerifiedAt).toBeInstanceOf(Date);
+		expect((await signupForLogin({ sub: 'hca-1' }))?.id).toBe(signup.id);
 
-		expect((await signupForLogin({ sub: 'hca-1', email: 'new@example.com' }))?.id).toBe(signup.id);
-		expect(await signupForLogin({ sub: 'hca-2', email: 'ada@example.com' })).toBeNull();
+		expect((await recordLogin({ sub: 'hca-1', slackId: null, email: 'new@example.com', givenName: 'Ada' })).id).toBe(
+			signup.id
+		);
+		expect(
+			(await recordLogin({ sub: 'hca-2', slackId: null, email: 'ada@example.com', givenName: 'Ada' })).id
+		).not.toBe(signup.id);
+	});
+
+	test("a stranger's RSVP never writes to a row someone has logged in to", async () => {
+		const login = await recordLogin({ sub: 'hca-1', slackId: null, email: 'ada@example.com', givenName: 'Ada' });
+		await expect(createSignup(values('ada@example.com'), extra)).rejects.toBeInstanceOf(DuplicateEmail);
+		expect((await findSignup(login.id)).projectUrl).toBe('');
+
+		const mine = await createSignup(values('ada@example.com'), { ...extra, sub: 'hca-1' });
+		expect([mine.id, mine.projectUrl]).toEqual([login.id, PROJECT]);
+		await expect(createSignup(values('ada@example.com'), { ...extra, sub: 'hca-1' })).rejects.toBeInstanceOf(
+			DuplicateEmail
+		);
 	});
 
 	test('stats leave out excluded signups and lowercase the ref', async () => {
@@ -61,5 +86,19 @@ describe('signups', () => {
 			{ ref: 'hourofai', has_project: false },
 			{ ref: null, has_project: true }
 		]);
+	});
+
+	test('an admin ref override beats both refs, and empty means none', async () => {
+		const rsvp = await insertSignup({ ref: 'hourofai' });
+		await recordLogin({ sub: 'hca-1', slackId: null, email: 'ada@example.com', givenName: 'Ada' }, { ref: 'other' });
+		const credited = async () =>
+			(
+				await db.execute<{ ref: string | null }>(sql`select credited_ref(u) as ref from users u where id = ${rsvp.id}`)
+			)[0].ref;
+		expect(await credited()).toBe('hourofai');
+		await db.update(users).set({ refOverride: 'CodeAI' }).where(eq(users.id, rsvp.id));
+		expect(await credited()).toBe('codeai');
+		await db.update(users).set({ refOverride: '' }).where(eq(users.id, rsvp.id));
+		expect(await credited()).toBeNull();
 	});
 });

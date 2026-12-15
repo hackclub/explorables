@@ -38,7 +38,8 @@ export const actions: Actions = {
 					parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE))
 				),
 				ip: getClientAddress(),
-				userAgent: request.headers.get('user-agent')
+				userAgent: request.headers.get('user-agent'),
+				sub: locals.user?.sub
 			});
 		} catch (error) {
 			if (!(error instanceof DuplicateEmail)) throw error;
@@ -61,7 +62,8 @@ export const actions: Actions = {
 					parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE))
 				),
 				ip: getClientAddress(),
-				userAgent: request.headers.get('user-agent')
+				userAgent: request.headers.get('user-agent'),
+				sub: locals.user?.sub
 			});
 		} catch (error) {
 			// rejected, not updated, since this form is unverified
