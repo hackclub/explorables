@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { sourcePath } from '#lib/sources.ts';
 import { dev } from '$app/env';
@@ -18,6 +19,9 @@ const PEOPLE = {
 		Username: 'text',
 		'Slack ID': 'text',
 		Ref: 'text',
+		Source: 'text',
+		'Source Campaign': 'text',
+		'Source Detail': 'text',
 		'Draft URL': 'text',
 		'Play Link Added At': 'date',
 		'Source Link Added At': 'date',
@@ -270,8 +274,19 @@ async function syncTable(
 
 export const airtableConfigured = () => Boolean(AIRTABLE_TOKEN && AIRTABLE_BASE_ID);
 
+async function wantedRows() {
+	const [{ rows, missingEmail }, teachers] = await Promise.all([peopleRows(), teacherRows()]);
+	return { rows, teachers, missingEmail };
+}
+
+const fingerprint = (wanted: Awaited<ReturnType<typeof wantedRows>>) =>
+	createHash('sha256')
+		.update(JSON.stringify([wanted.rows, wanted.teachers]))
+		.digest('hex');
+
 export async function syncAirtable(
-	options: { fetch?: Fetch; baseId?: string; token?: string; api?: string; dryRun?: boolean } = {}
+	options: { fetch?: Fetch; baseId?: string; token?: string; api?: string; dryRun?: boolean } = {},
+	wanted?: Awaited<ReturnType<typeof wantedRows>>
 ): Promise<SyncResult | null> {
 	const baseId = options.baseId ?? AIRTABLE_BASE_ID;
 	const token = options.token ?? AIRTABLE_TOKEN;
@@ -283,7 +298,7 @@ export async function syncAirtable(
 			sql`select pg_try_advisory_xact_lock(${LOCK_ID}) as locked`
 		);
 		if (!locked) return null;
-		const [{ rows, missingEmail }, teachers] = await Promise.all([peopleRows(), teacherRows()]);
+		const { rows, teachers, missingEmail } = wanted ?? (await wantedRows());
 		return {
 			people: await syncTable(call, PEOPLE, rows, Boolean(options.dryRun)),
 			teachers: await syncTable(call, TEACHERS, teachers, Boolean(options.dryRun)),
@@ -292,35 +307,52 @@ export async function syncAirtable(
 	});
 }
 
-type SyncStatus = { at: string; dryRun: boolean; result: SyncResult | null; problem: string | null } | null;
+type SyncStatus = { at: string; result: SyncResult | null; problem: string | null } | null;
 let status: SyncStatus = null;
 export const lastSync = () => status;
 
-export async function runSync(dryRun = false) {
+// checks for changes often, but only talks to Airtable when the rows changed or an hour has passed
+const CHECK_EVERY = 10_000;
+const COMPARE_EVERY = 60 * 60 * 1000;
+const RETRY_AFTER = 60_000;
+let synced: { fingerprint: string; at: number } | null = null;
+let waitUntil = 0;
+
+async function check() {
+	if (Date.now() < waitUntil) return;
+	const wanted = await wantedRows();
+	const now = fingerprint(wanted);
+	if (status && synced?.fingerprint === now && Date.now() - synced.at < COMPARE_EVERY) {
+		status = { ...status, at: new Date().toISOString() };
+		return;
+	}
 	const at = new Date().toISOString();
 	try {
-		const result = await syncAirtable({ dryRun });
-		if (result) {
-			status = { at, dryRun, result, problem: null };
+		const result = await syncAirtable({}, wanted);
+		if (!result) return;
+		synced = { fingerprint: now, at: Date.now() };
+		status = { at, result, problem: null };
+		const { people, teachers } = result;
+		if (people.created + people.updated + people.deleted + teachers.created + teachers.updated + teachers.deleted) {
 			const counts = (c: Counts) => `+${c.created} ~${c.updated} -${c.deleted} =${c.unchanged}`;
-			console.log(
-				`airtable ${dryRun ? 'dry run' : 'sync'}: people ${counts(result.people)}, teachers ${counts(result.teachers)}`
-			);
+			console.log(`airtable sync: people ${counts(people)}, teachers ${counts(teachers)}`);
 		}
 	} catch (problem) {
 		console.error('syncing Airtable failed', problem);
-		status = { at, dryRun, result: null, problem: String(problem instanceof Error ? problem.message : problem) };
+		status = { at, result: null, problem: String(problem instanceof Error ? problem.message : problem) };
+		waitUntil = Date.now() + RETRY_AFTER;
 	}
-	return status;
 }
 
-const EVERY = 5 * 60 * 1000;
-let timer: ReturnType<typeof setInterval> | undefined;
+let started = false;
 
 export function startSync() {
-	// only the deployed build syncs on its own (locally, use Sync now)
-	if (dev || timer || !airtableConfigured()) return;
-	setTimeout(() => runSync(), 30_000).unref();
-	timer = setInterval(() => runSync(), EVERY);
-	timer.unref();
+	// only the deployed build syncs, so a local copy of the database never writes to the real base
+	if (dev || started || !airtableConfigured()) return;
+	started = true;
+	const loop = () =>
+		check()
+			.catch((problem) => console.error('checking for Airtable changes failed', problem))
+			.finally(() => setTimeout(loop, CHECK_EVERY).unref());
+	setTimeout(loop, CHECK_EVERY).unref();
 }

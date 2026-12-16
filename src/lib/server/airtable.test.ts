@@ -172,12 +172,12 @@ describe('the Airtable sync', () => {
 		for (const fields of fake.table('People').values()) fields.Notes = 'ours';
 
 		await db.update(users).set({ isTest: true }).where(eq(users.id, rsvp.id));
-		await db.update(users).set({ username: 'ada2' }).where(eq(users.id, ada.id));
+		await db.update(users).set({ username: 'ada2', sourceOverride: 'codeai' }).where(eq(users.id, ada.id));
 		const result = await syncAirtable(options(fake));
 
 		expect(result?.people).toEqual({ created: 0, updated: 1, deleted: 1, unchanged: 0 });
 		expect(fake.rows('People')).toEqual([
-			expect.objectContaining({ Email: 'ada@example.com', Username: 'ada2', Notes: 'ours' })
+			expect.objectContaining({ Email: 'ada@example.com', Username: 'ada2', Source: 'CodeAI', Notes: 'ours' })
 		]);
 	});
 

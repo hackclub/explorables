@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import Head from '#lib/components/Head.svelte';
 	import EasternTime from '#lib/components/EasternTime.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -96,22 +95,13 @@
 </div>
 
 {#if data.airtable !== undefined}
-	<h2>Airtable</h2>
-	<form method="post" action="?/sync" use:enhance>
-		<p>
-			{#if !data.airtable}Not synced yet.
-			{:else if data.airtable.problem}Failed <EasternTime at={data.airtable.at} />: {data.airtable.problem}
-			{:else if data.airtable.result}
-				{@const { people, teachers, missingEmail } = data.airtable.result}
-				{data.airtable.dryRun ? 'Dry run' : 'Synced'}
-				<EasternTime at={data.airtable.at} />. People +{people.created}
-				~{people.updated} -{people.deleted}, teachers +{teachers.created} ~{teachers.updated} -{teachers.deleted}.
-				{#if missingEmail.length}No email: {missingEmail.join(', ')}.{/if}
-			{/if}
-		</p>
-		<button class="platform-button platform-button--small">Sync now</button>
-		<button class="platform-button platform-button--small" name="dry" value="1">Dry run</button>
-	</form>
+	<p>
+		{#if !data.airtable}Airtable not synced yet.
+		{:else if data.airtable.problem}Airtable sync failed <EasternTime at={data.airtable.at} />: {data.airtable.problem}
+		{:else}Airtable up to date <EasternTime at={data.airtable.at} />.{#if data.airtable.result?.missingEmail.length}
+				No email: {data.airtable.result.missingEmail.join(', ')}.{/if}
+		{/if}
+	</p>
 {/if}
 
 <style>

@@ -55,11 +55,13 @@ describe('sources', () => {
 		]);
 	});
 
-	test('under every last row is exactly what was stored, before any rules', () => {
-		const [group] = sourceTree([
+	test('under every last row but Unknown is exactly what was stored, before any rules', () => {
+		const [group, unknown] = sourceTree([
 			row('CodeAI', 'codeai', 'home_page', 'home_page_special_banner', 2),
-			{ ...row('CodeAI', 'codeai', 'home_page', 'home_page_special_banner'), ref: null, overridden: true }
+			{ ...row('CodeAI', 'codeai', 'home_page', 'home_page_special_banner'), ref: null, overridden: true },
+			{ ...row('Unknown', null, null, null), ref: 'apple-app-site-association', overridden: true }
 		]);
+		expect(unknown.children).toEqual([]);
 		const banner = group.children[0].children[0];
 		expect(banner.children.map((c) => [c.label, c.people, c.raw])).toEqual([
 			['ref=codeai utm_medium=home_page utm_content=home_page_special_banner', 2, true],
