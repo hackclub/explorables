@@ -6,11 +6,39 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	type Raw = (typeof data.people)[number]['raw'];
+	const when = (iso: string | null) =>
+		iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York' }) : null;
+	// everything we stored about how they arrived, as it was stored
+	const rawFields = (raw: Raw): [string, string | null][] => [
+		['ref', raw.ref],
+		['utm_source', raw.utm_source],
+		['utm_medium', raw.utm_medium],
+		['utm_campaign', raw.utm_campaign],
+		['utm_content', raw.utm_content],
+		['Referrer', raw.referrer],
+		['Landing page', raw.landing],
+		['First visit', when(raw.firstVisit)],
+		[
+			'Slack account made',
+			raw.slackCreated && raw.slackCreatedMonthOnly
+				? new Date(raw.slackCreated).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+				: when(raw.slackCreated)
+		],
+		['New to Hack Club', raw.newToHackClub === null ? null : raw.newToHackClub ? 'Yes' : 'No']
+	];
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
 			update({ reset: false });
 	const submit = (event: Event) => (event.currentTarget as HTMLInputElement).form?.requestSubmit();
+	// saving closes the pop-up, leaving the new source as text
+	const closeAfter: SubmitFunction =
+		({ formElement }) =>
+		async ({ update }) => {
+			await update({ reset: false });
+			formElement.closest<HTMLElement>('[popover]')?.hidePopover();
+		};
 </script>
 
 <Head title="People" />
@@ -39,7 +67,7 @@
 			<thead>
 				<tr>
 					<th>First email</th><th>Email</th><th>Name</th><th>Username</th><th>Slack ID</th><th>Stage</th>
-					<th>Verification</th><th>Projects</th><th>Ref</th><th>Pioneer</th><th>Test</th><th>Sessions</th>
+					<th>Verification</th><th>Projects</th><th>Source</th><th>Pioneer</th><th>Test</th><th>Sessions</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -56,19 +84,57 @@
 						<td>{person.verification ?? '-'}</td>
 						<td>{person.projects}</td>
 						<td>
-							<form class="admin-ref" method="post" action="?/ref" use:enhance={keep}>
-								<input type="hidden" name="id" value={person.id} />
-								<button class="visually-hidden" tabindex="-1">Save</button>
-								<input
-									name="ref"
-									value={person.ref ?? ''}
-									title={person.refOverride === null
-										? undefined
-										: `Set by hand; came with ${person.naturalRef ?? 'none'}`}
-									aria-label="Ref for {person.email}"
-									onchange={submit}
-								/>
-							</form>
+							<span class="admin-source">
+								{person.source}{#if person.sourceValue !== 'auto'}&nbsp;<span class="admin-muted">
+										(set by hand)
+									</span>{/if}
+								<button
+									type="button"
+									class="admin-details"
+									popovertarget="source-{person.id}"
+									aria-label="Source details for {person.email}"
+								>
+									<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+										<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5" />
+										<path d="M8 7v4.5M8 4.5v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+									</svg>
+								</button>
+							</span>
+							<div class="admin-popover" id="source-{person.id}" popover>
+								<h3>{person.email}</h3>
+								<dl>
+									<dt>Source</dt>
+									<dd>
+										{person.source}{#if person.sourceValue !== 'auto'}
+											(set by hand){/if}
+									</dd>
+									{#if person.sourceValue !== 'auto'}<dt>The rules say</dt>
+										<dd>{person.autoSource}</dd>{/if}
+									{#each rawFields(person.raw) as [label, value] (label)}
+										<dt>{label}</dt>
+										<dd class="admin-raw">{value ?? '-'}</dd>
+									{/each}
+								</dl>
+								<form class="admin-ref" method="post" action="?/source" use:enhance={closeAfter}>
+									<input type="hidden" name="id" value={person.id} />
+									<label>
+										Credit to
+										<select name="source">
+											<option value="auto" selected={person.sourceValue === 'auto'}>
+												Automatic ({person.autoSource})
+											</option>
+											<option value="unknown" selected={person.sourceValue === 'unknown'}>Unknown</option>
+											{#each data.sourceChoices as choice (choice.value)}
+												<option value={choice.value} selected={person.sourceValue === choice.value}>
+													{choice.label}
+												</option>
+											{/each}
+										</select>
+									</label>
+									<button>Save</button>
+									<button type="button" popovertarget="source-{person.id}" popovertargetaction="hide">Close</button>
+								</form>
+							</div>
 						</td>
 						<td class="admin-center">
 							{#if person.welcomed}
@@ -124,7 +190,7 @@
 		width: min(22rem, 100%);
 	}
 	.admin-search :is(input, button),
-	.admin-ref :is(input, button) {
+	.admin-ref :is(input, select, button) {
 		padding: 0.15rem 0.4rem;
 		border: 1px solid #8aa3bd;
 		border-radius: 0.3rem;
@@ -142,8 +208,69 @@
 		align-items: center;
 		gap: 0.25rem;
 	}
-	.admin-ref input {
-		width: 8rem;
+	.admin-ref select {
+		font: inherit;
+		font-size: 0.875rem;
+	}
+	.admin-source {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	/* a small icon, not one of the page's lifting magenta buttons */
+	.admin-details {
+		display: inline-grid;
+		place-items: center;
+		padding: 0.15rem;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		box-shadow: none;
+		color: inherit;
+		translate: none;
+		cursor: pointer;
+	}
+	.admin-details:hover {
+		background: var(--light-blue);
+	}
+	.admin-popover {
+		max-width: min(36rem, 100vw - 2rem);
+		padding: 1rem 1.25rem;
+		border: 2px solid var(--ink);
+		border-radius: 0.75rem;
+		box-shadow: 6px 6px 0 var(--navy);
+		color: var(--ink);
+		font-size: 0.9375rem;
+	}
+	.admin-popover h3 {
+		margin: 0 0 0.75rem;
+		font-size: 1rem;
+	}
+	.admin-popover dl {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.3rem 1rem;
+		margin: 0 0 1rem;
+	}
+	.admin-popover dt {
+		font-weight: 700;
+	}
+	.admin-popover dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.admin-raw {
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+	}
+	.admin-popover label {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.admin-muted {
+		color: rgb(0 0 0 / 60%);
 	}
 	:is(.admin-search, .admin-ref) button {
 		cursor: pointer;

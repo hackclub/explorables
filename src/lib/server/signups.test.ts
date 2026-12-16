@@ -88,17 +88,19 @@ describe('signups', () => {
 		]);
 	});
 
-	test('an admin ref override beats both refs, and empty means none', async () => {
+	test("an admin's source beats the rules, empty means Unknown, and the ref they came with stays", async () => {
 		const rsvp = await insertSignup({ ref: 'hourofai' });
 		await recordLogin({ sub: 'hca-1', slackId: null, email: 'ada@example.com', givenName: 'Ada' }, { ref: 'other' });
-		const credited = async () =>
+		const read = async () =>
 			(
-				await db.execute<{ ref: string | null }>(sql`select credited_ref(u) as ref from users u where id = ${rsvp.id}`)
-			)[0].ref;
-		expect(await credited()).toBe('hourofai');
-		await db.update(users).set({ refOverride: 'CodeAI' }).where(eq(users.id, rsvp.id));
-		expect(await credited()).toBe('codeai');
-		await db.update(users).set({ refOverride: '' }).where(eq(users.id, rsvp.id));
-		expect(await credited()).toBeNull();
+				await db.execute<{ ref: string | null; source: string | null }>(
+					sql`select credited_ref(u) as ref, source_detail(u) as source from users u where id = ${rsvp.id}`
+				)
+			)[0];
+		expect(await read()).toEqual({ ref: 'hourofai', source: 'hourofai' });
+		await db.update(users).set({ sourceOverride: 'codeai' }).where(eq(users.id, rsvp.id));
+		expect(await read()).toEqual({ ref: 'hourofai', source: 'codeai' });
+		await db.update(users).set({ sourceOverride: '' }).where(eq(users.id, rsvp.id));
+		expect(await read()).toEqual({ ref: 'hourofai', source: null });
 	});
 });

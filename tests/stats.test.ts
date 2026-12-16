@@ -51,6 +51,19 @@ describe('/stats/hourofai', () => {
 		expect(page.texts('tbody td').slice(0, 2)).toEqual(['Dec 1', '1']);
 	});
 
+	test("code.org's homepage link and other CodeAI sources count for CodeAI", async () => {
+		const banner = new Browser();
+		await banner.get('/?ref=codeai&utm_source=codeai&utm_medium=home_page');
+		await banner.logIn({ email: 'k@example.com' });
+		await banner.post('/welcome', { username: 'k_codeai', talk_about: 'knots' });
+		const linked = new Browser();
+		await linked.get('/', { referer: 'https://hourofai.org/explorables-challenge' });
+		await linked.logIn({ email: 'l@example.com' });
+		await linked.post('/welcome', { username: 'l_linked', talk_about: 'knots' });
+		const page = await new Browser().get('/stats/hourofai');
+		expect(page.texts('.numbers dd')[0]).toBe('2/5,000');
+	});
+
 	test('with no CodeAI signups there is no chart', async () => {
 		const page = await new Browser().get('/stats/hourofai');
 		expect(page.texts('.numbers dd')).toEqual(['0/5,000', '0', '0']);

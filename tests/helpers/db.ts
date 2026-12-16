@@ -106,8 +106,12 @@ export const allProjects = () => db.select().from(projects);
 export const findUser = async (username: string) =>
 	(await db.select().from(users).where(eq(users.username, username)))[0];
 export const findLogin = async (hcaSub: string) => (await db.select().from(users).where(eq(users.hcaSub, hcaSub)))[0];
-export const creditedRef = async (id: string) =>
-	(await sql`select credited_ref(u) as ref from users u where id = ${id}`)[0].ref as string | null;
+/** the ref someone came with, and the source they're credited to after any admin override */
+export const sourceOfId = async (id: string) =>
+	(await sql`select credited_ref(u) as ref, source_detail(u) as source from users u where id = ${id}`)[0] as {
+		ref: string | null;
+		source: string | null;
+	};
 export const peopleCount = async () => (await sql`select count(*)::int as n from stats.people`)[0].n;
 export const makePioneer = (username: string) =>
 	db.update(users).set({ pioneerAt: new Date() }).where(eq(users.username, username));
@@ -122,3 +126,20 @@ export const viewRows = () =>
 
 export const createSlackUser = (slackId: string, name: string) =>
 	sql`insert into slack_users (slack_id, name) values (${slackId}, ${name})`;
+
+/** where an account came from, as the admin's sources table and partner stats see it */
+export const sourceOf = async (username: string) => {
+	const [row] = await sql<
+		{
+			group: string;
+			detail: string | null;
+			first_referrer: string | null;
+			first_landing: string | null;
+			new_to_hack_club: boolean | null;
+		}[]
+	>`
+		select source_group(source_detail(u)) as group, source_detail(u) as detail, first_referrer, first_landing,
+			new_to_hack_club(u) as new_to_hack_club
+		from users u where username = ${username}`;
+	return row;
+};

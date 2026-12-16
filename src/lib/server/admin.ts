@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
+import type { SourceRow } from '#lib/sources.ts';
 import { db } from './db/index.ts';
 import { type Ship, users } from './db/schema.ts';
 import { AUTHORS, type Author } from './projects.ts';
@@ -8,7 +9,6 @@ import { VIEW_COUNT } from './views.ts';
 export const LIMIT = 300;
 
 // the ref credited without an override: the RSVP's or the first login's, whichever came first
-const NATURAL_REF = sql`case when rsvp_at is not null and (first_login_at is null or rsvp_at <= first_login_at) then lower(rsvp_ref) else lower(ref) end`;
 
 export function requireAdmin(locals: App.Locals) {
 	if (locals.isAdmin) return;
@@ -59,10 +59,23 @@ export async function counts() {
 	return { ...row, projects: Object.fromEntries(tabs.map((t) => [t.tab, t.n])) as Record<ProjectTab, number> };
 }
 
-export const refTable = () =>
-	db.execute<{ ref: string | null; people: number; welcomed: number }>(sql`
-		select credited_ref(u) as ref, count(*)::int as people, count(u.welcomed_at)::int as welcomed
-		from users u where not u.is_test group by 1 order by 2 desc, 1`);
+// the utm values from whichever record first gave us their email, like credited_ref
+const firstUtm = (field: 'source' | 'medium' | 'campaign' | 'content') =>
+	sql.raw(
+		`(case when u.rsvp_at is not null and (u.first_login_at is null or u.rsvp_at <= u.first_login_at) then u.rsvp_utm_${field} else u.utm_${field} end)`
+	);
+
+/** people counted by source group, source, and every raw value behind it, for sourceTree */
+export const sourceRows = () =>
+	db.execute<SourceRow>(sql`
+		select source_group(source_detail(u)) as "group", source_detail(u) as detail, source_placement(u) as placement,
+			credited_ref(u) as ref, ${firstUtm('source')} as "utmSource", ${firstUtm('medium')} as medium,
+			${firstUtm('campaign')} as campaign, ${firstUtm('content')} as content,
+			substring(u.first_referrer from '^[a-zA-Z]+://([^/?#]+)') as referrer,
+			u.source_override is not null as overridden,
+			count(*)::int as people, count(u.welcomed_at)::int as welcomed,
+			(count(*) filter (where new_to_hack_club(u)))::int as newcomers
+		from users u where not u.is_test group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`);
 
 export const projectList = (tab: ProjectTab) =>
 	db.execute<{
@@ -113,9 +126,24 @@ export function peopleList(filter: PeopleFilter, query: string) {
 		last_name: string | null;
 		username: string | null;
 		slack_id: string | null;
+		source_group: string;
+		source: string | null;
+		placement: string | null;
+		auto_group: string;
+		auto_source: string | null;
+		auto_placement: string | null;
+		overridden: boolean;
 		ref: string | null;
-		ref_override: string | null;
-		natural_ref: string | null;
+		utm_source: string | null;
+		utm_medium: string | null;
+		utm_campaign: string | null;
+		utm_content: string | null;
+		first_referrer: string | null;
+		first_landing: string | null;
+		first_visit_at: string | null;
+		slack_created_at: string | null;
+		slack_created_precision: string | null;
+		new_to_hack_club: boolean | null;
 		created_at: string;
 		hca_sub: string | null;
 		welcomed_at: string | null;
@@ -124,8 +152,14 @@ export function peopleList(filter: PeopleFilter, query: string) {
 		verification_status: string | null;
 		projects: number;
 	}>(sql`
-		select u.id, u.email, u.first_name, u.last_name, u.username, u.slack_id, credited_ref(u) as ref, u.ref_override,
-			${NATURAL_REF} as natural_ref,
+		select u.id, u.email, u.first_name, u.last_name, u.username, u.slack_id,
+			source_group(source_detail(u)) as source_group, source_detail(u) as source, source_placement(u) as placement,
+			source_group(auto_source_detail(u)) as auto_group, auto_source_detail(u) as auto_source,
+			auto_source_placement(u) as auto_placement, u.source_override is not null as overridden,
+			credited_ref(u) as ref, ${firstUtm('source')} as utm_source, ${firstUtm('medium')} as utm_medium,
+			${firstUtm('campaign')} as utm_campaign, ${firstUtm('content')} as utm_content,
+			u.first_referrer, u.first_landing, u.first_visit_at, u.slack_created_at, u.slack_created_precision,
+			new_to_hack_club(u) as new_to_hack_club,
 			u.created_at, u.hca_sub, u.welcomed_at, u.pioneer_at, u.is_test, u.verification_status,
 			(select count(*)::int from project_authors pa where pa.user_id = u.id) as projects
 		from users u
@@ -137,15 +171,24 @@ export function peopleList(filter: PeopleFilter, query: string) {
 export const setTest = (id: string, on: boolean) =>
 	db.update(users).set({ isTest: on, updatedAt: new Date() }).where(eq(users.id, id));
 
-/** credits this ref ('' for none), and the ref they came with clears the override */
-export const setRef = (id: string, ref: string) =>
+/** credits a source and placement by hand (source '' for Unknown), or null to go back to what the rules say */
+export const setSource = (id: string, override: { source: string; placement: string | null } | null) =>
 	db
 		.update(users)
 		.set({
-			refOverride: sql`case when ${NATURAL_REF} is not distinct from ${ref || null} then null else ${ref} end`,
+			sourceOverride: override?.source ?? null,
+			sourceOverridePlacement: override?.placement ?? null,
 			updatedAt: new Date()
 		})
 		.where(eq(users.id, id));
+
+/** every source and placement the rules have given someone, which is what an admin can credit people to (Other is what no rule names yet) */
+export const sourceChoices = () =>
+	db.execute<{ group: string; source: string; placement: string | null }>(sql`
+		select distinct source_group(auto_source_detail(u)) as "group", auto_source_detail(u) as source,
+			auto_source_placement(u) as placement
+		from users u where not u.is_test and source_group(auto_source_detail(u)) not in ('Unknown', 'Other')`);
+
 /** ends every session of the person, so each device has to log in again */
 export async function logOutEverywhere(id: string) {
 	await db.execute(sql`delete from sessions where hca_sub = (select hca_sub from users where id = ${id})`);

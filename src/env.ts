@@ -49,6 +49,14 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	SLACK_SESSION_COOKIE: { description: "That session's d cookie (xoxd-).", schema: optional },
+	ARGUS_API_KEY: {
+		description: 'An Argus key with accounts:created, for when Slack accounts were made.',
+		schema: optional
+	},
+	ARGUS_API_URL: {
+		description: 'Where Argus is (the mock Slack in tests).',
+		schema: (value) => (optional(value) ?? 'https://argus.jer.app').replace(/\/+$/, '')
+	},
 	SLACK_API_URL: {
 		description: 'Where Slack is (a local mock in development and tests).',
 		schema: (value) => (optional(value) ?? 'https://slack.com').replace(/\/+$/, '')

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
-import { addShip, createProject, createSignup, createUser, creditedRef, findSignup, findUser } from './helpers/db.ts';
+import { addShip, createProject, createSignup, createUser, findSignup, findUser, sourceOfId } from './helpers/db.ts';
 
 async function admin() {
 	const browser = new Browser();
@@ -24,7 +24,7 @@ describe('/admin', () => {
 		expect((await findSignup(rsvp.id)).isTest).toBe(false);
 	});
 
-	test('the overview counts people and projects, and credits refs', async () => {
+	test('the overview counts people and projects, and where they came from', async () => {
 		await createSignup({ email: 'rsvp@example.com', ref: 'hourofai' });
 		await createSignup({ email: 'test@example.com', isTest: true });
 		// people are the RSVP, ada, and the admin's own login
@@ -46,7 +46,7 @@ describe('/admin', () => {
 			count('Drafts'),
 			count('Awaiting review')
 		]).toEqual(['3', '1', '1', '1', '1']);
-		expect(page.texts('.admin-refs tbody tr')).toContain('hourofai21');
+		expect(page.texts('.admin-sources tbody tr')).toEqual(expect.arrayContaining(['CodeAI210', 'Hour of AI site210']));
 	});
 
 	test('projects are listed by where they are, oldest awaiting review first', async () => {
@@ -71,7 +71,7 @@ describe('/admin', () => {
 		expect(reviewed.texts('.admin-projects tbody td:last-child')).toEqual(['3 tokens']);
 	});
 
-	test('people can be found, marked as tests, made pioneers, and given a ref by hand', async () => {
+	test('people can be found, marked as tests, made pioneers, and given a source by hand', async () => {
 		const rsvp = await createSignup({ email: 'rsvp@example.com', ref: 'hourofai' });
 		const ada = await createUser('ada', { email: 'ada@example.com', slackId: 'UADA' });
 		const browser = await admin();
@@ -96,13 +96,15 @@ describe('/admin', () => {
 		await browser.post('/admin/people?/pioneer', { id: ada.id });
 		expect((await findUser('ada')).pioneerAt).toBeNull();
 
-		await browser.post('/admin/people?/ref', { id: rsvp.id, ref: 'CodeAI' });
-		expect(await creditedRef(rsvp.id)).toBe('codeai');
-		expect((await browser.get('/admin/people?q=rsvp')).all('input[name=ref][value=codeai]')).toHaveLength(1);
-		await browser.post('/admin/people?/ref', { id: rsvp.id, ref: '' });
-		expect(await creditedRef(rsvp.id)).toBeNull();
-		await browser.post('/admin/people?/ref', { id: rsvp.id, ref: 'hourofai' });
-		expect(await creditedRef(rsvp.id)).toBe('hourofai');
+		await browser.post('/admin/people?/source', { id: rsvp.id, source: 'codeai|home_page_special_banner' });
+		expect(await sourceOfId(rsvp.id)).toEqual({ ref: 'hourofai', source: 'codeai' });
+		expect((await browser.get('/admin/people?q=rsvp')).texts('.admin-source')).toEqual([
+			'CodeAI / code.org / Homepage banner (set by hand)'
+		]);
+		await browser.post('/admin/people?/source', { id: rsvp.id, source: 'unknown' });
+		expect(await sourceOfId(rsvp.id)).toEqual({ ref: 'hourofai', source: null });
+		await browser.post('/admin/people?/source', { id: rsvp.id, source: 'auto' });
+		expect(await sourceOfId(rsvp.id)).toEqual({ ref: 'hourofai', source: 'hourofai' });
 		expect((await findSignup(rsvp.id)).ref).toBe('hourofai');
 	});
 

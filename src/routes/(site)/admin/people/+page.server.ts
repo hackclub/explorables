@@ -7,10 +7,22 @@ import {
 	peopleList,
 	requireAdmin,
 	setPioneer,
-	setRef,
-	setTest
+	setSource,
+	setTest,
+	sourceChoices
 } from '#lib/server/admin.ts';
+import { sourcePath, sourceText } from '#lib/sources.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+// each campaign by itself, and each button on it, all as they read
+function choicesFrom(found: { group: string; source: string; placement: string | null }[]) {
+	const choices = new Map<string, string>();
+	for (const { group, source, placement } of found) {
+		choices.set(`${source}|`, sourceText(sourcePath(group, source, null)));
+		if (placement) choices.set(`${source}|${placement}`, sourceText(sourcePath(group, source, placement)));
+	}
+	return [...choices].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+}
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireAdmin(locals);
@@ -23,15 +35,34 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		query,
 		filters: Object.entries(PEOPLE_FILTERS).map(([key, { label }]) => ({ key, label })),
 		limit: LIMIT,
+		// what an admin can credit someone to, as it reads
+		sourceChoices: choicesFrom([...(await sourceChoices())]),
 		people: [...(await peopleList(filter, query))].map((person) => ({
 			id: person.id,
 			email: person.email,
 			name: [person.first_name, person.last_name].filter(Boolean).join(' '),
 			username: person.username,
 			slackId: person.slack_id,
-			ref: person.ref,
-			refOverride: person.ref_override,
-			naturalRef: person.natural_ref,
+			source: sourceText(sourcePath(person.source_group, person.source, person.placement)),
+			autoSource: sourceText(sourcePath(person.auto_group, person.auto_source, person.auto_placement)),
+			sourceValue: person.overridden
+				? person.source
+					? `${person.source}|${person.placement ?? ''}`
+					: 'unknown'
+				: 'auto',
+			raw: {
+				ref: person.ref,
+				utm_source: person.utm_source,
+				utm_medium: person.utm_medium,
+				utm_campaign: person.utm_campaign,
+				utm_content: person.utm_content,
+				referrer: person.first_referrer,
+				landing: person.first_landing,
+				firstVisit: person.first_visit_at ? new Date(person.first_visit_at).toISOString() : null,
+				slackCreated: person.slack_created_at ? new Date(person.slack_created_at).toISOString() : null,
+				slackCreatedMonthOnly: person.slack_created_precision === 'month',
+				newToHackClub: person.new_to_hack_club
+			},
 			at: new Date(person.created_at).toISOString(),
 			welcomed: Boolean(person.welcomed_at),
 			status: person.welcomed_at ? 'Welcomed' : person.hca_sub ? 'Logged in' : "RSVP'd",
@@ -66,13 +97,14 @@ export const actions: Actions = {
 		await logOutEverywhere(idOf(await request.formData()));
 		return { loggedOut: true };
 	},
-	ref: async ({ locals, request }) => {
+	source: async ({ locals, request }) => {
 		requireAdmin(locals);
 		const form = await request.formData();
-		const ref = String(form.get('ref') ?? '')
-			.trim()
-			.toLowerCase()
-			.slice(0, 100);
-		await setRef(idOf(form), ref);
+		const value = String(form.get('source') ?? 'auto').slice(0, 200);
+		if (value === 'auto') return setSource(idOf(form), null);
+		if (value === 'unknown') return setSource(idOf(form), { source: '', placement: null });
+		const [source, placement] = value.split('|');
+		if (!source) error(400, 'Pick a source.');
+		await setSource(idOf(form), { source, placement: placement || null });
 	}
 };

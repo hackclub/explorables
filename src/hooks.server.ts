@@ -2,12 +2,15 @@ import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
 import {
 	ATTRIBUTION_COOKIE,
 	ATTRIBUTION_COOKIE_MAX_AGE,
-	hasAttribution,
+	firstVisitOf,
+	nextAttribution,
+	parseAttributionCookie,
 	readAttribution,
 	serializeAttribution
 } from '#lib/attribution.ts';
 import { findAccount } from '#lib/server/accounts.ts';
 import { startSync } from '#lib/server/airtable.ts';
+import { fillSlackCreated } from '#lib/server/argus.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { allow, bucketOf } from '#lib/server/rate-limit.ts';
 import { findSession } from '#lib/server/sessions.ts';
@@ -62,6 +65,8 @@ export const init: ServerInit = () => {
 	startSync();
 	// the # autocomplete would otherwise wait seconds for the first list
 	if (commentsConfigured()) publicChannels().catch(() => {});
+	// fills in Slack account dates nobody has looked up yet; new logins look themselves up
+	void fillSlackCreated();
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -77,10 +82,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return new Response('Too many requests. Try again later.', { status: 429 });
 	}
 
-	if (request.method === 'GET') {
-		const attribution = readAttribution(url.searchParams);
-		if (hasAttribution(attribution)) {
-			cookies.set(ATTRIBUTION_COOKIE, serializeAttribution(attribution), {
+	// a page load, not an image, a fetch, or a sign-in callback (whose url carries a one-time code)
+	const visit =
+		request.method === 'GET' &&
+		request.headers.get('sec-fetch-dest') !== 'empty' &&
+		(request.headers.get('accept') ?? '').includes('text/html') &&
+		!/^\/(auth|slack)\//.test(url.pathname);
+	if (visit) {
+		const saved = cookies.get(ATTRIBUTION_COOKIE);
+		const next = nextAttribution(saved ? parseAttributionCookie(saved) : null, readAttribution(url.searchParams), () =>
+			firstVisitOf(request.headers.get('referer'), url)
+		);
+		if (next) {
+			cookies.set(ATTRIBUTION_COOKIE, serializeAttribution(next), {
 				path: '/',
 				maxAge: ATTRIBUTION_COOKIE_MAX_AGE,
 				httpOnly: true,

@@ -127,6 +127,34 @@
       "when": 1797455624894,
       "tag": "0017_slack_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797456768351,
+      "tag": "0018_first_visit",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797457074009,
+      "tag": "0019_slack_created",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797459267231,
+      "tag": "0020_source_override",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797459815019,
+      "tag": "0021_source_placement",
+      "breakpoints": true
     }
   ]
 }

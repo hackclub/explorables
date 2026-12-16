@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { ATTRIBUTION_COOKIE, parseAttributionCookie } from '#lib/attribution.ts';
 import { recordLogin } from '#lib/server/accounts.ts';
+import { learnSlackCreated } from '#lib/server/argus.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { finishLogin, parsePendingLogin } from '#lib/server/hca.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
@@ -21,6 +22,8 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	});
 
 	const user = await recordLogin(identity, parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE)));
+	// in the background, so a slow lookup never holds up a login
+	if (!user.slackCreatedAt) void learnSlackCreated(user.id, user.slackId);
 	// a fresh session on every login, against session fixation
 	await deleteSession(cookies.get(session));
 	cookies.set(session, await createSession(identity), {

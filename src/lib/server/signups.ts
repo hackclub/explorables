@@ -1,6 +1,6 @@
 import { and, DrizzleQueryError, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import postgres from 'postgres';
-import type { Attribution } from '#lib/attribution.ts';
+import { type Attribution, firstVisitDate } from '#lib/attribution.ts';
 import type { SignupValues } from '#lib/signup-form.ts';
 import { db } from './db/index.ts';
 import { users } from './db/schema.ts';
@@ -35,6 +35,19 @@ const attributionOf = (a: Attribution) => ({
 	rsvpUtmContent: a.utm_content ?? null
 });
 
+const firstVisitOf = (a: Attribution) => ({
+	firstReferrer: a.referrer ?? null,
+	firstLanding: a.landing ?? null,
+	firstVisitAt: firstVisitDate(a)
+});
+
+// fills in the first visit only if none is known
+const keepFirstVisit = (v: ReturnType<typeof firstVisitOf>) => ({
+	firstReferrer: sql`case when ${users.firstVisitAt} is null then ${v.firstReferrer}::text else ${users.firstReferrer} end`,
+	firstLanding: sql`case when ${users.firstVisitAt} is null then ${v.firstLanding}::text else ${users.firstLanding} end`,
+	firstVisitAt: sql`coalesce(${users.firstVisitAt}, ${v.firstVisitAt?.toISOString() ?? null}::timestamptz)`
+});
+
 // keeps the first ref and utm, from the email-only RSVP a project fills in
 const keepAttribution = (a: ReturnType<typeof attributionOf>) => ({
 	rsvpRef: sql`coalesce(${users.rsvpRef}, ${a.rsvpRef})`,
@@ -57,6 +70,7 @@ export async function createSignup(values: SignupValues, extra: Extra): Promise<
 		userAgent: extra.userAgent?.slice(0, 500) ?? null
 	};
 	const attribution = attributionOf(extra.attribution);
+	const firstVisit = firstVisitOf(extra.attribution);
 	const now = new Date();
 
 	if (extra.sub) {
@@ -65,6 +79,7 @@ export async function createSignup(values: SignupValues, extra: Extra): Promise<
 			.set({
 				...details,
 				...attribution,
+				...keepFirstVisit(firstVisit),
 				firstName: sql`coalesce(${users.firstName}, ${values.first_name})`,
 				rsvpAt: now,
 				updatedAt: now
@@ -75,7 +90,7 @@ export async function createSignup(values: SignupValues, extra: Extra): Promise<
 		if (values.project_url) {
 			const [filled] = await db
 				.update(users)
-				.set({ ...details, ...keepAttribution(attribution), updatedAt: now })
+				.set({ ...details, ...keepAttribution(attribution), ...keepFirstVisit(firstVisit), updatedAt: now })
 				.where(and(eq(users.hcaSub, extra.sub), isNull(users.hourOfAiUrl)))
 				.returning();
 			if (filled) return rsvpOf(filled);
@@ -98,6 +113,7 @@ export async function createSignup(values: SignupValues, extra: Extra): Promise<
 				firstName: values.first_name,
 				...details,
 				...attribution,
+				...firstVisit,
 				rsvpAt: now
 			})
 			.returning();
@@ -108,7 +124,13 @@ export async function createSignup(values: SignupValues, extra: Extra): Promise<
 	if (values.project_url) {
 		const [filled] = await db
 			.update(users)
-			.set({ ...details, firstName: values.first_name, ...keepAttribution(attribution), updatedAt: now })
+			.set({
+				...details,
+				firstName: values.first_name,
+				...keepAttribution(attribution),
+				...keepFirstVisit(firstVisit),
+				updatedAt: now
+			})
 			.where(and(sql`lower(${users.email}) = lower(${values.email})`, isNull(users.hcaSub), isNull(users.hourOfAiUrl)))
 			.returning();
 		if (filled) return rsvpOf(filled);

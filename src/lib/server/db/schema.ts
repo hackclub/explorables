@@ -123,13 +123,24 @@ export const users = pgTable(
 		phone: text('phone'),
 		// the attribution cookie's ref at first login (the earlier of this and rsvp_ref is credited)
 		ref: text('ref'),
-		// set by an admin, beats both, and '' means no ref
+		// replaced by source_override; dropped in a later migration, once no running server reads it
 		refOverride: text('ref_override'),
+		// set by an admin over what the rules decide (source_detail), '' meaning Unknown; the raw values stay as they came
+		sourceOverride: text('source_override'),
+		// the button or link within that source, when an admin's choice has one
+		sourceOverridePlacement: text('source_override_placement'),
 		utmSource: text('utm_source'),
 		utmMedium: text('utm_medium'),
 		utmCampaign: text('utm_campaign'),
 		utmTerm: text('utm_term'),
 		utmContent: text('utm_content'),
+		// their first visit, whatever brought them: the site that sent them, the page they landed on, and when
+		firstReferrer: text('first_referrer'),
+		firstLanding: text('first_landing'),
+		firstVisitAt: timestamptz('first_visit_at'),
+		// when their Hack Club Slack account was made, from Argus; 'month' when only the month is known
+		slackCreatedAt: timestamptz('slack_created_at'),
+		slackCreatedPrecision: text('slack_created_precision'),
 		/** a Slack user token with chat:write that comments post with, encrypted (see slack.ts) */
 		slackToken: text('slack_token'),
 		/** an admin let them ship before shipping opens to everyone */

@@ -28,6 +28,7 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 	let lastTs = Math.floor(Date.now() / 1000);
 	const codes = new Map();
 	const names = new Map();
+	const created = new Map(); // slack id -> { created_at, precision }, for the Argus stand-in
 
 	const nextTs = () => `${++lastTs}.000100`;
 	const json = (res, status, body) => {
@@ -283,6 +284,7 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 			outage = false;
 			invites = true;
 			names.clear();
+			created.clear();
 			return json(res, 200, { ok: true });
 		}
 		if (url.pathname === '/mock/outage' && req.method === 'POST') {
@@ -291,6 +293,19 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 		}
 		if (url.pathname === '/mock/invites' && req.method === 'POST') {
 			invites = url.searchParams.get('on') === '1';
+			return json(res, 200, { ok: true });
+		}
+		const argus = url.pathname.match(/^\/argus\/api\/v1\/accounts\/([^/]+)\/created$/);
+		if (argus) {
+			if (req.headers.authorization !== 'Bearer argus_mock_key') return json(res, 401, { error: 'unknown key' });
+			const found = created.get(argus[1]);
+			return found ? json(res, 200, { id: argus[1], ...found }) : json(res, 404, { error: 'not found' });
+		}
+		if (url.pathname === '/mock/created' && req.method === 'POST') {
+			created.set(url.searchParams.get('user'), {
+				created_at: url.searchParams.get('at'),
+				precision: url.searchParams.get('precision') ?? 'exact'
+			});
 			return json(res, 200, { ok: true });
 		}
 		if (url.pathname === '/mock/name' && req.method === 'POST') {

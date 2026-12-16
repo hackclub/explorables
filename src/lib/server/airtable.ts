@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { sourcePath } from '#lib/sources.ts';
 import { dev } from '$app/env';
 import { AIRTABLE_BASE_ID, AIRTABLE_TOKEN, SITE_ORIGIN } from '$app/env/private';
 import { db } from './db/index.ts';
@@ -66,6 +67,9 @@ type PersonRow = {
 	username: string | null;
 	slack_id: string | null;
 	ref: string | null;
+	source_group: string;
+	source: string | null;
+	placement: string | null;
 	created_at: Date;
 	rsvp_at: Date | null;
 	first_login_at: Date | null;
@@ -80,9 +84,16 @@ type PersonRow = {
 	tokens: number;
 };
 
+const sourceColumns = ([credit, campaign, detail]: string[]) => ({
+	Source: credit,
+	'Source Campaign': campaign ?? null,
+	'Source Detail': detail ?? null
+});
+
 async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[] }> {
 	const people = await db.execute<PersonRow>(sql`
 		select u.hca_sub, u.email, u.first_name, u.last_name, u.username, u.slack_id, credited_ref(u) as ref,
+			source_group(source_detail(u)) as source_group, source_detail(u) as source, source_placement(u) as placement,
 			u.created_at, u.rsvp_at, u.first_login_at, u.welcomed_at, u.pioneer_at,
 			d.public_id as draft, d.play_url_added_at, d.source_url_added_at, d.thumbnail_added_at, d.description_added_at,
 			(select min(s.created_at) from ships s join project_authors pa on pa.project_id = s.project_id
@@ -112,6 +123,8 @@ async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[] }> {
 			Username: person.username,
 			'Slack ID': person.slack_id,
 			Ref: person.ref,
+			// who gets credit, then the campaign, then the button (see sources.ts), each empty when not known
+			...sourceColumns(sourcePath(person.source_group, person.source, person.placement)),
 			'Draft URL': person.draft ? `${SITE}/projects/${person.draft}` : null,
 			'Play Link Added At': date(person.play_url_added_at),
 			'Source Link Added At': date(person.source_url_added_at),

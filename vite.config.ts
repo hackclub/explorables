@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import adapter from '@sveltejs/adapter-node';
@@ -36,6 +37,48 @@ if (process.env.VITEST) {
 		process.env[`SLACK_${name}`] = '';
 	}
 }
+
+// the funnel serves prod data, so anyone not on localhost types DEV_PASSWORD once and a year-long cookie remembers it
+const devPassword = (): Plugin => ({
+	name: 'dev-password',
+	apply: 'serve',
+	configureServer(server) {
+		const password = loadEnv(server.config.mode, process.cwd(), '').DEV_PASSWORD;
+		if (process.env.VITEST || !password) return;
+		const key = createHash('sha256').update(`dev-password:${password}`).digest('hex');
+		const page = (wrong: boolean, next: string) => `<!doctype html><meta name="viewport" content="width=device-width">
+<title>Password</title><body style="font:18px system-ui;display:grid;place-items:center;min-height:90vh">
+<form method="post" action="/__password"><input type="hidden" name="next" value="${next.replace(/"/g, '&quot;')}">
+<label>Password <input name="password" type="password" autofocus required></label> <button>Enter</button>
+${wrong ? '<p style="color:#c00">Wrong password.</p>' : ''}</form>`;
+		server.middlewares.use((req, res, next) => {
+			const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+			// Slack can't type a password, and its events are signed anyway
+			if (['localhost', '127.0.0.1', '[::1]'].includes(host) || req.url?.startsWith('/slack/events')) return next();
+			if ((req.headers.cookie ?? '').split(/;\s*/).includes(`dev_password=${key}`)) return next();
+			if (req.method === 'POST' && req.url === '/__password') {
+				let body = '';
+				req.on('data', (chunk) => (body += chunk));
+				req.on('end', () => {
+					const form = new URLSearchParams(body);
+					const to = form.get('next')?.startsWith('/') ? (form.get('next') as string) : '/';
+					if (form.get('password')?.trim() !== password) {
+						res.writeHead(401, { 'content-type': 'text/html' }).end(page(true, to));
+						return;
+					}
+					res
+						.writeHead(303, {
+							location: to,
+							'set-cookie': `dev_password=${key}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`
+						})
+						.end();
+				});
+				return;
+			}
+			res.writeHead(401, { 'content-type': 'text/html' }).end(page(false, req.url ?? '/'));
+		});
+	}
+});
 
 // pnpm dev runs the mock Hack Club Auth itself when .env points logins at it
 const mockHca = (): Plugin => ({
@@ -124,6 +167,7 @@ const slimEmoji = (): Plugin => ({
 
 export default defineConfig({
 	plugins: [
+		devPassword(),
 		slimEmoji(),
 		mockHca(),
 		mockSlack(),
