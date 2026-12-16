@@ -66,7 +66,7 @@ export const init: ServerInit = () => {
 	// the # autocomplete would otherwise wait seconds for the first list
 	if (commentsConfigured()) publicChannels().catch(() => {});
 	// fills in Slack account dates nobody has looked up yet; new logins look themselves up
-	void fillSlackCreated();
+	fillSlackCreated().catch((error) => console.error('filling in Slack account dates failed', error));
 };
 
 export const handle: Handle = async ({ event, resolve }) => {

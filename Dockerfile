@@ -10,6 +10,7 @@ COPY . .
 # sveltekit boots the app to analyze routes, which checks every required env var
 # encoded images persist between builds
 RUN --mount=type=cache,id=explorables-imagetools,target=/app/node_modules/.cache/imagetools \
+	echo "imagetools cache: $(ls node_modules/.cache/imagetools | wc -l) files" && \
 	DATABASE_URL=postgres://placeholder IP_ENCRYPTION_KEY=build-time-placeholder-not-the-real-key pnpm build
 
 FROM base AS prod-deps
