@@ -108,6 +108,8 @@ export const users = pgTable(
 		ip: text('ip'),
 		userAgent: text('user_agent'),
 		bio: text('bio').notNull().default(''),
+		// the composer's rich_text blocks, null when the bio was typed without it
+		bioBlocks: jsonb('bio_blocks').$type<unknown[]>(),
 		location: text('location').notNull().default(''),
 		// their answer to the welcome question, which also titled their first draft
 		talkAbout: text('talk_about'),

@@ -14,7 +14,8 @@ export function getToolbarButtonLabel(format: string): string {
 		'bullet-list': 'Bulleted list',
 		'ordered-list': 'Ordered list',
 		paragraph: 'Paragraph',
-		slackhorizontalrule: 'Divider'
+		slackhorizontalrule: 'Divider',
+		overflow: 'More options'
 	};
 	return labels[format] ?? format;
 }
@@ -28,7 +29,8 @@ export function getDerivedFormatSvgIcon(format: string): string {
 		h1: 'heading-1',
 		h2: 'heading-2',
 		h3: 'heading-3',
-		slackhorizontalrule: 'divider'
+		slackhorizontalrule: 'divider',
+		overflow: 'ellipsis-horizontal-filled'
 	};
 	return names[format] ?? format;
 }

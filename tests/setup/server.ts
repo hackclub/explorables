@@ -17,6 +17,7 @@ async function serve(name: string, port: number, env: Record<string, string>): P
 			ORIGIN: `http://localhost:${port}`,
 			EXTRA_HOSTS: 'localhost',
 			EMBED_CHECK: 'off',
+			RATE_LIMITS: 'off',
 			// as the Dockerfile sets it
 			BODY_SIZE_LIMIT: '21M'
 		},

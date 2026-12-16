@@ -52,19 +52,21 @@
 			<p class="below-signup-form-done" role="status">You're in!</p>
 		{:else}
 			<label for={id} class="visually-hidden">Email</label>
-			<input
-				{@attach typingSound(SITE_KEYBOARD)}
-				{id}
-				type="email"
-				name="email"
-				placeholder="you@email.com"
-				autocomplete="email"
-				required
-				maxlength={emailMaxLength}
-				value={email ?? ''}
-				aria-invalid={rsvp.error ? 'true' : undefined}
-				aria-describedby={describedBy}
-			/>
+			<span class="below-signup-form-input">
+				<input
+					{@attach typingSound(SITE_KEYBOARD)}
+					{id}
+					type="email"
+					name="email"
+					placeholder="you@email.com"
+					autocomplete="email"
+					required
+					maxlength={emailMaxLength}
+					value={email ?? ''}
+					aria-invalid={rsvp.error ? 'true' : undefined}
+					aria-describedby={describedBy}
+				/>
+			</span>
 			{#each Object.entries(attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
 			<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{label}</button>
 		{/if}

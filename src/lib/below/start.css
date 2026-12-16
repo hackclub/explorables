@@ -383,6 +383,12 @@
 		--lift: max(calc(3 * var(--w)), 2px);
 	}
 }
+/* the hit area still covers where it sat, so a lift can't slide it out from under the pointer */
+.below-start-vote-button::before {
+	content: "";
+	position: absolute;
+	inset: calc(-1 * max(calc(3 * var(--w)), 2px));
+}
 .below-start-vote-button:active,
 .below-start-vote-button:hover:active {
 	--lift: calc(-4 * var(--w));

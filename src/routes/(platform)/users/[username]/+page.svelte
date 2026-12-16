@@ -1,4 +1,7 @@
 <script lang="ts">
+	import '#lib/slack/styles/tokens.css';
+	import '#lib/slack/styles/renderer.css';
+	import BioField from '#lib/platform/BioField.svelte';
 	import { enhance } from '$app/forms';
 	import { BADGES } from '#lib/badges.ts';
 	import Head from '#lib/components/Head.svelte';
@@ -117,16 +120,18 @@
 					editable={data.mine}
 					failure={form}
 				>
-					{#if user.bio}<p class="bio">{user.bio}</p>
+					{#if user.bio}<div class="bio">{@html user.bioHtml}</div>
 					{:else}<p>Nothing here yet.</p>{/if}
 					{#snippet control(id, value, errorId)}
-						<textarea
+						<BioField
 							{id}
-							name="bio"
 							{value}
-							maxlength="500"
-							aria-invalid={Boolean(errorId) || undefined}
-							aria-describedby={errorId ?? `${id}-hint`}></textarea>
+							blocks={value === user.bio ? user.bioBlocks : null}
+							known={user.bioKnown}
+							maxlength={500}
+							describedby={errorId ?? `${id}-hint`}
+							invalid={Boolean(errorId)}
+						/>
 						<span id="{id}-hint" class="platform-field-hint">Skip personal details like your school or full name</span>
 					{/snippet}
 				</InlineEdit>
@@ -396,7 +401,38 @@
 		color: rgb(255 255 255 / 80%);
 	}
 	.bio {
-		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.bio :global(:is(.p-block_kit_renderer, .p-rich_text_block, .p-section_block)) {
+		color: inherit;
+		font-family: inherit;
+		font-size: inherit;
+		line-height: inherit;
+	}
+	/* on the blue box, so lighter than the comments' pills */
+	.bio :global(:is(.c-member_slug--link, .p-rich_text_slug)) {
+		background: rgb(255 255 255 / 20%);
+		color: inherit;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.bio :global(.c-mrkdwn__code) {
+		background: rgb(255 255 255 / 15%);
+		border-color: rgb(255 255 255 / 30%);
+		color: inherit;
+		font-size: 0.8em;
+	}
+	.bio :global(a.c-member_slug--link:hover) {
+		background: rgb(255 255 255 / 30%);
+		text-decoration: none;
+	}
+	.bio :global(a.c-link:has(> .p-rich_text_slug)) {
+		text-decoration: none;
+	}
+	.bio :global(a.c-link:not(.c-member_slug, :has(> .p-rich_text_slug))) {
+		color: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
 	}
 	.featured {
 		display: grid;

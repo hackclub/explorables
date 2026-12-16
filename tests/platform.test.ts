@@ -8,6 +8,7 @@ import {
 	claimRows,
 	createProject,
 	createSignup,
+	createSlackUser,
 	createUser,
 	dropWelcomeDraft,
 	findLogin,
@@ -139,11 +140,17 @@ describe('accounts', () => {
 		expect((await browser.post('/welcome', { username: 'a b', talk_about: 'knots' })).status).toBe(400);
 	});
 
-	test('a profile URL with a Slack ID goes to their profile', async () => {
-		await createUser('ada', { slackId: 'UADA' });
-		expect((await new Browser().get('/users/UADA')).location).toBe('/users/ada');
-		expect((await new Browser().get('/users/uada')).location).toBe('/users/ada');
-		expect((await new Browser().get('/users/UNOBODY')).status).toBe(404);
+	test('a profile URL with a Slack ID goes to their profile, and no username can look like one', async () => {
+		await createUser('ada', { slackId: 'U0ADA12345' });
+		expect((await new Browser().get('/users/U0ADA12345')).location).toBe('/users/ada');
+		expect((await new Browser().get('/users/u0ada12345')).location).toBe('/users/ada');
+		expect((await new Browser().get('/users/U0NOBODY99')).status).toBe(404);
+
+		const browser = new Browser();
+		await browser.logIn({ email: 'bo@example.com' });
+		const page = await browser.post('/welcome', { username: 'U0BO123456', talk_about: 'knots' });
+		expect(page.status).toBe(400);
+		expect(await findUser('U0BO123456')).toBeUndefined();
 	});
 
 	test('public profile edits and private shipping saves do not overwrite each other', async () => {
@@ -165,6 +172,45 @@ describe('accounts', () => {
 		expect(settings.all(`input[name=address_line1][value="${ADDRESS.address_line1}"]`)).toHaveLength(1);
 		expect((await browser.post('/settings?/shipping', { ...ADDRESS, city: 'Burlington' })).status).toBe(200);
 		expect((await browser.get('/users/ada_l')).texts('.profile-text p')).toContain('London');
+	});
+
+	test('a bio written in the composer keeps its formatting, and links its urls and mentions', async () => {
+		await createUser('bo', { slackId: 'U0BO123456' });
+		await createSlackUser('U0SLACKONLY', 'cy');
+		const browser = await explorer();
+		const blocks = [
+			{
+				type: 'rich_text',
+				elements: [
+					{
+						type: 'rich_text_section',
+						elements: [
+							{ type: 'text', text: 'I tie ' },
+							{ type: 'text', text: 'knots', style: { bold: true } },
+							{ type: 'text', text: ', see https://example.com/knots, ' },
+							{ type: 'user', user_id: 'U0BO123456' },
+							{ type: 'text', text: ' and ' },
+							{ type: 'user', user_id: 'U0SLACKONLY' }
+						]
+					}
+				]
+			}
+		];
+		await browser.post('/users/ada?/edit', {
+			field: 'bio',
+			bio: 'I tie *knots*, see https://example.com/knots.',
+			bio_blocks: JSON.stringify(blocks)
+		});
+		const profile = await new Browser().get('/users/ada');
+		expect(profile.texts('.bio b')).toEqual(['knots']);
+		expect(profile.all('.bio a[href="https://example.com/knots"]')).toHaveLength(1);
+		expect(profile.all('.bio a[href="/users/bo"]')).toHaveLength(1);
+		expect(profile.all('.bio a[href="https://hackclub.slack.com/team/U0SLACKONLY"][target="_blank"]')).toHaveLength(1);
+		expect((await findUser('ada')).bioBlocks).not.toBeNull();
+
+		await browser.post('/users/ada?/edit', { field: 'bio', bio: 'Plain now.', bio_blocks: '[{"type":"section"}]' });
+		expect(await findUser('ada')).toMatchObject({ bio: 'Plain now.', bioBlocks: null });
+		expect((await new Browser().get('/users/ada')).texts('.bio')).toEqual(['Plain now.']);
 	});
 
 	test('only you can change your featured project, and it must be shipped by your team', async () => {

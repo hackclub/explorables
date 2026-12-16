@@ -17,6 +17,7 @@
 		ariaLabel?: string;
 		disabled: boolean;
 		broadcastKeywords: boolean;
+		enterAddsLine?: boolean;
 		initialBlocks?: Block[];
 		onsubmit?: (payload: SlackComposerPayload) => void | boolean | Promise<void | boolean>;
 		emojiPickerOpen: boolean;
@@ -29,6 +30,7 @@
 		ariaLabel,
 		disabled,
 		broadcastKeywords,
+		enterAddsLine = false,
 		initialBlocks,
 		onsubmit,
 		emojiPickerOpen = $bindable()
@@ -53,6 +55,9 @@
 		get broadcastKeywords() {
 			return broadcastKeywords;
 		},
+		get enterAddsLine() {
+			return enterAddsLine;
+		},
 		get initialContents() {
 			if (!initialBlocks) return undefined;
 			// a snapshot, because the conversion clones its input and can't clone state proxies
@@ -62,6 +67,14 @@
 		onEnter: () => send(),
 		onLinkShortcut: () => format('link')
 	});
+
+	/** what's typed, as send would hand it over, without clearing */
+	export function current(): SlackComposerPayload | null {
+		const texty = controller.texty;
+		if (!texty) return null;
+		const ops = texty.getContents().contents;
+		return { ops, ...getMessagePayload({ ops }) };
+	}
 
 	export async function send() {
 		const texty = controller.texty;

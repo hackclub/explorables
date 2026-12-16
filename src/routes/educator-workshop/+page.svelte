@@ -115,19 +115,21 @@
 				{#each FIELDS as field (field.name)}
 					<div class={['workshop-field', `workshop-field--${field.name}`]}>
 						<label for="workshop-{field.name}">{field.label}</label>
-						<input
-							{@attach typingSound(SITE_KEYBOARD)}
-							id="workshop-{field.name}"
-							name={field.name}
-							type={field.type ?? 'text'}
-							placeholder={field.placeholder}
-							autocomplete={field.autocomplete}
-							required
-							maxlength={data.maxLength[field.name]}
-							value={input?.[field.name] ?? ''}
-							aria-invalid={errors[field.name] ? 'true' : undefined}
-							aria-describedby={errors[field.name] ? `workshop-${field.name}-error` : undefined}
-						/>
+						<span class="workshop-input">
+							<input
+								{@attach typingSound(SITE_KEYBOARD)}
+								id="workshop-{field.name}"
+								name={field.name}
+								type={field.type ?? 'text'}
+								placeholder={field.placeholder}
+								autocomplete={field.autocomplete}
+								required
+								maxlength={data.maxLength[field.name]}
+								value={input?.[field.name] ?? ''}
+								aria-invalid={errors[field.name] ? 'true' : undefined}
+								aria-describedby={errors[field.name] ? `workshop-${field.name}-error` : undefined}
+							/>
+						</span>
 						{#if errors[field.name]}<p class="workshop-error" id="workshop-{field.name}-error">
 								{errors[field.name]}
 							</p>{/if}

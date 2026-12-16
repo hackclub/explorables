@@ -36,13 +36,13 @@ describe('the educator workshop signup', () => {
 		expect(await allSignups()).toEqual([]);
 	});
 
-	test('signing up again updates the details and keeps the first ref', async () => {
+	test("signing up again with the same email can't change the first signup", async () => {
 		const browser = new Browser();
 		await browser.post('/educator-workshop', teacher({ ref: 'codeai' }));
-		await browser.post('/educator-workshop', teacher({ school: 'Burlington High', ref: 'other' }));
+		await browser.post('/educator-workshop', teacher({ school: 'Somewhere Else', ref: 'other' }));
 		const [row, ...others] = await allWorkshopSignups();
 		expect(others).toEqual([]);
-		expect([row.school, row.ref]).toEqual(['Burlington High', 'codeai']);
+		expect([row.school, row.ref]).toEqual(['Orpheus High School, Burlington', 'codeai']);
 	});
 
 	test('a repeat signup fills in a ref the first one lacked', async () => {

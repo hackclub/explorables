@@ -140,6 +140,15 @@
 		--lift: 2px;
 	}
 }
+/* the hit area still covers where it sat, so a lift can't slide it out from under the pointer */
+.guide-open-pdf a {
+	position: relative;
+}
+.guide-open-pdf a::before {
+	content: "";
+	position: absolute;
+	inset: -2px;
+}
 .guide-open-pdf a:active {
 	--lift: -3px;
 	transition-duration: 40ms;

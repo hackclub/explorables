@@ -9,6 +9,7 @@ import {
 import { findAccount } from '#lib/server/accounts.ts';
 import { startSync } from '#lib/server/airtable.ts';
 import { authCookies } from '#lib/server/cookies.ts';
+import { allow, bucketOf } from '#lib/server/rate-limit.ts';
 import { findSession } from '#lib/server/sessions.ts';
 import { dev } from '$app/env';
 import {
@@ -17,6 +18,7 @@ import {
 	HACK_CLUB_AUTH_ISSUER,
 	PLATFORM,
 	R2_PUBLIC_URL,
+	RATE_LIMITS,
 	SLACK_API_URL
 } from '$app/env/private';
 
@@ -64,6 +66,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (Number(request.headers.get('content-length')) > BODY_LIMIT && !BIG_BODY_ROUTES.has(event.route.id ?? '')) {
 		return new Response('Payload Too Large', { status: 413 });
+	}
+	const bucket = RATE_LIMITS ? bucketOf(request.method, url) : null;
+	if (bucket && !allow(`${bucket.name}:${event.getClientAddress()}`, bucket.limit, bucket.windowMs)) {
+		return new Response('Too many requests. Try again later.', { status: 429 });
 	}
 
 	if (request.method === 'GET') {

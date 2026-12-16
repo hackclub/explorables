@@ -4,6 +4,10 @@ export interface RendererOptions {
 	/** the viewer, whose mentions get slack's highlight */
 	currentUserId?: string;
 	time24?: boolean;
+	/** where a user mention links (none without it) */
+	userHref?: (id: string) => string;
+	/** where a channel mention links (none without it) */
+	channelHref?: (id: string) => string;
 }
 
 const KEY = Symbol('slack-renderer-options');

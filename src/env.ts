@@ -70,6 +70,10 @@ export const variables = defineEnvVars({
 		description: "Set to 'open' to let everyone ship (until then only pioneers and admins can).",
 		schema: (value) => value?.trim() === 'open'
 	},
+	RATE_LIMITS: {
+		description: "Set to 'off' to turn off the per-address limits on signups and searches (tests do).",
+		schema: (value) => value?.trim() !== 'off'
+	},
 	EMBED_CHECK: {
 		description: "Set to 'off' to skip asking play links whether they allow framing (tests do).",
 		schema: (value) => value?.trim() !== 'off'

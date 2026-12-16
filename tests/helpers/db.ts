@@ -119,3 +119,6 @@ export async function dropWelcomeDraft(username: string) {
 export const claimRows = () => sql`select prize, quantity, tokens from prize_claims order by prize`;
 export const viewRows = () =>
 	sql`select project_id, user_id, seconds, ip_key, ip from project_views order by created_at`;
+
+export const createSlackUser = (slackId: string, name: string) =>
+	sql`insert into slack_users (slack_id, name) values (${slackId}, ${name})`;

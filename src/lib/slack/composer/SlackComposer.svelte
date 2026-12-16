@@ -35,6 +35,8 @@
 		initialBlocks?: Block[];
 		/** offer @here, @channel and @everyone in autocomplete (default true) */
 		broadcastKeywords?: boolean;
+		/** Enter adds a line and Cmd/Ctrl+Enter sends, instead of Slack's Enter to send */
+		enterAddsLine?: boolean;
 		disabled?: boolean;
 		class?: string;
 		ariaLabel?: string;
@@ -49,6 +51,7 @@
 		onsubmit,
 		initialBlocks,
 		broadcastKeywords = true,
+		enterAddsLine = false,
 		disabled = false,
 		class: className = '',
 		ariaLabel,
@@ -137,6 +140,14 @@
 
 	const escapeMrkdwn = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+	/** what's typed, as send would hand it over, without clearing */
+	export function current(): SlackComposerPayload {
+		const typed = ready ? editor?.current() : null;
+		if (typed) return typed;
+		const text = draft.trim();
+		return { ops: [{ insert: `${text}\n` }], text: escapeMrkdwn(text), blocks: [] };
+	}
+
 	async function send() {
 		if (ready) return editor?.send();
 		const text = draft.trim();
@@ -152,6 +163,7 @@
 
 	function standInKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+		if (enterAddsLine && !event.metaKey && !event.ctrlKey) return;
 		event.preventDefault();
 		send();
 	}
@@ -261,6 +273,7 @@
 				{ariaLabel}
 				{disabled}
 				{broadcastKeywords}
+				{enterAddsLine}
 				{initialBlocks}
 				{onsubmit}
 			/>

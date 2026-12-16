@@ -119,33 +119,50 @@ export async function listComments(projectId: number, viewer: string | null): Pr
 		text: row.text,
 		blocks: row.blocks
 	}));
-	const mentioned = [...new Set(list.flatMap((c) => [...mentionedUsers(c)]))];
-	const wanted = new Set(list.flatMap((c) => [...emojiNames(c)]));
-	const channelIds = new Set(list.flatMap((c) => [...mentionedChannels(c)]));
-	const [names, emoji, channels] = await Promise.all([
+	const authors = Object.fromEntries(list.map((c) => [c.slackUserId, c.name ?? undefined]));
+	const { html, names, emoji, channels } = await renderSlackText(list, viewer, authors);
+	return { comments: list.map((comment, i) => ({ ...comment, html: html[i] })), names, emoji, channels };
+}
+
+type SlackText = { text: string; blocks: unknown[] | null };
+
+/** renders Slack text and blocks to html, looking up the names, channels and custom emoji they mention */
+export async function renderSlackText(
+	items: SlackText[],
+	viewer: string | null,
+	known: Record<string, string | undefined> = {}
+) {
+	const mentioned = [...new Set(items.flatMap((item) => [...mentionedUsers(item)]))];
+	const wanted = new Set(items.flatMap((item) => [...emojiNames(item)]));
+	const channelIds = new Set(items.flatMap((item) => [...mentionedChannels(item)]));
+	const [{ names, usernames }, emoji, channels] = await Promise.all([
 		displayNames(mentioned),
 		emojiUrls(wanted),
 		channelNames(channelIds)
 	]);
-	const nameOf = (id: string) => names[id] ?? list.find((c) => c.slackUserId === id)?.name ?? undefined;
 	const directory = {
 		getUser: (id: string) => {
-			const name = nameOf(id);
+			const name = names[id] ?? known[id];
 			return name ? { id, name } : undefined;
 		},
 		getChannel: (id: string) => (channels[id] ? { id, name: channels[id] } : undefined),
 		getCustomEmoji: (name: string) => emoji[name]
 	};
-	const rendered = list.map((comment) => {
-		const { body } = render(CommentBody, { props: { text: comment.text, blocks: comment.blocks, directory, viewer } });
+	// an account here links to its profile, anyone else to their Slack profile
+	const links = {
+		user: (id: string) => (usernames[id] ? `/users/${usernames[id]}` : `https://hackclub.slack.com/team/${id}`),
+		channel: (id: string) => `https://hackclub.slack.com/archives/${id}`
+	};
+	const html = items.map(({ text, blocks }) => {
+		const { body } = render(CommentBody, { props: { text, blocks, directory, viewer, links } });
 		// never hydrated, so svelte's hydration markers can go
-		return { ...comment, html: body.replace(/<!--.*?-->/gs, '') };
+		return body.replace(/<!--.*?-->/gs, '');
 	});
-	return { comments: rendered, names, emoji, channels };
+	return { html, names, emoji, channels };
 }
 
-async function displayNames(slackIds: string[]): Promise<Record<string, string>> {
-	if (!slackIds.length) return {};
+async function displayNames(slackIds: string[]) {
+	if (!slackIds.length) return { names: {} as Record<string, string>, usernames: {} as Record<string, string> };
 	const [known, slackOnly] = await Promise.all([
 		// newest first, so the oldest account with that slack id wins, as in listComments
 		db
@@ -158,7 +175,10 @@ async function displayNames(slackIds: string[]): Promise<Record<string, string>>
 			.from(slackUsers)
 			.where(inArray(slackUsers.slackId, slackIds))
 	]);
-	return Object.fromEntries([...slackOnly, ...known].map((row) => [row.slackId, row.name]));
+	const usernames = Object.fromEntries(
+		known.flatMap((row) => (row.slackId && row.name ? [[row.slackId, row.name]] : []))
+	);
+	return { names: Object.fromEntries([...slackOnly, ...known].map((row) => [row.slackId, row.name])), usernames };
 }
 
 // waits briefly, so a slow Slack never holds up a page
@@ -399,11 +419,39 @@ export function readPayload(value: unknown): CommentPayload | null {
 	if (!value || typeof value !== 'object') return null;
 	const { text, blocks } = value as Record<string, unknown>;
 	if (typeof text !== 'string' || !text.trim() || text.length > 4000) return null;
+	// no pinging the whole channel from a comment box
+	if (/<!(channel|here|everyone)\b/.test(text)) return null;
+	const rich = readRichText(blocks);
+	return rich ? { text, blocks: rich } : null;
+}
+
+// what Slack does to a posted message's text, for blocks that never go through Slack
+const URL_IN_TEXT = /https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"]/g;
+type Element = { type: string; text?: string; elements?: Element[]; [key: string]: unknown };
+const linkifyElements = (elements: Element[]): Element[] =>
+	elements.flatMap((element) => {
+		if (element.elements) return [{ ...element, elements: linkifyElements(element.elements) }];
+		if (element.type !== 'text' || !element.text || element.style) return [element];
+		const parts: Element[] = [];
+		let last = 0;
+		for (const match of element.text.matchAll(URL_IN_TEXT)) {
+			if (match.index > last) parts.push({ type: 'text', text: element.text.slice(last, match.index) });
+			parts.push({ type: 'link', url: match[0] });
+			last = match.index + match[0].length;
+		}
+		if (!parts.length) return [element];
+		if (last < element.text.length) parts.push({ type: 'text', text: element.text.slice(last) });
+		return parts;
+	});
+
+/** turns the http(s) urls in rich_text blocks' plain text into links */
+export const linkifyRichText = (blocks: unknown[]) => linkifyElements(blocks as Element[]);
+
+/** rich_text blocks from the composer, or null if they're anything else */
+export function readRichText(blocks: unknown): unknown[] | null {
 	if (!Array.isArray(blocks) || blocks.length > 20 || JSON.stringify(blocks).length > 40_000) return null;
 	if (!blocks.every((block) => block && typeof block === 'object' && block.type === 'rich_text')) return null;
-	// no pinging the whole channel from a comment box
-	if (/<!(channel|here|everyone)\b/.test(text) || /"type":"broadcast"/.test(JSON.stringify(blocks))) return null;
-	return { text, blocks };
+	return /"type":"broadcast"/.test(JSON.stringify(blocks)) ? null : blocks;
 }
 
 const RECONNECT = new Set(['token_revoked', 'invalid_auth', 'account_inactive', 'not_authed', 'missing_scope']);

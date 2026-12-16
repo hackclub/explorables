@@ -1,16 +1,22 @@
 <script lang="ts">
 	import { getDirectory } from '../shared/directory.svelte';
 	import Missing from './Missing.svelte';
+	import { getRendererOptions } from './options.svelte';
 
 	let { id, fallback }: { id: string; fallback?: string } = $props();
 
 	const directory = getDirectory();
 	const channel = $derived(directory.getChannel(id));
 	const name = $derived(channel?.name ?? fallback);
+	const options = getRendererOptions();
+	const href = $derived(options.channelHref?.(id));
 </script>
 
 {#if !name}<Missing width={160} channel />{:else}<!-- svelte-ignore a11y_missing_attribute --><a
 		class="c-link c-mrkdwn__channel c-member_slug internal_channel_link c-member_slug--link"
+		{href}
+		target={href ? '_blank' : undefined}
+		rel={href ? 'noopener' : undefined}
 		data-channel-id={id}
 		data-stringify-type="channel"
 		aria-label={channel?.isPrivate ? `${name} (private)` : undefined}

@@ -4,7 +4,7 @@ import type { WorkshopInput } from '#lib/workshop-form.ts';
 import { db } from './db/index.ts';
 import { workshopSignups } from './db/schema.ts';
 
-// signing up again with the same email updates the details, keeping any ref and utm already saved
+// the form takes no login, so signing up again with the same email only fills in what the first one left blank
 export async function saveWorkshopSignup(
 	input: WorkshopInput,
 	extra: { attribution: Attribution; ip: string | null; userAgent: string | null }
@@ -33,7 +33,10 @@ export async function saveWorkshopSignup(
 		.onConflictDoUpdate({
 			target: workshopSignups.email,
 			set: {
-				...details,
+				firstName: sql`coalesce(nullif(${workshopSignups.firstName}, ''), excluded.first_name)`,
+				lastName: sql`coalesce(nullif(${workshopSignups.lastName}, ''), excluded.last_name)`,
+				school: sql`coalesce(nullif(${workshopSignups.school}, ''), excluded.school)`,
+				role: sql`coalesce(nullif(${workshopSignups.role}, ''), excluded.role)`,
 				ref: sql`coalesce(${workshopSignups.ref}, excluded.ref)`,
 				utmSource: sql`coalesce(${workshopSignups.utmSource}, excluded.utm_source)`,
 				utmMedium: sql`coalesce(${workshopSignups.utmMedium}, excluded.utm_medium)`,

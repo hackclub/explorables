@@ -19,6 +19,7 @@ if (process.env.VITEST) {
 	process.env.EXTRA_HOSTS = '';
 	process.env.IP_ENCRYPTION_KEY = 'test-only-ip-encryption-key-0123456789';
 	process.env.SHIPPING = '';
+	process.env.RATE_LIMITS = 'off';
 	process.env.AIRTABLE_TOKEN = '';
 	process.env.AIRTABLE_BASE_ID = '';
 	process.env.SITE_ORIGIN = '';

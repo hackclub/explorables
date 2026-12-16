@@ -150,7 +150,9 @@ export async function createAccount(identity: Identity, username: string, attrib
 
 export async function updateProfile(
 	userId: string,
-	values: Partial<Pick<User, 'username' | 'bio' | 'location' | 'featuredProjectId' | 'pioneerAt' | 'talkAbout'>>
+	values: Partial<
+		Pick<User, 'username' | 'bio' | 'bioBlocks' | 'location' | 'featuredProjectId' | 'pioneerAt' | 'talkAbout'>
+	>
 ) {
 	await db
 		.update(users)

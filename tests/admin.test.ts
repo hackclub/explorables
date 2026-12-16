@@ -106,6 +106,17 @@ describe('/admin', () => {
 		expect((await findSignup(rsvp.id)).ref).toBe('hourofai');
 	});
 
+	test('an admin can log someone out of every device', async () => {
+		const ada = new Browser();
+		await ada.logIn({ email: 'ada@example.com' });
+		await ada.post('/welcome', { username: 'ada', talk_about: 'knots' });
+		expect((await ada.get('/settings')).status).toBe(200);
+
+		const browser = await admin();
+		await browser.post('/admin/people?/logout', { id: (await findUser('ada')).id });
+		expect((await ada.get('/settings')).location).toBe('/login?next=%2Fsettings');
+	});
+
 	test('admins see the workshop signups', async () => {
 		const teacher = new Browser();
 		await teacher.post('/educator-workshop', {

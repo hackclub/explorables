@@ -28,8 +28,8 @@ pre .c-mrkdwn__broadcast--mention, pre .c-mrkdwn__user_group--link, code .c-mrkd
 .c-mrkdwn__hex { border: 1px solid rgba(var(--sk_foreground_max_solid,97, 96, 97), 1); border-radius: var(--sk6-radius-small,2px); width: 13px; height: 13px; margin: 0px 0px -1px 2px; display: inline-block; }
 .c-mrkdwn__br { height: 8px; display: block; }
 .c-mrkdwn__quote, .c-mrkdwn__pre { margin-top: 4px; margin-bottom: 4px; }
-.c-mrkdwn__pre { padding: 8px; position: relative; }
-.c-mrkdwn__quote { padding-left: 16px; }
+.c-mrkdwn__pre { padding: 8px; position: relative; background: color-mix(in srgb, currentColor 6%, transparent); border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
+.c-mrkdwn__quote { padding-left: 16px; margin-left: 0; margin-right: 0; }
 .c-mrkdwn__code a, .c-mrkdwn__pre a { color: inherit; }
 .c-mrkdwn__code--no_left_cap { border-left: 0px; border-top-left-radius: 0px; border-bottom-left-radius: 0px; padding-left: 0px; }
 .c-mrkdwn__code--no_right_cap { border-right: 0px; border-top-right-radius: 0px; border-bottom-right-radius: 0px; padding-right: 0px; }

@@ -9,23 +9,26 @@ import {
 	updateProfile,
 	usernameProblem
 } from '#lib/server/accounts.ts';
+import { linkifyRichText, readRichText, renderSlackText } from '#lib/server/comments.ts';
 import { activityOf, favoritesOf, projectsBy } from '#lib/server/projects.ts';
+import { SLACK_ID } from '#lib/username.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-	const user = await findAccountByUsername(params.username);
-	if (!user) {
+	if (SLACK_ID.test(params.username)) {
 		const bySlack = await findAccountBySlackId(params.username);
 		// temporary, since their username can change
 		if (bySlack) redirect(302, `/users/${bySlack.username}`);
-		error(404, 'No explorer by that name.');
 	}
+	const user = await findAccountByUsername(params.username);
+	if (!user) error(404, 'No explorer by that name.');
 	if (user.username !== params.username) redirect(301, `/users/${user.username}`);
 	const mine = locals.account?.id === user.id;
-	const [projects, favorites, activity] = await Promise.all([
+	const [projects, favorites, activity, bio] = await Promise.all([
 		projectsBy(user.id, { drafts: mine }),
 		favoritesOf(user.id),
-		activityOf(user.id)
+		activityOf(user.id),
+		user.bio ? renderSlackText([{ text: user.bio, blocks: user.bioBlocks }], locals.account?.slackId ?? null) : null
 	]);
 	const approved = mine ? await projectsBy(user.id, { drafts: false }) : projects;
 	const featured = approved.find((p) => p.id === user.featuredProjectId) ?? approved[0] ?? null;
@@ -33,6 +36,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		user: {
 			username: user.username,
 			bio: user.bio,
+			bioHtml: bio?.html[0] ?? '',
+			bioBlocks: mine ? user.bioBlocks : null,
+			bioKnown: { names: bio?.names ?? {}, channels: bio?.channels ?? {}, emoji: bio?.emoji ?? {} },
 			location: user.location,
 			joinedAt: user.welcomedAt.toISOString(),
 			slackId: user.slackId,
@@ -48,6 +54,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		activity: activity.map((a) => ({ ...a, at: a.at.toISOString() }))
 	};
 };
+
+function readBlocks(raw: FormDataEntryValue | null) {
+	if (typeof raw !== 'string' || !raw) return null;
+	try {
+		const blocks = readRichText(JSON.parse(raw));
+		return blocks && linkifyRichText(blocks);
+	} catch {
+		return null;
+	}
+}
 
 export const actions: Actions = {
 	pioneer: async ({ locals, request, params }) => {
@@ -84,6 +100,12 @@ export const actions: Actions = {
 		}
 		const max = field === 'bio' ? BIO_MAX : LOCATION_MAX;
 		if (value.length > max) return fail(400, { field, value, problem: `Too long (max ${max} characters).` });
+		if (field === 'bio') {
+			// typed without the composer, the text alone is the bio
+			const blocks = readBlocks(form.get('bio_blocks'));
+			await updateProfile(account.id, { bio: value, bioBlocks: value && blocks?.length ? blocks : null });
+			return;
+		}
 		await updateProfile(account.id, { [field]: value });
 	}
 };

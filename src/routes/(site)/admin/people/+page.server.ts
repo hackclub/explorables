@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import {
 	LIMIT,
+	logOutEverywhere,
 	PEOPLE_FILTERS,
 	type PeopleFilter,
 	peopleList,
@@ -37,6 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			verification: person.verification_status,
 			projects: person.projects,
 			pioneer: Boolean(person.pioneer_at),
+			loggedIn: Boolean(person.hca_sub),
 			test: person.is_test
 		}))
 	};
@@ -58,6 +60,11 @@ export const actions: Actions = {
 		requireAdmin(locals);
 		const form = await request.formData();
 		await setPioneer(idOf(form), form.get('on') === 'on');
+	},
+	logout: async ({ locals, request }) => {
+		requireAdmin(locals);
+		await logOutEverywhere(idOf(await request.formData()));
+		return { loggedOut: true };
 	},
 	ref: async ({ locals, request }) => {
 		requireAdmin(locals);

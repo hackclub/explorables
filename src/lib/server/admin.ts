@@ -146,6 +146,11 @@ export const setRef = (id: string, ref: string) =>
 			updatedAt: new Date()
 		})
 		.where(eq(users.id, id));
+/** ends every session of the person, so each device has to log in again */
+export async function logOutEverywhere(id: string) {
+	await db.execute(sql`delete from sessions where hca_sub = (select hca_sub from users where id = ${id})`);
+}
+
 export const setPioneer = (id: string, on: boolean) =>
 	db
 		.update(users)

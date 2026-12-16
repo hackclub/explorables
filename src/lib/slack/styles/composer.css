@@ -899,6 +899,15 @@ pre .c-member_slug--link, pre .c-member_slug--mention, code .c-member_slug--link
 .p-composer__body--unstyled {
 	width: 100%;
 }
+.p-composer__body--overflow {
+	background-color: var(--dt_color-base-sec);
+	border-radius: var(--sk6-radius-base,4px);
+	box-shadow: 0 0 0 1px rgba(var(--sk_foreground_low,29, 28, 29), .13), 0 4px 12px 0 #00000014;
+	z-index: 1053;
+	padding: 4px;
+	position: absolute;
+	top: -45px;
+}
 .p-composer__button--no_pointer_events.c-icon_button {
 	pointer-events: none;
 }
@@ -941,6 +950,7 @@ pre .c-member_slug--link, pre .c-member_slug--mention, code .c-member_slug--link
 .p-texty_sticky_formatting_bar {
 	flex-grow: 1;
 	position: relative;
+	min-width: 0;
 }
 .p-texty_sticky_formatting_bar .p-composer__button--sticky.p-composer__menu-trigger .c-menu_item__icon {
 	margin-left: 0px;

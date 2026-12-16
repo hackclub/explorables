@@ -110,10 +110,19 @@
 		box-shadow var(--spring-duration) var(--spring);
 }
 @media (hover: hover) {
-	.workshop-field input:hover,
+	.workshop-input:hover > input,
 	.workshop-submit button:hover {
 		--lift: max(calc(3 * var(--u)), 2px);
 	}
+}
+/* the hit area still covers where it sat, so a lift can't slide it out from under the pointer (inputs lift inside a still wrapper) */
+.workshop-input {
+	display: block;
+}
+.workshop-submit button::before {
+	content: "";
+	position: absolute;
+	inset: calc(-1 * max(calc(3 * var(--u)), 2px));
 }
 .workshop-submit button:active,
 .workshop-submit button:hover:active {

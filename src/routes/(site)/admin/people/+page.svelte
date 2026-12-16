@@ -39,7 +39,7 @@
 			<thead>
 				<tr>
 					<th>First email</th><th>Email</th><th>Name</th><th>Username</th><th>Slack ID</th><th>Stage</th>
-					<th>Verification</th><th>Projects</th><th>Ref</th><th>Pioneer</th><th>Test</th>
+					<th>Verification</th><th>Projects</th><th>Ref</th><th>Pioneer</th><th>Test</th><th>Sessions</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -97,6 +97,14 @@
 								/>
 								<noscript><button>Save</button></noscript>
 							</form>
+						</td>
+						<td>
+							{#if person.loggedIn}
+								<form class="admin-ref" method="post" action="?/logout" use:enhance={keep}>
+									<input type="hidden" name="id" value={person.id} />
+									<button>Log out</button>
+								</form>
+							{:else}-{/if}
 						</td>
 					</tr>
 				{/each}

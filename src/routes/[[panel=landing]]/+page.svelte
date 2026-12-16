@@ -179,19 +179,21 @@
 					<p class="landing-form-done" role="status">You're in!</p>
 				{:else}
 					<label for="landing-email" class="visually-hidden">Email</label>
-					<input
-						{@attach typingSound(SITE_KEYBOARD)}
-						id="landing-email"
-						type="email"
-						name="email"
-						placeholder="you@email.com"
-						autocomplete="email"
-						required
-						maxlength={data.emailMaxLength}
-						value={data.email ?? ''}
-						aria-invalid={rsvp.error ? 'true' : undefined}
-						aria-describedby="landing-fine"
-					/>
+					<span class="landing-input">
+						<input
+							{@attach typingSound(SITE_KEYBOARD)}
+							id="landing-email"
+							type="email"
+							name="email"
+							placeholder="you@email.com"
+							autocomplete="email"
+							required
+							maxlength={data.emailMaxLength}
+							value={data.email ?? ''}
+							aria-invalid={rsvp.error ? 'true' : undefined}
+							aria-describedby="landing-fine"
+						/>
+					</span>
 					{#each Object.entries(data.attribution) as [key, value] (key)}<input
 							type="hidden"
 							name={key}
@@ -310,38 +312,42 @@
 						<input type="hidden" name={key} {value} />
 					{/each}
 					<label for="signup_email" class="visually-hidden">Email</label>
-					<input
-						{@attach typingSound(SITE_KEYBOARD)}
-						id="signup_email"
-						name="email"
-						type="email"
-						placeholder="you@email.com"
-						autocomplete="email"
-						required
-						maxlength={data.emailMaxLength}
-						value={data.email ?? stickers?.input.email ?? ''}
-						readonly={Boolean(data.email)}
-						aria-invalid={stickers?.errors.email ? 'true' : undefined}
-						aria-describedby={stickers?.errors.email ? 'signup_email_error' : undefined}
-						{@attach focusFirstField}
-					/>
+					<span class="landing-input">
+						<input
+							{@attach typingSound(SITE_KEYBOARD)}
+							id="signup_email"
+							name="email"
+							type="email"
+							placeholder="you@email.com"
+							autocomplete="email"
+							required
+							maxlength={data.emailMaxLength}
+							value={data.email ?? stickers?.input.email ?? ''}
+							readonly={Boolean(data.email)}
+							aria-invalid={stickers?.errors.email ? 'true' : undefined}
+							aria-describedby={stickers?.errors.email ? 'signup_email_error' : undefined}
+							{@attach focusFirstField}
+						/>
+					</span>
 					<label for="signup_project_link" class="visually-hidden">Hour of AI project link</label>
-					<input
-						{@attach typingSound(SITE_KEYBOARD)}
-						id="signup_project_link"
-						name="project_link"
-						type="text"
-						inputmode="url"
-						placeholder="https://studio.code.org/projects/..."
-						autocomplete="off"
-						required
-						maxlength={data.projectLinkMaxLength}
-						value={stickers?.input.project_link ?? ''}
-						aria-invalid={stickers?.errors.project_link ? 'true' : undefined}
-						aria-describedby={stickers?.errors.project_link && !stickers.errors.email
-							? 'signup_project_link_error'
-							: undefined}
-					/>
+					<span class="landing-input">
+						<input
+							{@attach typingSound(SITE_KEYBOARD)}
+							id="signup_project_link"
+							name="project_link"
+							type="text"
+							inputmode="url"
+							placeholder="https://studio.code.org/projects/..."
+							autocomplete="off"
+							required
+							maxlength={data.projectLinkMaxLength}
+							value={stickers?.input.project_link ?? ''}
+							aria-invalid={stickers?.errors.project_link ? 'true' : undefined}
+							aria-describedby={stickers?.errors.project_link && !stickers.errors.email
+								? 'signup_project_link_error'
+								: undefined}
+						/>
+					</span>
 					<p class="landing-stickers-problem" role="alert">
 						{#if stickers?.duplicate}
 							<span>Already signed up. <a href="/settings#signup">Log in</a> to see or edit it.</span>

@@ -44,6 +44,8 @@ export interface UseTextyProps {
 	directory: SlackDirectory;
 	/** offer @here, @channel and @everyone in autocomplete */
 	broadcastKeywords?: boolean;
+	/** Enter adds a line and Cmd/Ctrl+Enter sends, instead of Slack's Enter to send */
+	enterAddsLine?: boolean;
 	onEnter: () => void;
 	onLinkShortcut: () => void;
 }
@@ -82,7 +84,11 @@ export function useTexty(props: UseTextyProps) {
 					nestedListDepth: 5,
 					modules: {
 						clipboard: {},
-						keyboard: { shouldInsertNewline },
+						keyboard: {
+							shouldInsertNewline: props.enterAddsLine
+								? ({ metaKey, ctrlKey }: { metaKey?: boolean; ctrlKey?: boolean }) => !metaKey && !ctrlKey
+								: shouldInsertNewline
+						},
 						tabcomplete: ac.tabCompleteOptions as any,
 						slackmention: true,
 						slackhorizontalrule: true,
