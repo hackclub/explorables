@@ -2,6 +2,7 @@
 const NAMES: Record<string, string> = {
 	// Hack Club
 	slack_announcement: 'Slack announcement',
+	announcements_email: 'Announcements email',
 	programs: 'Hack Club programs page',
 	'hack-club-explore': 'hack.club/explore link',
 	slack: 'Slack link without a tag',

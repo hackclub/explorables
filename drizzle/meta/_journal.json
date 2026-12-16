@@ -169,6 +169,13 @@
       "when": 1797464708078,
       "tag": "0023_user_days",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797465195156,
+      "tag": "0024_announcements_email",
+      "breakpoints": true
     }
   ]
 }

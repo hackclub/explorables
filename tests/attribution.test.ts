@@ -34,6 +34,7 @@ describe('where people came from', () => {
 
 	test('a source comes from a ref we know, then the utm source, then the site that sent them', async () => {
 		await arrive('bob', '/?ref=slack_announcement', 'https://app.slack.com/');
+		await arrive('ann', '/?ref=announcements_email');
 		await arrive('cyd', '/?utm_source=chatgpt.com');
 		await arrive('dia', '/', 'https://app.slack.com/client/T0266FRGM');
 		await arrive('eda', '/', 'https://www.google.com/');
@@ -41,6 +42,7 @@ describe('where people came from', () => {
 		await arrive('gus', '/?ref=madeup', 'https://www.google.com/');
 		await arrive('hal', '/?ref=madeup');
 		expect(await sourceOf('bob')).toMatchObject({ group: 'Hack Club', detail: 'slack_announcement' });
+		expect(await sourceOf('ann')).toMatchObject({ group: 'Hack Club', detail: 'announcements_email' });
 		expect(await sourceOf('cyd')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
 		expect(await sourceOf('dia')).toMatchObject({ group: 'Hack Club', detail: 'slack' });
 		expect(await sourceOf('eda')).toMatchObject({ group: 'Search', detail: 'google' });
