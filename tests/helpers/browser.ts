@@ -124,7 +124,7 @@ export class Browser {
 		slackId,
 		address,
 		claims = {},
-		origin = '/status'
+		origin = '/'
 	}: {
 		email?: string;
 		sub?: string;

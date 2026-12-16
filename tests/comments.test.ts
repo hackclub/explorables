@@ -80,10 +80,14 @@ async function shipDraft(browser: Browser, path: string) {
 	}
 	expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(200);
 	expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+	expect(await slackCalls('chat.postMessage')).toEqual([]);
+	const admin = new Browser();
+	await admin.logInAsAdmin();
+	await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
 }
 
 describe('comments', () => {
-	test('shipping posts the thread, and drafts get none', async () => {
+	test('approving a ship posts the thread, and drafts and waiting ships get none', async () => {
 		const browser = await explorer('ada', 'UADA');
 		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
 		expect(await slackCalls('chat.postMessage')).toEqual([]);
@@ -136,8 +140,12 @@ describe('comments', () => {
 			/^:heart: 1 /
 		);
 
-		await browser.post(`${path}?/edit`, { field: 'title', title: 'Why is toast <brown>?' });
-		await browser.post(`${path}?/edit`, { field: 'tags', tags: 'physics, chemistry' });
+		// approved, so only an admin can still edit it
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'organizer', talk_about: 'knots' });
+		await admin.post(`${path}?/edit`, { field: 'title', title: 'Why is toast <brown>?' });
+		await admin.post(`${path}?/edit`, { field: 'tags', tags: 'physics, chemistry' });
 		const tag = (name: string) => `#\u200c${name}`;
 		expect(await until((card) => card.subtitle.text.includes('chemistry'), 7_000)).toMatchObject({
 			title: { text: '*Why is toast &lt;brown&gt;?*' },
@@ -148,7 +156,7 @@ describe('comments', () => {
 		expect(updates[updates.length - 1].args.text).toBe('Why is toast &lt;brown&gt;? by ada');
 	});
 
-	test("a Slack outage doesn't stop shipping, and an admin can post the thread later", async () => {
+	test("a Slack outage doesn't stop approving, and an admin can post the thread later", async () => {
 		const browser = await explorer('ada', 'UADA');
 		await fetch(`${SLACK}/mock/outage?on=1`, { method: 'POST' });
 		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';

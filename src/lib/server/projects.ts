@@ -3,7 +3,7 @@ import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { type ProjectValues, STARTER_TAGS } from '#lib/project-form.ts';
 import { postThread } from './comments.ts';
 import { db } from './db/index.ts';
-import { favorites, likes, projectAuthors, projects } from './db/schema.ts';
+import { favorites, likes, projectAuthors, projects, ships } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
 import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpeg } from './storage.ts';
 import { VIEW_COUNT } from './views.ts';
@@ -39,7 +39,7 @@ const toCard = (row: CardRow): ProjectCard => ({
 	shipped: row.shipped
 });
 
-const AUTHORS = sql`(
+export const AUTHORS = sql`(
 	select json_agg(json_build_object('id', u.id, 'username', u.username, 'slackId', u.slack_id) order by u.id = p.created_by desc, pa.position, pa.created_at)
 	from project_authors pa join users u on u.id = pa.user_id
 	where pa.project_id = p.id
@@ -159,6 +159,18 @@ export async function popularTags(limit = 24): Promise<{ tag: string; count: num
 	];
 }
 
+export type LatestShip = {
+	id: number;
+	decision: 'approved' | 'sent_back' | null;
+	reason: string | null;
+	minutes: number | null;
+	tokens: number | null;
+	at: string;
+};
+const LATEST_SHIP = sql`(
+	select json_build_object('id', s.id, 'decision', s.decision, 'reason', s.reason, 'minutes', s.minutes, 'tokens', s.tokens, 'at', s.created_at)
+	from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1)`;
+
 export async function getProject(publicId: string, viewerId: string | null) {
 	const [row] = await db.execute<{
 		id: number;
@@ -174,7 +186,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		created_by: string | null;
 		example_by: string | null;
 		featured_at: Date | null;
-		reviewed_at: Date | null;
+		ship: LatestShip | null;
 		slack_channel: string | null;
 		slack_thread_ts: string | null;
 		slack_error: string | null;
@@ -186,7 +198,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		liked: boolean;
 		favorited: boolean;
 	}>(sql`
-		select p.*, ${AUTHORS} as authors,
+		select p.*, ${AUTHORS} as authors, ${LATEST_SHIP} as ship,
 			(select count(*)::int from likes l where l.project_id = p.id) as likes,
 			(select count(*)::int from favorites f where f.project_id = p.id) as favorites,
 			${VIEW_COUNT} as views,
@@ -209,7 +221,8 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		createdBy: row.created_by,
 		exampleBy: row.example_by,
 		featured: Boolean(row.featured_at),
-		reviewed: Boolean(row.reviewed_at),
+		ship: row.ship,
+		reviewed: row.ship?.decision === 'approved',
 		slackChannel: row.slack_channel,
 		slackThreadTs: row.slack_thread_ts,
 		slackError: row.slack_error,
@@ -265,13 +278,54 @@ export async function updateProject(
 		.where(eq(projects.id, id));
 }
 
-export async function shipProject(id: number, origin: string) {
-	const shipped = await db
-		.update(projects)
-		.set({ shippedAt: new Date(), updatedAt: new Date() })
-		.where(and(eq(projects.id, id), sql`${projects.shippedAt} is null`))
-		.returning({ id: projects.id });
-	if (shipped.length) await postThread(id, origin);
+/** sends a draft (or a sent-back one) for review; false if it's already waiting or public */
+export async function shipProject(id: number, shippedBy: string) {
+	return db.transaction(async (tx) => {
+		const [project] = await tx.execute<{ shipped_at: Date | null; has_ship: boolean; decision: string | null }>(sql`
+			select p.shipped_at, exists (select 1 from ships s where s.project_id = p.id) as has_ship,
+				(select s.decision from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1) as decision
+			from projects p where p.id = ${id} for update`);
+		if (!project || project.shipped_at || (project.has_ship && project.decision !== 'sent_back')) return false;
+		await tx.insert(ships).values({ projectId: id, shippedBy });
+		return true;
+	});
+}
+
+export type Review =
+	| { decision: 'approved'; minutes: number; tokens: number }
+	| { decision: 'sent_back'; reason: string };
+
+/** reviews the project's latest ship once, making it public if approved; false if it was already reviewed */
+export async function reviewShip(shipId: number, review: Review, reviewerId: string | null, origin: string) {
+	const reviewed = await db.transaction(async (tx) => {
+		const rows = await tx
+			.update(ships)
+			.set({
+				decision: review.decision,
+				minutes: review.decision === 'approved' ? review.minutes : null,
+				tokens: review.decision === 'approved' ? review.tokens : null,
+				reason: review.decision === 'sent_back' ? review.reason : null,
+				reviewedBy: reviewerId,
+				reviewedAt: new Date()
+			})
+			.where(
+				and(
+					eq(ships.id, shipId),
+					sql`${ships.decision} is null`,
+					sql`${ships.id} = (select s.id from ships s where s.project_id = ${ships.projectId} order by s.created_at desc, s.id desc limit 1)`
+				)
+			)
+			.returning({ projectId: ships.projectId });
+		if (rows[0] && review.decision === 'approved') {
+			await tx
+				.update(projects)
+				.set({ shippedAt: sql`coalesce(${projects.shippedAt}, now())`, updatedAt: new Date() })
+				.where(eq(projects.id, rows[0].projectId));
+		}
+		return rows[0];
+	});
+	if (reviewed && review.decision === 'approved') await postThread(reviewed.projectId, origin);
+	return Boolean(reviewed);
 }
 
 export async function saveThumbnail(

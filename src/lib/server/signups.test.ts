@@ -3,9 +3,10 @@ import { describe, expect, test } from 'vitest';
 import { readSignupForm, validateSignup } from '#lib/signup-form.ts';
 import { findSignup, createSignup as insertSignup, PROJECT, statsSignups } from '../../../tests/helpers/db.ts';
 import { recordLogin } from './accounts.ts';
+import { setTest } from './admin.ts';
 import { db } from './db/index.ts';
 import { users } from './db/schema.ts';
-import { createSignup, DuplicateEmail, setExcludedFromStats, signupForLogin } from './signups.ts';
+import { createSignup, DuplicateEmail, signupForLogin } from './signups.ts';
 
 const extra = { attribution: {}, ip: null, userAgent: null };
 const formOf = (fields: Record<string, string>) => {
@@ -80,7 +81,7 @@ describe('signups', () => {
 		await createSignup(rsvp, { ...extra, attribution: { ref: 'HourOfAI' } });
 		await createSignup(values('ada@example.com'), extra);
 		const lin = await createSignup(values('lin@example.com'), extra);
-		await setExcludedFromStats(lin.id, true);
+		await setTest(lin.id, true);
 
 		expect(await statsSignups()).toEqual([
 			{ ref: 'hourofai', has_project: false },

@@ -1,41 +1,112 @@
 import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
-import { createSignup, findSignup } from './helpers/db.ts';
+import { addShip, createProject, createSignup, createUser, creditedRef, findSignup, findUser } from './helpers/db.ts';
+
+async function admin() {
+	const browser = new Browser();
+	await browser.logInAsAdmin();
+	return browser;
+}
 
 describe('/admin', () => {
-	test('logged out gets the login button; a non-admin gets a 403', async () => {
+	test('logged out gets the login button; a non-admin gets a 403, pages and actions alike', async () => {
 		const browser = new Browser();
-		const page = await browser.get('/admin');
+		const page = await browser.get('/admin/people');
 		expect(page.status).toBe(401);
-		expect(page.all("form[action='/auth/hackclub'] input[name=origin][value='/admin']")).toHaveLength(1);
+		expect(page.all("form[action='/auth/hackclub'] input[name=origin][value='/admin/people']")).toHaveLength(1);
 
 		await browser.logIn({ slackId: 'UNOTADMIN' });
-		expect((await browser.get('/admin')).status).toBe(403);
+		for (const path of ['/admin', '/admin/projects', '/admin/people', '/admin/teachers']) {
+			expect((await browser.get(path)).status, path).toBe(403);
+		}
+		const rsvp = await createSignup();
+		expect((await browser.post('/admin/people?/test', { id: rsvp.id, on: 'on' })).status).toBe(403);
+		expect((await findSignup(rsvp.id)).excludedFromStats).toBe(false);
 	});
 
-	test('an RSVP (just an email) has no project link', async () => {
-		await createSignup({ projectUrl: '', projectLab: '', projectId: '' });
-		const browser = new Browser();
-		await browser.logInAsAdmin();
-		const page = await browser.get('/admin');
-		expect(page.texts('tbody tr td:nth-child(3)')).toEqual(['-']);
-		expect(page.all('tbody a')).toHaveLength(0);
+	test('the overview counts people and projects, and credits refs', async () => {
+		await createSignup({ email: 'rsvp@example.com', ref: 'hourofai' });
+		await createSignup({ email: 'test@example.com', excludedFromStats: true });
+		// people are the RSVP, ada, and the admin's own login
+		const ada = await createUser('ada', { email: 'ada@example.com', ref: 'hourofai' });
+		await createProject(ada.id, { shippedAt: null });
+		const shipped = await createProject(ada.id);
+		await addShip(shipped.id);
+
+		const page = await (await admin()).get('/admin');
+		const count = (label: string) =>
+			page
+				.texts('.admin-counts tr')
+				.find((row) => row.startsWith(label))
+				?.slice(label.length);
+		expect([
+			count('People'),
+			count("RSVP'd, never logged in"),
+			count('Finished welcome'),
+			count('Drafts'),
+			count('Awaiting review')
+		]).toEqual(['3', '1', '1', '1', '1']);
+		expect(page.texts('.admin-refs tbody tr')).toContain('hourofai21');
 	});
 
-	test('admins see the signups, newest first', async () => {
-		await createSignup({ createdAt: new Date('2026-11-20T12:00:00Z') });
-		await createSignup({ firstName: 'Grace', email: 'grace@example.com', ref: 'hourofai' });
-		const browser = new Browser();
-		await browser.logInAsAdmin();
-		const page = await browser.get('/admin');
-		expect(page.status).toBe(200);
-		expect(page.texts('h1')).toEqual(['Signups (2)']);
-		expect(page.texts('tbody tr td:nth-child(2)')).toEqual(['grace@example.com', 'ada@example.com']);
-		expect(page.texts('tbody tr td:nth-child(5)')).toEqual(['hourofai', '-']);
-		expect(page.texts('tbody tr:last-child time')).toEqual(['2026-11-20 12:00 UTC']);
+	test('projects are listed by where they are, oldest awaiting review first', async () => {
+		const ada = await createUser('ada');
+		await createProject(ada.id, { title: 'Draft', shippedAt: null });
+		const later = await createProject(ada.id, { title: 'Later' });
+		await addShip(later.id, { createdAt: new Date('2026-12-16T12:00:00Z') });
+		const sooner = await createProject(ada.id, { title: 'Sooner' });
+		await addShip(sooner.id, { createdAt: new Date('2026-12-16T10:00:00Z') });
+		const done = await createProject(ada.id, { title: 'Done' });
+		await addShip(done.id, { decision: 'approved', tokens: 3, reviewedAt: new Date() });
+
+		const browser = await admin();
+		expect((await browser.get('/admin/projects')).texts('.admin-projects tbody td:first-child')).toEqual([
+			'Sooner',
+			'Later'
+		]);
+		expect((await browser.get('/admin/projects?show=drafts')).texts('.admin-projects tbody td:first-child')).toEqual([
+			'Draft'
+		]);
+		const reviewed = await browser.get('/admin/projects?show=reviewed');
+		expect(reviewed.texts('.admin-projects tbody td:last-child')).toEqual(['3 tokens']);
 	});
 
-	test('admins see the workshop signups too', async () => {
+	test('people can be found, marked as tests, made pioneers, and given a ref by hand', async () => {
+		const rsvp = await createSignup({ email: 'rsvp@example.com', ref: 'hourofai' });
+		const ada = await createUser('ada', { email: 'ada@example.com', slackId: 'UADA' });
+		const browser = await admin();
+
+		expect((await browser.get('/admin/people?q=UADA')).texts('.admin-people tbody td:nth-child(2)')).toEqual([
+			'ada@example.com'
+		]);
+		expect((await browser.get('/admin/people?show=rsvps')).texts('.admin-people tbody td:nth-child(2)')).toEqual([
+			'rsvp@example.com'
+		]);
+
+		await browser.post('/admin/people?/test', { id: rsvp.id, on: 'on' });
+		expect((await findSignup(rsvp.id)).excludedFromStats).toBe(true);
+		expect((await browser.get('/admin/people?q=example')).texts('.admin-people tbody td:nth-child(2)')).toEqual([
+			'ada@example.com'
+		]);
+		await browser.post('/admin/people?/test', { id: rsvp.id });
+		expect((await findSignup(rsvp.id)).excludedFromStats).toBe(false);
+
+		await browser.post('/admin/people?/pioneer', { id: ada.id, on: 'on' });
+		expect((await findUser('ada')).pioneerAt).toBeInstanceOf(Date);
+		await browser.post('/admin/people?/pioneer', { id: ada.id });
+		expect((await findUser('ada')).pioneerAt).toBeNull();
+
+		await browser.post('/admin/people?/ref', { id: rsvp.id, ref: 'CodeAI' });
+		expect(await creditedRef(rsvp.id)).toBe('codeai');
+		expect((await browser.get('/admin/people?q=rsvp')).all('input[name=ref][value=codeai]')).toHaveLength(1);
+		await browser.post('/admin/people?/ref', { id: rsvp.id, ref: '' });
+		expect(await creditedRef(rsvp.id)).toBeNull();
+		await browser.post('/admin/people?/ref', { id: rsvp.id, ref: 'hourofai' });
+		expect(await creditedRef(rsvp.id)).toBe('hourofai');
+		expect((await findSignup(rsvp.id)).ref).toBe('hourofai');
+	});
+
+	test('admins see the workshop signups', async () => {
 		const teacher = new Browser();
 		await teacher.post('/educator-workshop', {
 			first_name: 'Grace',
@@ -44,10 +115,8 @@ describe('/admin', () => {
 			school: 'Burlington High',
 			role: 'CS teacher'
 		});
-		const browser = new Browser();
-		await browser.logInAsAdmin();
-		const page = await browser.get('/admin');
-		expect(page.texts('h2')).toContain('Workshop signups (1)');
+		const page = await (await admin()).get('/admin/teachers');
+		expect(page.texts('h1')).toEqual(['Workshop signups (1)']);
 		expect(page.texts('.workshop-signups tbody td').slice(1)).toEqual([
 			'Grace Hopper',
 			'grace@example.edu',
@@ -55,25 +124,5 @@ describe('/admin', () => {
 			'CS teacher',
 			'-'
 		]);
-	});
-
-	test('admins can exclude a signup from stats and count it again', async () => {
-		const signup = await createSignup();
-		const browser = new Browser();
-		await browser.logInAsAdmin();
-		const checkbox = async () => (await browser.get('/admin')).all('input[name=excluded]')[0]?.hasAttribute('checked');
-		expect(await checkbox()).toBe(false);
-
-		await browser.post('/admin?/exclude', { id: signup.id, excluded: 'on' });
-		expect(await checkbox()).toBe(true);
-		expect((await findSignup(signup.id)).excludedFromStats).toBe(true);
-
-		await browser.post('/admin?/exclude', { id: signup.id });
-		expect((await findSignup(signup.id)).excludedFromStats).toBe(false);
-
-		const outsider = new Browser();
-		await outsider.logIn({ slackId: 'UNOTADMIN' });
-		expect((await outsider.post('/admin?/exclude', { id: signup.id, excluded: 'on' })).status).toBe(403);
-		expect((await findSignup(signup.id)).excludedFromStats).toBe(false);
 	});
 });

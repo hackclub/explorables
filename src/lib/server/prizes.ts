@@ -14,11 +14,11 @@ export const findPrize = async (slug: string) => (await listPrizes()).find((priz
 
 const TOKENS = (userId: string) => sql`
 	select
-		coalesce(sum(p.tokens), 0)::int as earned,
-		count(p.tokens)::int as projects,
+		coalesce(sum(s.tokens), 0)::int as earned,
+		count(distinct s.project_id)::int as projects,
 		(select coalesce(sum(c.tokens), 0)::int from prize_claims c where c.user_id = ${userId}) as spent
-	from projects p join project_authors pa on pa.project_id = p.id
-	where pa.user_id = ${userId} and p.reviewed_at is not null and p.tokens is not null`;
+	from ships s join project_authors pa on pa.project_id = s.project_id
+	where pa.user_id = ${userId} and s.decision = 'approved' and s.tokens is not null`;
 
 type Tokens = { earned: number; projects: number; spent: number };
 

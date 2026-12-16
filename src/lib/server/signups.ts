@@ -139,7 +139,3 @@ export async function signupForLogin({ sub }: { sub: string }): Promise<Rsvp | n
 		.limit(1);
 	return row ? rsvpOf(row) : null;
 }
-
-export async function setExcludedFromStats(id: string, excluded: boolean): Promise<void> {
-	await db.update(users).set({ isTest: excluded, updatedAt: new Date() }).where(eq(users.id, id));
-}

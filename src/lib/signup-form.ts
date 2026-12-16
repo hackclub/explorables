@@ -110,7 +110,7 @@ export function readSignupForm(form: FormData): SignupInput {
 	};
 }
 
-export type SignupForm = 'signup' | 'stickers' | 'rsvp' | 'status';
+export type SignupForm = 'signup' | 'stickers' | 'rsvp' | 'settings';
 
 export function validateSignup(
 	input: SignupInput,
@@ -131,7 +131,7 @@ export function validateSignup(
 	for (const [field, max] of Object.entries(MAX_LENGTH) as [keyof typeof MAX_LENGTH, number][]) {
 		if ((values[field] ?? '').length > max) add(field, `Too long (max ${max} characters).`);
 	}
-	if (form !== 'status') {
+	if (form !== 'settings') {
 		if (!values.email) add('email', 'Enter your email.');
 		else if (!EMAIL.test(values.email)) add('email', 'Not an email address.');
 	}

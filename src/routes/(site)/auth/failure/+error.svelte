@@ -7,4 +7,4 @@
 <Head title="Log in" />
 <h1>Log in</h1>
 <p>{page.error?.message}</p>
-<LoginButton label="Try again" returnTo="/status" />
+<LoginButton label="Try again" returnTo="/" />

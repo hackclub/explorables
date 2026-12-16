@@ -14,6 +14,7 @@ import {
 	clearThumbnail,
 	getProject,
 	isAuthor,
+	reviewShip,
 	saveThumbnail,
 	setReaction,
 	shipProject,
@@ -25,9 +26,11 @@ import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
 import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from '#lib/server/teams.ts';
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import { verifiedViewCount } from '#lib/server/views.ts';
+import { canShip as canShipAs, MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
+import { SHIPPING } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 
-const canShip = (locals: App.Locals) => Boolean(locals.account?.pioneerAt) || locals.isAdmin;
+const canShip = (locals: App.Locals) => canShipAs(locals.account, locals.isAdmin, SHIPPING);
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
@@ -125,7 +128,34 @@ export const actions: Actions = {
 		if (!project.thumbnailUrl || !project.playUrl || !project.sourceUrl) {
 			return fail(400, { shipProblem: 'Add a play link, source link, and thumbnail before shipping.' });
 		}
-		await shipProject(project.id, url.origin);
+		await shipProject(project.id, account.id);
+	},
+	review: async ({ request, locals, params, url }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		const project = await getProject(params.id, null);
+		if (!project?.ship || project.ship.decision) error(404, 'Nothing to review.');
+		const form = await request.formData();
+		const number = (name: string, max: number) => {
+			const value = Number(form.get(name));
+			return Number.isInteger(value) && value >= 0 && value <= max ? value : null;
+		};
+		if (form.get('decision') === 'sent_back') {
+			const reason = String(form.get('reason') ?? '')
+				.trim()
+				.slice(0, REASON_MAX);
+			if (!reason) return fail(400, { review: 'Say why.' });
+			await reviewShip(project.ship.id, { decision: 'sent_back', reason }, locals.account?.id ?? null, url.origin);
+			return;
+		}
+		const minutes = number('minutes', MINUTES_MAX);
+		const tokens = number('tokens', TOKENS_MAX);
+		if (minutes === null || tokens === null) return fail(400, { review: 'Minutes and tokens are whole numbers.' });
+		await reviewShip(
+			project.ship.id,
+			{ decision: 'approved', minutes, tokens },
+			locals.account?.id ?? null,
+			url.origin
+		);
 	},
 	resetInvite: async ({ locals, url, params }) => {
 		const account = requireAccount(locals, url);

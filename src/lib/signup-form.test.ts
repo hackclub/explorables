@@ -75,8 +75,8 @@ describe('validateSignup', () => {
 		expect(errors.email).toBe('Too long (max 254 characters).');
 	});
 
-	test("edits from /status don't need the email or age box, but still check the rest", () => {
-		const { errors } = check({ first_name: '', project_link: 'nope', city: 'Shelburne' }, 'status');
+	test("edits from settings don't need the email or age box, but still check the rest", () => {
+		const { errors } = check({ first_name: '', project_link: 'nope', city: 'Shelburne' }, 'settings');
 		expect(Object.keys(errors)).toEqual(['project_link', 'address_line1', 'state', 'postal_code', 'country']);
 	});
 

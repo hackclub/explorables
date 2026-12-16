@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { db } from './db/index.ts';
-import { prizeClaims, projectAuthors, projects, users } from './db/schema.ts';
+import { prizeClaims, projectAuthors, projects, ships, users } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
 
 /** deletes the platform account and the projects only it wrote; the login stays, so /welcome runs again */
@@ -13,7 +13,7 @@ export async function resetAccount(userId: string) {
 	});
 }
 
-/** tokens come from reviewed projects, so this adds a reviewed draft worth them */
+/** tokens come from approved ships, so this adds a shipped project approved for them */
 export async function grantTokens(userId: string, tokens: number) {
 	await db.transaction(async (tx) => {
 		const [project] = await tx
@@ -21,12 +21,17 @@ export async function grantTokens(userId: string, tokens: number) {
 			.values({
 				publicId: newPublicId(),
 				title: `Dev tokens (${tokens})`,
-				reviewedAt: new Date(),
-				reviewedBy: 'dev',
-				tokens
+				shippedAt: new Date()
 			})
 			.returning({ id: projects.id });
 		await tx.insert(projectAuthors).values({ projectId: project.id, userId });
+		await tx.insert(ships).values({
+			projectId: project.id,
+			shippedBy: userId,
+			decision: 'approved',
+			tokens,
+			reviewedAt: new Date()
+		});
 	});
 }
 

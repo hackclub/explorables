@@ -66,6 +66,10 @@ export const variables = defineEnvVars({
 		description: "Set to 'open' at launch; until then only admins see Explore, projects, profiles and prizes.",
 		schema: (value) => value?.trim() === 'open'
 	},
+	SHIPPING: {
+		description: "Set to 'open' to let everyone ship; until then only pioneers and admins can.",
+		schema: (value) => value?.trim() === 'open'
+	},
 	EMBED_CHECK: {
 		description: "Set to 'off' to skip asking play links whether they allow framing (tests do).",
 		schema: (value) => value?.trim() !== 'off'

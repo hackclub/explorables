@@ -14,7 +14,7 @@ export const actions: Actions = {
 	default: async ({ request, locals, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const input = readSignupForm(form);
-		// /status finds a signup by the login email
+		// logged in, it fills in your own row
 		if (locals.user) {
 			input.email = locals.user.email;
 			input.first_name = locals.user.givenName;

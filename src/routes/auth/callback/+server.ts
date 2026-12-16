@@ -31,8 +31,6 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		sameSite: 'lax'
 	});
 	const next = safeNextPath(pending.next, url.origin);
-	// /status is for checking a signup, which needs no account
-	if (next !== '/status' && !user.welcomedAt)
-		redirect(303, next ? `/welcome?next=${encodeURIComponent(next)}` : '/welcome');
-	redirect(303, next ?? '/status');
+	if (!user.welcomedAt) redirect(303, next ? `/welcome?next=${encodeURIComponent(next)}` : '/welcome');
+	redirect(303, next ?? '/');
 };

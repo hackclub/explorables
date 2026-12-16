@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
 import { BARE, Browser } from './helpers/browser.ts';
 import {
+	addShip,
 	allProjects,
+	approve,
 	claimRows,
 	createProject,
 	createSignup,
@@ -10,6 +12,7 @@ import {
 	dropWelcomeDraft,
 	findLogin,
 	findProject,
+	findShips,
 	findSignup,
 	findUser,
 	makePioneer,
@@ -171,10 +174,10 @@ describe('accounts', () => {
 		expect((await ben.get('/users/ada')).texts('.featured strong')).toEqual(['Old one']);
 	});
 
-	test('your signup moved from /status into settings', async () => {
+	test('your signup is in settings, and /status redirects there', async () => {
 		const signup = await createSignup();
 		const browser = await explorer();
-		expect((await browser.get('/status')).location).toBe('/settings');
+		expect((await browser.get('/status')).headers.get('location')).toBe('/settings#signup');
 		const saved = await browser.post('/settings?/signup', {
 			project_link: signup.projectUrl,
 			address_line1: '15 Falls Rd',
@@ -211,7 +214,47 @@ describe('projects', () => {
 
 		expect((await browser.get(path)).all('form[action="?/ship"]')).toHaveLength(1);
 		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
-		expect((await allProjects())[0].shippedAt).not.toBeNull();
+		expect(await findShips((await allProjects())[0].id)).toHaveLength(1);
+	});
+
+	test('shipping asks first and waits for review in private; sent back, it ships again; approved, it goes public', async () => {
+		const browser = await explorer();
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		await editLinks(browser, path);
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		expect((await browser.get(path)).all('dialog.ship-dialog form[action="?/ship"]')).toHaveLength(1);
+
+		await browser.post(`${path}?/ship`);
+		const project = (await allProjects())[0];
+		const ada = await findUser('ada');
+		expect((await findShips(project.id)).map((ship) => [ship.shippedBy, ship.decision])).toEqual([[ada.id, null]]);
+		expect((await browser.get(path)).texts('.step-note')).toEqual(['Waiting for review.']);
+		expect((await new Browser().get(path)).status).toBe(404);
+		await browser.post(`${path}?/ship`);
+		expect(await findShips(project.id)).toHaveLength(1);
+		expect((await browser.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '3' })).status).toBe(
+			403
+		);
+
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: ' ' })).status).toBe(400);
+		await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'The play link is broken.' });
+		expect((await findProject(project.id)).shippedAt).toBeNull();
+		const back = await browser.get(path);
+		expect(back.texts('.ship-sent-back')).toEqual(['Sent back: The play link is broken.']);
+		expect(back.texts('.draft button[command=show-modal]')).toEqual(['Ship again']);
+		expect(back.all('form[action="?/edit"]').length).toBeGreaterThan(0);
+
+		await browser.post(`${path}?/ship`);
+		expect((await findShips(project.id)).map((ship) => ship.decision)).toEqual(['sent_back', null]);
+		expect((await admin.post(`${path}?/review`, { decision: 'approved', minutes: 'x', tokens: '3' })).status).toBe(400);
+		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '90', tokens: '3' });
+		expect((await findShips(project.id)).at(-1)).toMatchObject({ decision: 'approved', minutes: 90, tokens: 3 });
+		expect((await findProject(project.id)).shippedAt).not.toBeNull();
+		expect((await new Browser().get(path)).status).toBe(200);
+		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'Again.' })).status).toBe(404);
+		expect((await browser.get(path)).texts('.reviewed-note')).toHaveLength(1);
 	});
 
 	test('each draft step keeps the date it was first added', async () => {
@@ -259,6 +302,11 @@ describe('projects', () => {
 		await editLinks(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'organizer', talk_about: 'knots' });
+		await dropWelcomeDraft('organizer');
+		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
 		const [project] = await allProjects();
 		expect(project.shippedAt).not.toBeNull();
 		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.webp$/);
@@ -267,8 +315,8 @@ describe('projects', () => {
 		expect(explore.texts('.card-title')).toContain('Why is toast brown?');
 		const thumbnail = await new Browser().get(`/uploads/${project.thumbnailKey}`);
 		expect(thumbnail.headers.get('content-type')).toBe('image/webp');
-		expect((await browser.post(`${path}?/edit`, { field: 'play_url', play_url: '' })).status).toBe(400);
-		expect((await browser.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' })).status).toBe(400);
+		expect((await admin.post(`${path}?/edit`, { field: 'play_url', play_url: '' })).status).toBe(400);
+		expect((await admin.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' })).status).toBe(400);
 	});
 
 	test('a new project needs only a title, and shipping needs the links', async () => {
@@ -356,7 +404,8 @@ describe('projects', () => {
 	test("once it's reviewed, only admins can change it", async () => {
 		const browser = await explorer();
 		const ada = await findUser('ada');
-		const project = await createProject(ada.id, { reviewedAt: new Date(), reviewedBy: 'test', tokens: 2 });
+		const project = await createProject(ada.id);
+		await approve(project.id, 2);
 		const path = `/projects/${project.publicId}`;
 		const page = await browser.get(path);
 		expect(page.all('form[action="?/edit"]')).toHaveLength(0);
@@ -640,8 +689,8 @@ describe('prizes', () => {
 	test('claims spend reviewed tokens one prize at a time, never more than you have', async () => {
 		const browser = await explorer();
 		const ada = await findUser('ada');
-		await createProject(ada.id, { reviewedAt: new Date(), reviewedBy: 'test', tokens: 2 });
-		await createProject(ada.id, { tokens: 5 });
+		await approve((await createProject(ada.id)).id, 2);
+		await addShip((await createProject(ada.id)).id, { tokens: 5 });
 
 		expect((await browser.get('/prizes/nope')).status).toBe(404);
 		expect((await browser.post('/prizes/magazine', { city: 'Shelburne' })).status).toBe(422);
@@ -681,7 +730,7 @@ describe('prizes', () => {
 			'US'
 		]);
 
-		await createProject((await findUser('ada')).id, { reviewedAt: new Date(), reviewedBy: 'test', tokens: 1 });
+		await approve((await createProject((await findUser('ada')).id)).id, 1);
 		await browser.post('/prizes/magazine', { ...ADDRESS, address_line1: '1 New Rd' });
 		expect((await findUser('ada')).addressLine1).toBe('1 New Rd');
 		const settings = await browser.get('/settings');

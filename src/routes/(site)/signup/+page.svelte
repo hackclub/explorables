@@ -28,7 +28,7 @@
 <form method="post" use:enhance>
 	<ErrorSummary {errors} />
 	{#if form?.duplicate}
-		<p role="alert">Already signed up. <a href="/status">Log in</a> to see or edit it.</p>
+		<p role="alert">Already signed up. <a href="/settings#signup">Log in</a> to see or edit it.</p>
 	{/if}
 
 	{#each Object.entries(attribution) as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}

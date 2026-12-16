@@ -85,10 +85,10 @@ export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[
 		select u.hca_sub, u.email, u.first_name, u.last_name, u.username, u.slack_id, credited_ref(u) as ref,
 			u.created_at, u.rsvp_at, u.first_login_at, u.welcomed_at, u.pioneer_at,
 			d.public_id as draft, d.play_url_added_at, d.source_url_added_at, d.thumbnail_added_at, d.description_added_at,
-			(select min(p.shipped_at) from projects p join project_authors pa on pa.project_id = p.id
-				where pa.user_id = u.id and p.example_by is null) as first_shipped_at,
-			(select coalesce(sum(p.tokens), 0)::int from projects p join project_authors pa on pa.project_id = p.id
-				where pa.user_id = u.id and p.reviewed_at is not null and p.tokens is not null) as tokens
+			(select min(s.created_at) from ships s join project_authors pa on pa.project_id = s.project_id
+				where pa.user_id = u.id) as first_shipped_at,
+			(select coalesce(sum(s.tokens), 0)::int from ships s join project_authors pa on pa.project_id = s.project_id
+				where pa.user_id = u.id and s.decision = 'approved' and s.tokens is not null) as tokens
 		from users u
 		left join lateral (
 			select p.* from projects p join project_authors pa on pa.project_id = p.id

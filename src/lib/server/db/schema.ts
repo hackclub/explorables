@@ -173,10 +173,6 @@ export const projects = pgTable(
 		/** made elsewhere and shown as an example, credited to this name; set by hand */
 		exampleBy: text('example_by'),
 
-		// set by hand, never automatically
-		reviewedAt: timestamptz('reviewed_at'),
-		reviewedBy: text('reviewed_by'),
-		tokens: integer('tokens'),
 		featuredAt: timestamptz('featured_at'),
 
 		// the comments thread, posted when it ships
@@ -277,6 +273,27 @@ export const slackUsers = pgTable('slack_users', {
 	updatedAt: timestamptz('updated_at').notNull().defaultNow()
 });
 
+// each time a project is shipped; the review of that ship lives on its row
+export const ships = pgTable(
+	'ships',
+	{
+		id: serial('id').primaryKey(),
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		shippedBy: uuid('shipped_by').references(() => users.id, { onDelete: 'set null' }),
+		// null until reviewed
+		decision: text('decision', { enum: ['approved', 'sent_back'] }),
+		minutes: integer('minutes'),
+		tokens: integer('tokens'),
+		reason: text('reason'),
+		reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+		reviewedAt: timestamptz('reviewed_at'),
+		createdAt: timestamptz('created_at').notNull().defaultNow()
+	},
+	(t) => [index('ships_project').on(t.projectId, t.createdAt)]
+);
+
 export const prizeClaims = pgTable(
 	'prize_claims',
 	{
@@ -305,3 +322,4 @@ export type WorkshopSignup = typeof workshopSignups.$inferSelect;
 export type Login = typeof users.$inferSelect;
 export type User = Login & { username: string; welcomedAt: Date };
 export type Project = typeof projects.$inferSelect;
+export type Ship = typeof ships.$inferSelect;

@@ -47,7 +47,7 @@ export const actions: Actions = {
 		const signup = locals.user && (await signupForLogin(locals.user));
 		if (!signup) redirect(303, '/settings');
 		const input = readSignupForm(await request.formData());
-		const { values, errors } = validateSignup(input, { form: 'status' });
+		const { values, errors } = validateSignup(input, { form: 'settings' });
 		if (Object.keys(errors).length) return fail(422, { signupInput: input, signupErrors: errors });
 		await updateSignup(signup.id, values);
 		return { signupSaved: true };

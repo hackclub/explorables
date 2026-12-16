@@ -1,15 +1,14 @@
 import { eq, isNotNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { projectAuthors, projects, users, workshopSignups } from '../../src/lib/server/db/schema.ts';
+import { projectAuthors, projects, ships, users, workshopSignups } from '../../src/lib/server/db/schema.ts';
 import { newPublicId } from '../../src/lib/server/public-id.ts';
 import { rsvpOf } from '../../src/lib/server/rsvp.ts';
 
 const sql = postgres(process.env.DATABASE_URL ?? '', { max: 2, onnotice: () => {} });
 const db = drizzle(sql);
 
-export const resetDatabase = () =>
-	sql`truncate signups, sessions, workshop_signups, users, projects, slack_users cascade`;
+export const resetDatabase = () => sql`truncate sessions, workshop_signups, users, projects, slack_users cascade`;
 
 export const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
@@ -90,11 +89,25 @@ export async function createProject(authorId: string, overrides?: Partial<typeof
 	return project;
 }
 
+export async function addShip(projectId: number, overrides?: Partial<typeof ships.$inferInsert>) {
+	const [ship] = await db
+		.insert(ships)
+		.values({ projectId, ...overrides })
+		.returning();
+	return ship;
+}
+export const approve = (projectId: number, tokens: number) =>
+	addShip(projectId, { decision: 'approved', tokens, minutes: 60, reviewedAt: new Date() });
+export const findShips = (projectId: number) =>
+	db.select().from(ships).where(eq(ships.projectId, projectId)).orderBy(ships.id);
+
 export const findProject = async (id: number) => (await db.select().from(projects).where(eq(projects.id, id)))[0];
 export const allProjects = () => db.select().from(projects);
 export const findUser = async (username: string) =>
 	(await db.select().from(users).where(eq(users.username, username)))[0];
 export const findLogin = async (hcaSub: string) => (await db.select().from(users).where(eq(users.hcaSub, hcaSub)))[0];
+export const creditedRef = async (id: string) =>
+	(await sql`select credited_ref(u) as ref from users u where id = ${id}`)[0].ref as string | null;
 export const peopleCount = async () => (await sql`select count(*)::int as n from stats.people`)[0].n;
 export const makePioneer = (username: string) =>
 	db.update(users).set({ pioneerAt: new Date() }).where(eq(users.username, username));

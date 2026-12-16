@@ -33,7 +33,6 @@
 		top: calc(100% + 0.4rem);
 		right: 0;
 		display: grid;
-		gap: 0.4rem;
 		width: max-content;
 		max-width: 16rem;
 		padding: 0.5rem;
@@ -61,7 +60,7 @@
 	}
 	.admin-menu :global(p) {
 		margin: 0;
-		padding: 0 0.75rem 0.25rem;
+		padding: 0.5rem 0.75rem;
 		color: rgb(0 0 0 / 60%);
 		font-size: 0.875rem;
 	}

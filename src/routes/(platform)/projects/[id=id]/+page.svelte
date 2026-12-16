@@ -9,9 +9,11 @@
 	import InlineEdit from '#lib/platform/InlineEdit.svelte';
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
+	import ShipDialog from '#lib/platform/ShipDialog.svelte';
 	import TagPicker from '#lib/platform/TagPicker.svelte';
 	import { previewThumbnail } from '#lib/platform/thumbnail.ts';
 	import { PROJECT_MAX } from '#lib/project-form.ts';
+	import { MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
 	import { SUBMISSION_FIELDS } from '#lib/submission-fields.ts';
 	import check from '#lib/assets/images/platform/icon-check.svg?raw';
 	import eye from '#lib/assets/images/platform/icon-eye.svg?raw';
@@ -291,12 +293,17 @@
 										{#if step.key === 'build'}
 											<a class="button button--small" href="/tutorial">Try the tutorial</a>
 										{:else if step.key === 'ship'}
-											{#if !data.canShip}
-												<p class="step-note">Shipping is coming soon.</p>
+											{#if project.ship && !project.ship.decision}
+												<p class="step-note">Waiting for review.</p>
 											{:else}
-												<form method="post" action="?/ship" use:enhance>
-													<button class="button button--small">Ship it!</button>
-												</form>
+												{#if project.ship?.decision === 'sent_back'}
+													<p class="ship-sent-back"><strong>Sent back:</strong> {project.ship.reason}</p>
+												{/if}
+												{#if !data.canShip}
+													<p class="step-note">Shipping is coming soon.</p>
+												{:else}
+													<ShipDialog {project} label={project.ship ? 'Ship again' : 'Ship it!'} />
+												{/if}
 											{/if}
 										{:else}
 											{@const problem =
@@ -367,7 +374,8 @@
 									</div>
 								</details>
 								{#if open}{:else if step.key === 'ship'}
-									{#if !data.canShip}<p class="step-note">Shipping is coming soon.</p>{/if}
+									{#if project.ship && !project.ship.decision}<p class="step-note">Waiting for review.</p>
+									{:else if !data.canShip}<p class="step-note">Shipping is coming soon.</p>{/if}
 								{:else if step.key === 'build' && !step.done}
 									<a class="button button--small button--quiet step-open" href="/tutorial"> Try the tutorial </a>
 								{:else if !step.done}
@@ -572,7 +580,27 @@
 				{/snippet}
 			</InlineEdit>
 			{#if data.isAdmin}
-				<AdminMenu open={Boolean(form?.recheck || form?.slack)}>
+				<AdminMenu open={Boolean(form?.recheck || form?.slack || form?.review)}>
+					{#if project.ship?.decision === 'approved'}
+						<p>Approved: {project.ship.tokens} tokens, {project.ship.minutes} minutes</p>
+					{:else if project.ship?.decision === 'sent_back'}
+						<p>Sent back: {project.ship.reason}</p>
+					{:else if project.ship}
+						<form class="review-form" method="post" action="?/review" use:enhance={keep}>
+							<input type="hidden" name="decision" value="approved" />
+							<label>Minutes spent <input name="minutes" type="number" min="0" max={MINUTES_MAX} required /></label>
+							<label>Tokens <input name="tokens" type="number" min="0" max={TOKENS_MAX} value="1" required /></label>
+							<button class="review-button">Approve</button>
+						</form>
+						<form class="review-form" method="post" action="?/review" use:enhance={keep}>
+							<input type="hidden" name="decision" value="sent_back" />
+							<label>
+								Why, shown to the team <textarea name="reason" maxlength={REASON_MAX} rows="3" required></textarea>
+							</label>
+							<button class="review-button">Send back</button>
+						</form>
+						{#if form?.review}<p role="alert">{form.review}</p>{/if}
+					{/if}
 					{#if data.verifiedViews !== null}
 						<p>{data.verifiedViews} logged-in {data.verifiedViews === 1 ? 'viewer' : 'viewers'}</p>
 					{/if}
@@ -609,6 +637,39 @@
 <style>
 	.project-top {
 		padding-bottom: 1.5rem;
+	}
+	.ship-sent-back {
+		white-space: pre-line;
+	}
+	.review-form {
+		display: grid;
+		gap: 0.35rem;
+		padding: 0.5rem 0.75rem;
+	}
+	.review-form + .review-form {
+		border-top: 1px solid #c4dcef;
+	}
+	.review-form label {
+		display: grid;
+		gap: 0.15rem;
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 700;
+	}
+	.review-form :is(input, textarea),
+	.review-form .review-button {
+		width: 100%;
+		padding: 0.3rem 0.5rem;
+		border: 1px solid #8aa3bd;
+		border-radius: 0.4rem;
+		background: #fff;
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 400;
+	}
+	.review-form .review-button {
+		font-weight: 700;
+		text-align: center;
 	}
 	.reviewed-note {
 		margin: 0.25rem 0 1rem;

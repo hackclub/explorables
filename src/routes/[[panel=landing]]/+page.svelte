@@ -343,7 +343,7 @@
 					/>
 					<p class="landing-stickers-problem" role="alert">
 						{#if stickers?.duplicate}
-							<span>Already signed up. <a href="/status">Log in</a> to see or edit it.</span>
+							<span>Already signed up. <a href="/settings#signup">Log in</a> to see or edit it.</span>
 						{:else if stickers?.errors.email}
 							<span id="signup_email_error">{stickers.errors.email}</span>
 						{:else if stickers?.errors.project_link}

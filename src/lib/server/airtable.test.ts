@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
-import { createProject, createSignup, createUser } from '../../../tests/helpers/db.ts';
+import { addShip, createProject, createSignup, createUser } from '../../../tests/helpers/db.ts';
 import { syncAirtable } from './airtable.ts';
 import { db } from './db/index.ts';
 import { users, workshopSignups } from './db/schema.ts';
@@ -73,7 +73,8 @@ describe('the Airtable sync', () => {
 			welcomedAt: at('2026-12-14T23:00:00Z')
 		});
 		await createProject(ada.id, { shippedAt: at('2026-12-15T01:00:00Z'), exampleBy: 'Someone' });
-		await createProject(ada.id, { shippedAt: at('2026-12-16T01:00:00Z'), reviewedAt: new Date(), tokens: 2 });
+		const shipped = await createProject(ada.id, { shippedAt: at('2026-12-16T01:00:00Z') });
+		await addShip(shipped.id, { decision: 'approved', tokens: 2, createdAt: at('2026-12-16T01:00:00Z') });
 		await createProject(ada.id, { publicId: 'olddraft', shippedAt: null, createdAt: at('2026-12-14T23:00:00Z') });
 		await createProject(ada.id, {
 			publicId: 'newdraft',

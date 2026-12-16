@@ -4,13 +4,16 @@ import { newInviteCode } from './public-id.ts';
 
 export const TEAM_MAX = 3;
 
+// the team is settled once it ships, even while it waits for review
+const LOCKED = sql`(p.shipped_at is not null or exists (select 1 from ships s where s.project_id = p.id))`;
+
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** the draft's invite code, made on first ask */
 export async function inviteCodeFor(projectId: number) {
 	const [row] = await db.execute<{ invite_code: string }>(sql`
-		update projects set invite_code = coalesce(invite_code, ${newInviteCode()})
-		where id = ${projectId} and shipped_at is null
+		update projects p set invite_code = coalesce(invite_code, ${newInviteCode()})
+		where id = ${projectId} and not ${LOCKED}
 		returning invite_code`);
 	return row?.invite_code ?? null;
 }
@@ -28,7 +31,7 @@ export async function invitation(code: string) {
 		shipped: boolean;
 		members: { id: string; username: string; slackId: string | null }[];
 	}>(sql`
-		select p.id, p.public_id, p.title, p.shipped_at is not null as shipped,
+		select p.id, p.public_id, p.title, ${LOCKED} as shipped,
 			coalesce((select json_agg(json_build_object('id', u.id, 'username', u.username, 'slackId', u.slack_id)
 				order by u.id = p.created_by desc, pa.position, pa.created_at)
 				from project_authors pa join users u on u.id = pa.user_id where pa.project_id = p.id), '[]') as members
@@ -39,9 +42,9 @@ export async function invitation(code: string) {
 // locks the project so two joins can't both take the last seat
 async function lockDraft(tx: Tx, projectId: number) {
 	const [row] = await tx.execute<{ shipped: boolean; created_by: string | null; n: number }>(sql`
-		select shipped_at is not null as shipped, created_by,
+		select ${LOCKED} as shipped, p.created_by,
 			(select count(*)::int from project_authors where project_id = ${projectId}) as n
-		from projects where id = ${projectId} for update`);
+		from projects p where p.id = ${projectId} for update`);
 	return row;
 }
 
