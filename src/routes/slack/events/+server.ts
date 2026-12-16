@@ -1,5 +1,5 @@
 import { error, json, text } from '@sveltejs/kit';
-import { handleMessageEvent } from '#lib/server/comments.ts';
+import { handleMessageEvent, handleReactionEvent } from '#lib/server/comments.ts';
 import { verifySlackRequest } from '#lib/server/slack.ts';
 import type { RequestHandler } from './$types';
 
@@ -11,6 +11,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (payload.type === 'url_verification') return json({ challenge: payload.challenge });
 	if (payload.type === 'event_callback' && payload.event?.type === 'message') {
 		await handleMessageEvent(payload.event);
+	} else if (payload.type === 'event_callback' && /^reaction_(added|removed)$/.test(payload.event?.type)) {
+		await handleReactionEvent(payload.event);
 	}
 	return text('ok');
 };

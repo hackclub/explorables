@@ -59,6 +59,13 @@ input[type="text"].c-input_text.p-emoji_picker__input { border-radius: var(--sk6
 .p-emoji_picker__footer { background-color: var(--dt_color-ctr-sec); z-index: 151; border-top: 1px solid rgba(0, 0, 0, 0.15); flex: 0 0 auto; min-height: 60px; position: sticky; bottom: 0px; }
 .c-emoji__large { width: 32px; height: 32px; }
 .c-simple_emoji_picker_anchor { position: absolute; z-index: 1012; bottom: calc(100% + 4px); left: 8px; }
+.p-emoji_picker__list_scroller { height: 312px; overflow-y: auto; position: relative; }
+/* not always at the bottom of the screen like slack's composer, so it goes above, below, then beside, wherever it fits without scrolling the page */
+@position-try --emoji-picker-beside { margin: 0px 4px; position-area: right span-all; align-self: anchor-center; }
+@position-try --emoji-picker-beside-left { margin: 0px 4px; position-area: left span-all; align-self: anchor-center; }
+@supports (position-area: top) {
+	.c-simple_emoji_picker_anchor { position: fixed; inset: auto; margin: 4px 0px; position-area: top span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --emoji-picker-beside, --emoji-picker-beside-left; }
+}
 .p-emoji_picker__footer--previewing .p-emoji_picker__preview { opacity: 1; transition: opacity 0.1s ease-in; }
 .p-emoji_picker__preview { opacity: 0; padding: 0.3rem 0px 0px 0.7rem; transition: opacity 0.1s ease-in; }
 .p-emoji_picker__preview_text { background-color: var(--dt_color-ctr-sec); color: rgba(var(--sk_foreground_max_solid,97, 96, 97), 1); font-size: 0.9rem; line-height: 0.9rem; font-weight: var(--custom-font-weight-bold,700); float: left; text-overflow: ellipsis; white-space: nowrap; width: 250px; padding: 0.6rem 0.7rem 0.8rem 0px; display: block; overflow: hidden; }

@@ -9,10 +9,17 @@
 	let failed = $state(false);
 </script>
 
-<span class="platform-avatar" style:--size={size} style:background={color} aria-hidden="true">
-	{username.slice(0, 1).toUpperCase()}
+<!-- the letter only stands in when there's no picture, so a loading one never flashes the wrong face -->
+<span
+	class="platform-avatar"
+	style:--size={size}
+	style:background={slackId && !failed ? undefined : color}
+	aria-hidden="true"
+>
 	{#if slackId && !failed}
-		<img src="https://cachet.hackclub.com/users/{slackId}/r" alt="" loading="lazy" onerror={() => (failed = true)} />
+		<img src="/avatars/{slackId}" alt="" onerror={() => (failed = true)} />
+	{:else}
+		{username.slice(0, 1).toUpperCase()}
 	{/if}
 </span>
 
@@ -27,6 +34,7 @@
 		height: var(--size);
 		border: 2px solid var(--ink);
 		border-radius: 50%;
+		background: color-mix(in srgb, var(--ink) 8%, #fff);
 		color: #fff;
 		font-family: var(--font-heading);
 		font-size: calc(var(--size) * 0.45);

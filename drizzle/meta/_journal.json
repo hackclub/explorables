@@ -113,6 +113,20 @@
       "when": 1797441818295,
       "tag": "0015_bio_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797452592848,
+      "tag": "0016_comment_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797455624894,
+      "tag": "0017_slack_avatars",
+      "breakpoints": true
     }
   ]
 }

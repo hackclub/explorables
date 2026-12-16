@@ -16,7 +16,8 @@
 .c-emoji--inline::after { content: "​" / ""; }
 .c-member_slug--link, .c-member_slug--mention { border-radius: var(--sk6-radius-small,2px); padding: 1px 2px; }
 pre .c-member_slug--link, pre .c-member_slug--mention, code .c-member_slug--link, code .c-member_slug--mention { padding: 0px; }
-.c-member_slug--link { color: var(--dt_color-content-hgl-1); background-color: var(--dt_color-surf-hgl-1); }
+.c-member_slug--link { color: var(--dt_color-content-hgl-1); background-color: var(--dt_color-surf-hgl-1); text-decoration: none; }
+.c-member_slug--link:hover { color: rgba(var(--sk_highlight_hover,11, 76, 140), 1); background-color: rgba(var(--sk_highlight_accent,29, 155, 209), .2); text-decoration: none; }
 .c-member_slug--mention { background-color: var(--dt_color-surf-hgl-3); }
 .c-mrkdwn__broadcast--mention, .c-mrkdwn__user_group--link { border-radius: var(--sk6-radius-small,2px); padding: 1px 2px; }
 pre .c-mrkdwn__broadcast--mention, pre .c-mrkdwn__user_group--link, code .c-mrkdwn__broadcast--mention, code .c-mrkdwn__user_group--link { padding: 0px; }
@@ -122,3 +123,12 @@ pre .c-mrkdwn__broadcast--mention, pre .c-mrkdwn__user_group--link, code .c-mrkd
 
 /* every is-inline icon carries data-5jx, which keeps the utility scoped and outranks [data-5jx] */
 [data-5jx].is-inline { vertical-align: -0.125em; display: inline-block; }
+.c-reaction_bar { margin: 4px 0px 0px; }
+/* the button is a fixed hit area and its face is slack's pill, so the face can change without moving the edges */
+.c-reaction { cursor: pointer; vertical-align: top; background: none; border: 0px; margin: 0px 8px 4px 0px; padding: 0px; display: inline-flex; }
+.c-reaction__face { font-size: var(--sk6-type-size-micro,12px); background-color: var(--dt_color-surf-pry); height: 24px; color: var(--dt_color-content-pry); border-radius: 9999px; justify-content: center; align-items: center; gap: 4px; padding-inline: 8px; line-height: 1; display: inline-flex; }
+.c-reaction:hover .c-reaction__face { box-shadow: 0 0 0 1px var(--dt_color-otl-pry); background-color: rgba(0, 0, 0, 0); }
+.c-reaction:disabled { cursor: default; }
+.c-reaction:disabled .c-reaction__face { box-shadow: none; }
+.c-reaction--reacted .c-reaction__face, .c-reaction--reacted:is(:hover, :focus) .c-reaction__face { font-weight: var(--custom-font-weight-bold,700); color: var(--dt_color-content-hgl-1); background-color: var(--dt_color-base-hgl-1); box-shadow: 0 0 0 1px var(--dt_color-base-inv-hgl-1); }
+.c-reaction .c-emoji__small { width: 16px; height: 16px; }

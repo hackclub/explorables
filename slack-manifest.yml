@@ -1,3 +1,4 @@
+# https://app.slack.com/app-settings/T0266FRGM/A0CPAQW10SW/app-manifest
 display_information:
   name: Explorables
   description: https://explorables.hackclub.com
@@ -12,6 +13,7 @@ oauth_config:
   scopes:
     user:
       - chat:write
+      - reactions:write
     bot:
       - chat:write
       - channels:history
@@ -22,12 +24,15 @@ oauth_config:
       - groups:write.invites
       - users:read
       - emoji:read
+      - reactions:read
   pkce_enabled: false
 settings:
   event_subscriptions:
     bot_events:
       - message.channels
       - message.groups
+      - reaction_added
+      - reaction_removed
     request_url: https://explorables.hackclub.com/slack/events
   org_deploy_enabled: false
   socket_mode_enabled: false

@@ -250,6 +250,9 @@ export const projectViews = pgTable(
 );
 
 // replies in a project's Slack thread, kept current by Slack's events
+/** a Slack reaction: who reacted, and how many did when Slack stopped listing them */
+export type Reaction = { name: string; users: string[]; count: number };
+
 export const comments = pgTable(
 	'comments',
 	{
@@ -261,6 +264,7 @@ export const comments = pgTable(
 		slackUserId: text('slack_user_id').notNull(),
 		text: text('text').notNull().default(''),
 		blocks: jsonb('blocks').$type<unknown[]>(),
+		reactions: jsonb('reactions').$type<Reaction[]>().notNull().default([]),
 		editedAt: timestamptz('edited_at'),
 		deletedAt: timestamptz('deleted_at'),
 		createdAt: timestamptz('created_at').notNull(),
@@ -273,6 +277,13 @@ export const comments = pgTable(
 export const slackUsers = pgTable('slack_users', {
 	slackId: text('slack_id').primaryKey(),
 	name: text('name').notNull(),
+	updatedAt: timestamptz('updated_at').notNull().defaultNow()
+});
+
+// each Slack user's small profile picture on Slack's CDN, served through /avatars
+export const slackAvatars = pgTable('slack_avatars', {
+	slackId: text('slack_id').primaryKey(),
+	url: text('url').notNull(),
 	updatedAt: timestamptz('updated_at').notNull().defaultNow()
 });
 

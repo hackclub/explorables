@@ -4,12 +4,15 @@
 	import '#lib/slack/styles/composer.css';
 	import '#lib/slack/styles/autocomplete.css';
 	import '#lib/slack/styles/emoji-picker.css';
+	import '#lib/platform/slack-ui.css';
 	import { onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import Avatar from '#lib/platform/Avatar.svelte';
+	import CommentReactions from '#lib/platform/CommentReactions.svelte';
 	import { reportError } from '#lib/report-error.ts';
 	import type { CommentThread } from '#lib/server/comments.ts';
+	import type { Reaction } from '#lib/server/db/schema.ts';
 	import SlackComposer, { loadComposer } from '#lib/slack/composer/SlackComposer.svelte';
 	import type { SlackComposerPayload } from '#lib/slack/composer/types.ts';
 	import type { SlackDirectory } from '#lib/slack/shared/directory.ts';
@@ -23,11 +26,26 @@
 	}: {
 		publicId: string;
 		initial: CommentThread;
-		slack: { canConnect: boolean; connected: boolean };
+		slack: { canConnect: boolean; connected: boolean; thread: string | null };
 	} = $props();
 
+	// what the server last said, and reactions it hasn't confirmed yet, drawn on top so a stale update can't undo a click
 	// svelte-ignore state_referenced_locally
-	let thread = $state(initial);
+	let server = $state(initial);
+	const pending = new SvelteMap<string, { ts: string; name: string; on: boolean }>();
+	const sending = new Set<string>();
+	const thread = $derived.by(() => {
+		const mine = me?.slackId;
+		if (!mine || !pending.size) return server;
+		return {
+			...server,
+			comments: server.comments.map((c) => {
+				let reactions = c.reactions;
+				for (const p of pending.values()) if (p.ts === c.ts) reactions = toggled(reactions, p.name, mine, p.on);
+				return reactions === c.reactions ? c : { ...c, reactions };
+			})
+		};
+	});
 	// svelte-ignore state_referenced_locally
 	let connected = $state(slack.connected);
 	let editing: string | null = $state(null);
@@ -39,12 +57,13 @@
 	const foundEmoji = new SvelteMap<string, string>();
 
 	const me = $derived(page.data.me);
+	const canReact = $derived(Boolean(me?.slackId && connected));
 	const endpoint = $derived(`/projects/${publicId}/comments`);
 	const back = $derived(encodeURIComponent(page.url.pathname));
 
 	onMount(() => {
 		const events = new EventSource(endpoint);
-		events.onmessage = (event) => (thread = JSON.parse(event.data));
+		events.onmessage = (event) => (server = JSON.parse(event.data));
 		return () => events.close();
 	});
 
@@ -76,7 +95,7 @@
 			const response = await fetch(`${endpoint}/people?q=${encodeURIComponent(query)}`);
 			const people: { id: string; name: string }[] = response.ok ? await response.json() : [];
 			for (const person of people) found.set(person.id, person.name);
-			return people.map((person) => ({ ...person, avatarUrl: `https://cachet.hackclub.com/users/${person.id}/r` }));
+			return people.map((person) => ({ ...person, avatarUrl: `/avatars/${person.id}` }));
 		},
 		slugifyUrls: async (urls) => {
 			const query = new URLSearchParams(urls.map((u) => ['slugs', u]));
@@ -96,7 +115,7 @@
 				problem = result.message ?? "Couldn't reach Slack.";
 				return false;
 			}
-			thread = result;
+			server = result;
 			return true;
 		} catch (error) {
 			reportError('comments', error);
@@ -122,6 +141,60 @@
 		if (saved) editing = null;
 		return saved;
 	}
+	// shows the reaction right away and leaves the box alone; one request per reaction at a time, always for the latest click
+	function react(ts: string, name: string, on: boolean) {
+		const key = `${ts} ${name}`;
+		pending.set(key, { ts, name, on });
+		if (!sending.has(key)) void sync(key);
+	}
+	async function sync(key: string) {
+		sending.add(key);
+		problem = null;
+		const mine = me?.slackId;
+		try {
+			for (let want = pending.get(key); want; want = pending.get(key)) {
+				const confirmed = server.comments
+					.find((c) => c.ts === want?.ts)
+					?.reactions.some((r) => r.name === want?.name && mine && r.users.includes(mine));
+				if (Boolean(confirmed) !== want.on) {
+					const response = await fetch(endpoint, {
+						method: 'PUT',
+						body: JSON.stringify({ ts: want.ts, reaction: want.name, on: want.on })
+					});
+					const result = await response.json().catch(() => ({}));
+					if (!response.ok) {
+						if (result.problem === 'reconnect') connected = false;
+						problem = result.message ?? "Couldn't reach Slack.";
+						pending.delete(key);
+						return;
+					}
+					server = result;
+				}
+				// settled unless another click came in while this one was on its way
+				if (pending.get(key) === want) pending.delete(key);
+			}
+		} catch (error) {
+			reportError('reactions', error);
+			problem = "Couldn't reach Slack.";
+			pending.delete(key);
+		} finally {
+			sending.delete(key);
+		}
+	}
+	function toggled(list: Reaction[], name: string, user: string, on: boolean): Reaction[] {
+		const found = list.find((r) => r.name === name);
+		if (on === Boolean(found?.users.includes(user))) return list;
+		if (on && !found) return [...list, { name, users: [user], count: 1 }];
+		return list
+			.map((r) =>
+				r.name !== name
+					? r
+					: on
+						? { ...r, users: [...r.users, user], count: r.count + 1 }
+						: { ...r, users: r.users.filter((u) => u !== user), count: r.count - 1 }
+			)
+			.filter((r) => r.count > 0);
+	}
 	async function remove(ts: string) {
 		if (await send('DELETE', { ts })) confirming = null;
 	}
@@ -142,7 +215,11 @@
 {/snippet}
 
 <section class="explorables-comments" aria-labelledby="comments-heading">
-	<h2 id="comments-heading">Comments</h2>
+	<h2 id="comments-heading">
+		Comments{#if slack.thread}<a class="comments-slack" href={slack.thread} target="_blank" rel="noopener">
+				Open in Slack
+			</a>{/if}
+	</h2>
 	<SlackDirectoryProvider {directory}>
 		{#if thread.comments.length}
 			<ul class="comment-list">
@@ -157,9 +234,20 @@
 								{:else}
 									<span class="comment-name">{comment.name ?? 'Slack user'}</span>
 								{/if}
-								{#if mine && editing !== comment.ts}
+								{#if (mine || canReact) && editing !== comment.ts}
 									<div class={['comment-actions', { open: confirming === comment.ts }]}>
-										{#if confirming === comment.ts}
+										{#if canReact && confirming !== comment.ts}
+											<CommentReactions
+												reactions={[]}
+												names={thread.names}
+												emoji={thread.emoji}
+												me={me?.slackId ?? null}
+												canReact
+												head
+												onToggle={(name, on) => react(comment.ts, name, on)}
+											/>
+										{/if}
+										{#if mine && confirming === comment.ts}
 											<button
 												type="button"
 												class="comment-action danger"
@@ -169,7 +257,7 @@
 												Delete
 											</button>
 											<button type="button" class="comment-action" onclick={() => (confirming = null)}>Cancel</button>
-										{:else}
+										{:else if mine}
 											<button
 												type="button"
 												class="comment-action"
@@ -187,7 +275,7 @@
 							</div>
 							{#if editing === comment.ts}
 								<SlackComposer
-									class="comment-composer"
+									class="comment-composer platform-slack-ui"
 									initialBlocks={hasBlocks(comment.blocks) ? (comment.blocks as never) : plainBlocks(comment.text)}
 									broadcastKeywords={false}
 									disabled={busy}
@@ -209,6 +297,16 @@
 							{:else}
 								<div class="comment-text">{@html comment.html}</div>
 							{/if}
+							{#if comment.reactions.length}
+								<CommentReactions
+									reactions={comment.reactions}
+									names={thread.names}
+									emoji={thread.emoji}
+									me={me?.slackId ?? null}
+									{canReact}
+									onToggle={(name, on) => react(comment.ts, name, on)}
+								/>
+							{/if}
 						</div>
 					</li>
 				{/each}
@@ -228,7 +326,7 @@
 			{/if}
 		{:else}
 			<SlackComposer
-				class="comment-composer"
+				class="comment-composer platform-slack-ui"
 				placeholder="Add a comment"
 				broadcastKeywords={false}
 				disabled={busy}
@@ -248,6 +346,12 @@
 	h2 {
 		margin: 0 0 1rem;
 		font-size: 1.375rem;
+	}
+	/* like View all on a profile's project row */
+	.comments-slack {
+		margin-left: 0.75rem;
+		font: 700 1rem var(--font-body);
+		white-space: nowrap;
 	}
 	.comment-list {
 		display: grid;
@@ -294,8 +398,7 @@
 	.comment-text :global(a.c-link:has(> .p-rich_text_slug)) {
 		text-decoration: none;
 	}
-	.comment-text :global(a.c-link:not(.c-member_slug, :has(> .p-rich_text_slug))),
-	.explorables-comments :global(.ql-editor a) {
+	.comment-text :global(a.c-link:not(.c-member_slug, :has(> .p-rich_text_slug))) {
 		color: var(--blue);
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
@@ -319,7 +422,59 @@
 			opacity: 1;
 		}
 	}
-	.comment-action {
+	.explorables-comments :global(.comment-reaction-picker) {
+		position: relative;
+	}
+	/* slack's reactions as the site's small buttons: rounded like Edit, gray for others and blue once yours */
+	.explorables-comments :global(.c-reaction__face) {
+		--face: color-mix(in srgb, var(--ink) 7%, #fff);
+		gap: 0.35rem;
+		height: 1.875rem;
+		padding-inline: 0.4375rem 0.35rem;
+		border-radius: 0.5rem;
+		background: var(--face);
+		color: var(--ink);
+		font-family: var(--font-body);
+		font-size: 0.9375rem;
+		font-weight: 700;
+	}
+	.explorables-comments :global(.c-reaction:hover .c-reaction__face) {
+		background: var(--face);
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 40%, #fff);
+	}
+	.explorables-comments :global(.c-reaction--reacted .c-reaction__face),
+	.explorables-comments :global(.c-reaction--reacted:is(:hover, :focus) .c-reaction__face) {
+		--face: var(--blue);
+		color: #fff;
+		box-shadow: none;
+	}
+	.explorables-comments :global(.c-reaction--reacted:hover .c-reaction__face) {
+		box-shadow: inset 0 0 0 2px var(--navy);
+	}
+	.explorables-comments :global(.c-reaction:disabled .c-reaction__face) {
+		box-shadow: none;
+	}
+	.explorables-comments :global(.comment-reactors) {
+		display: inline-flex;
+		align-items: center;
+	}
+	/* a thin ring in the pill's own color keeps overlapping avatars apart, instead of the usual ink outline */
+	.explorables-comments :global(.comment-reactors .platform-avatar) {
+		border: 0;
+		box-shadow: 0 0 0 1.5px var(--face);
+	}
+	.explorables-comments :global(.comment-reactors .platform-avatar + .platform-avatar) {
+		margin-left: -0.375rem;
+	}
+	.explorables-comments :global(.comment-reactors-more) {
+		margin-left: 0.25rem;
+		font-size: 0.75rem;
+	}
+	.explorables-comments :global(.c-reaction .c-emoji__small) {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	.explorables-comments :global(.comment-action) {
 		padding: 0.25rem 0.6rem;
 		border: 0;
 		border-radius: 0.5rem;
@@ -330,10 +485,10 @@
 		font-weight: 700;
 		cursor: pointer;
 	}
-	.comment-action:hover {
+	.explorables-comments :global(.comment-action:hover) {
 		background: var(--light-blue);
 	}
-	.comment-action.danger {
+	.explorables-comments :global(.comment-action.danger) {
 		background: var(--magenta);
 		color: #fff;
 	}
@@ -341,183 +496,6 @@
 		margin: 0.75rem 0 0;
 		color: var(--magenta);
 		font-weight: 700;
-	}
-	.explorables-comments :global(.comment-composer.c-wysiwyg_container) {
-		border: 2px solid var(--ink);
-		border-radius: var(--radius);
-		background: #fff;
-		box-shadow: none;
-	}
-	.explorables-comments :global(.comment-composer .c-wysiwyg_container__formatting) {
-		border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
-		background: var(--light-blue);
-	}
-	.explorables-comments :global(.comment-composer .c-icon_button[aria-pressed='true']) {
-		background: var(--blue);
-		color: #fff;
-	}
-	.explorables-comments :global(.comment-composer .c-wysiwyg_container__footer) {
-		align-items: center;
-		padding: 0.25rem 0.75rem 0.5rem 0.625rem;
-	}
-	.explorables-comments
-		:global(.comment-composer :is(.c-wysiwyg_container__toolbar_buttons, .c-wysiwyg_container__suffix)) {
-		padding: 0;
-	}
-	.explorables-comments :global(.comment-composer .c-wysiwyg_container__suffix .platform-button) {
-		padding: 0.5rem 0.9rem;
-		font-size: 1rem;
-	}
-	.explorables-comments :global(.comment-composer.c-wysiwyg_container--input_focused) {
-		outline: 3px solid var(--sky-blue);
-		outline-offset: 1px;
-	}
-	.explorables-comments :global(.comment-composer .c-wysiwyg_container__suffix) {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.explorables-comments :global(.c-dialog__content) {
-		border: 2px solid var(--ink);
-		border-radius: 1rem;
-		background: #fff;
-		box-shadow: 8px 8px 0 var(--navy);
-		font-family: var(--font-body);
-	}
-	.explorables-comments :global(:is(.c-dialog__header, .c-dialog__footer)) {
-		background: none;
-	}
-	.explorables-comments :global(.c-dialog__title) {
-		font-size: 1.375rem;
-		font-weight: 700;
-	}
-	.explorables-comments :global(.c-dialog__close:hover) {
-		background: var(--light-blue);
-	}
-	.explorables-comments :global(.c-dialog .c-label__text) {
-		font-size: 1rem;
-		font-weight: 700;
-	}
-	.explorables-comments :global(.c-dialog input.c-input_text) {
-		padding: 0.6rem 0.75rem;
-		border: 2px solid var(--ink);
-		border-radius: 0.5rem;
-		box-shadow: none;
-		font: inherit;
-		font-size: 1rem;
-		font-weight: 400;
-	}
-	.explorables-comments :global(.c-dialog input.c-input_text:focus) {
-		outline: 3px solid var(--sky-blue);
-		outline-offset: 1px;
-		box-shadow: none;
-	}
-	.explorables-comments :global(.c-dialog__footer_buttons) {
-		align-items: center;
-		gap: 0.75rem;
-	}
-	.explorables-comments :global(.c-dialog__footer_buttons .platform-button) {
-		margin: 0;
-	}
-	.explorables-comments :global(.c-dialog__go:disabled) {
-		opacity: 0.5;
-		cursor: default;
-	}
-	/* the composer's rules are layered, so the site's unlayered img reset beats them */
-	.explorables-comments :global(.ql-editor img.emoji) {
-		display: inline;
-	}
-	.explorables-comments :global(.p-composer__body) {
-		flex-wrap: wrap;
-	}
-	.explorables-comments :global(:is(.c-menu.p-emoji_picker, .c-texty_autocomplete, [data-qa='p-composer-menu'])) {
-		overflow: hidden;
-		border: 2px solid var(--ink);
-		border-radius: var(--radius);
-		background: #fff;
-		box-shadow: 6px 6px 0 var(--navy);
-		font-family: var(--font-body);
-	}
-	.explorables-comments :global(.c-menu.p-emoji_picker) {
-		width: calc(361px + 4px);
-	}
-	.explorables-comments :global(.c-menu.p-emoji_picker .c-tabs__tab:is(.c-tabs__tab--active, :hover, :active)),
-	.explorables-comments :global(.p-emoji_picker__list_item:hover),
-	.explorables-comments
-		:global(
-			.c-texty_autocomplete__result:is(
-				.c-texty_autocomplete__result--selected,
-				.c-texty_autocomplete__result--pseudo-selected
-			)
-		) {
-		background: var(--light-blue);
-	}
-	.explorables-comments :global(.p-emoji_picker input.p-emoji_picker__input) {
-		border: 2px solid var(--ink);
-		border-radius: 0.5rem;
-		box-shadow: none;
-		font: inherit;
-	}
-	.explorables-comments :global(.p-emoji_picker input.p-emoji_picker__input:focus) {
-		outline: 3px solid var(--sky-blue);
-		outline-offset: 1px;
-		box-shadow: none;
-	}
-	.explorables-comments :global(.c-menu.p-emoji_picker .p-emoji_picker__group_tabs-menu) {
-		display: flex;
-		gap: 2px;
-		margin: 0;
-		padding: 0.5rem 0.5rem 0;
-	}
-	.explorables-comments :global(.c-menu.p-emoji_picker .c-tabs__tab) {
-		display: grid;
-		flex: 1 1 0;
-		place-items: center;
-		height: 2rem;
-		margin: 0;
-		padding: 0;
-		border-radius: 0.5rem;
-		color: var(--ink);
-	}
-	.explorables-comments :global(.c-menu.p-emoji_picker .c-tabs__tab_content) {
-		display: grid;
-		place-items: center;
-	}
-	.explorables-comments :global(.c-menu.p-emoji_picker .p-emoji_picker__input_container) {
-		padding: 0.5rem 0.75rem;
-	}
-	.explorables-comments :global(.p-emoji_picker__preview_text) {
-		background: none;
-		color: var(--ink);
-		font-family: var(--font-body);
-	}
-	.explorables-comments :global(.p-emoji_picker__preview_aliases) {
-		color: rgb(0 0 0 / 60%);
-	}
-	.explorables-comments :global([data-qa='p-composer-menu'] .c-menu_item__button) {
-		color: var(--ink);
-		font-family: var(--font-body);
-	}
-	.explorables-comments :global([data-qa='p-composer-menu'] .c-menu_item__button:is(:hover, :focus-visible)) {
-		background: var(--light-blue);
-		color: var(--ink);
-	}
-	.explorables-comments :global(.p-emoji_picker__heading) {
-		background: #fff;
-		font-family: var(--font-body);
-		font-weight: 700;
-	}
-	.explorables-comments :global(.p-emoji_picker__footer) {
-		border-top: 2px solid var(--light-blue);
-		background: #fff;
-	}
-	@media (width < 25rem) {
-		.explorables-comments :global(.c-simple_emoji_picker_anchor) {
-			left: 0;
-		}
-		.explorables-comments :global(.p-emoji_picker) {
-			zoom: 0.8;
-		}
 	}
 	.comment-main :global(.comment-composer) {
 		margin-top: 0.35rem;

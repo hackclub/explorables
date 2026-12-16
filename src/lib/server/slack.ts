@@ -94,7 +94,7 @@ export function slackTeamId(): Promise<string> {
 export async function slackAuthorizeUrl(redirectUri: string, state: string) {
 	const url = new URL('/oauth/v2/authorize', SLACK_API_URL);
 	url.searchParams.set('client_id', SLACK_CLIENT_ID ?? '');
-	url.searchParams.set('user_scope', 'chat:write');
+	url.searchParams.set('user_scope', 'chat:write,reactions:write');
 	url.searchParams.set('redirect_uri', redirectUri);
 	url.searchParams.set('state', state);
 	url.searchParams.set('team', await slackTeamId());

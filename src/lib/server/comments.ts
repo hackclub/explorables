@@ -3,7 +3,7 @@ import { render } from 'svelte/server';
 import { SLACK_COMMENTS_CHANNEL } from '$app/env/private';
 import CommentBody from './CommentBody.svelte';
 import { db } from './db/index.ts';
-import { comments, projects, slackUsers, users } from './db/schema.ts';
+import { comments, projects, type Reaction, slackUsers, users } from './db/schema.ts';
 import { commentsConfigured, customEmoji, openToken, publicChannels, SlackError, slack } from './slack.ts';
 import { loadCard, sendCard } from './thread-card.ts';
 
@@ -16,6 +16,7 @@ export type Comment = {
 	text: string;
 	blocks: unknown[] | null;
 	html: string;
+	reactions: Reaction[];
 };
 export type CommentThread = {
 	comments: Comment[];
@@ -36,6 +37,7 @@ type SlackMessage = {
 	thread_ts?: string;
 	subtype?: string;
 	edited?: { ts: string };
+	reactions?: { name: string; users?: string[]; count?: number }[];
 };
 
 const tsDate = (ts: string) => new Date(Number(ts) * 1000);
@@ -102,10 +104,11 @@ export async function listComments(projectId: number, viewer: string | null): Pr
 		slack_user_id: string;
 		text: string;
 		blocks: unknown[] | null;
+		reactions: Reaction[];
 		username: string | null;
 		slack_name: string | null;
 	}>(sql`
-		select c.ts, c.slack_user_id, c.text, c.blocks, u.username, su.name as slack_name
+		select c.ts, c.slack_user_id, c.text, c.blocks, c.reactions, u.username, su.name as slack_name
 		from comments c
 		left join lateral (select username from users where slack_id = c.slack_user_id and welcomed_at is not null order by welcomed_at limit 1) u on true
 		left join slack_users su on su.slack_id = c.slack_user_id
@@ -117,11 +120,22 @@ export async function listComments(projectId: number, viewer: string | null): Pr
 		name: row.username ?? row.slack_name,
 		username: row.username,
 		text: row.text,
-		blocks: row.blocks
+		blocks: row.blocks,
+		reactions: row.reactions
 	}));
 	const authors = Object.fromEntries(list.map((c) => [c.slackUserId, c.name ?? undefined]));
-	const { html, names, emoji, channels } = await renderSlackText(list, viewer, authors);
-	return { comments: list.map((comment, i) => ({ ...comment, html: html[i] })), names, emoji, channels };
+	const reactions = list.flatMap((c) => c.reactions);
+	const [{ html, names, emoji, channels }, reactors, reactionEmoji] = await Promise.all([
+		renderSlackText(list, viewer, authors),
+		displayNames([...new Set(reactions.flatMap((r) => r.users))]),
+		emojiUrls(new Set(reactions.map((r) => r.name.split('::')[0])))
+	]);
+	return {
+		comments: list.map((comment, i) => ({ ...comment, html: html[i] })),
+		names: { ...reactors.names, ...names },
+		emoji: { ...reactionEmoji, ...emoji },
+		channels
+	};
 }
 
 type SlackText = { text: string; blocks: unknown[] | null };
@@ -326,9 +340,15 @@ export async function searchPeople(channel: string, query: string) {
 
 const notifyComments = (projectId: number) => db.execute(sql`select pg_notify('comments', ${String(projectId)})`);
 
-async function saveMessage(projectId: number, message: SlackMessage, { notify = true } = {}) {
+const readReactions = (list: SlackMessage['reactions'] = []): Reaction[] =>
+	list.map(({ name, users = [], count }) => ({ name, users, count: count ?? users.length }));
+
+/** `complete` when the message is the whole truth, so no reactions means none, as from conversations.replies */
+async function saveMessage(projectId: number, message: SlackMessage, { notify = true, complete = false } = {}) {
 	if (!message.user) return;
+	const reactions = message.reactions || complete ? { reactions: readReactions(message.reactions) } : {};
 	const values = {
+		...reactions,
 		text: message.text ?? '',
 		blocks: message.blocks ?? null,
 		editedAt: message.edited ? tsDate(message.edited.ts) : null,
@@ -339,7 +359,8 @@ async function saveMessage(projectId: number, message: SlackMessage, { notify = 
 		.insert(comments)
 		.values({ projectId, ts: message.ts, slackUserId: message.user, createdAt: tsDate(message.ts), ...values })
 		.onConflictDoUpdate({ target: [comments.projectId, comments.ts], set: values });
-	await learnNames(new Set([message.user]));
+	const reactors = (message.reactions ?? []).flatMap((r) => r.users ?? []).slice(0, 50);
+	await learnNames(new Set([message.user, ...reactors]));
 	await learnMentionedNames(values);
 	if (notify) await notifyComments(projectId);
 }
@@ -386,8 +407,67 @@ export async function handleMessageEvent(event: {
 		if (project) await markDeleted(project.id, event.deleted_ts);
 	} else if (SHOWN_SUBTYPES.has(event.subtype) && isReply(event)) {
 		const project = await threadProject(event.channel, event.thread_ts);
-		if (project) await saveMessage(project.id, event);
+		if (project) await saveMessage(project.id, event, { complete: true });
 	}
+}
+
+function toggleReaction(list: Reaction[], name: string, user: string, on: boolean): Reaction[] {
+	const found = list.find((r) => r.name === name);
+	if (on && found?.users.includes(user)) return list;
+	if (!on && !found?.users.includes(user)) return list;
+	if (on && !found) return [...list, { name, users: [user], count: 1 }];
+	return list
+		.map((r) =>
+			r.name !== name
+				? r
+				: on
+					? { ...r, users: [...r.users, user], count: r.count + 1 }
+					: { ...r, users: r.users.filter((u) => u !== user), count: r.count - 1 }
+		)
+		.filter((r) => r.count > 0);
+}
+
+async function applyReaction(channel: string, ts: string, name: string, user: string, on: boolean) {
+	const rows = await db
+		.select({ id: comments.id, projectId: comments.projectId, reactions: comments.reactions })
+		.from(comments)
+		.innerJoin(projects, eq(projects.id, comments.projectId))
+		.where(and(eq(projects.slackChannel, channel), eq(comments.ts, ts)));
+	for (const row of rows) {
+		const next = toggleReaction(row.reactions, name, user, on);
+		if (next === row.reactions) continue;
+		await db.update(comments).set({ reactions: next, updatedAt: new Date() }).where(eq(comments.id, row.id));
+		await learnNames(new Set([user]));
+		await notifyComments(row.projectId);
+	}
+}
+
+// our own reactions come back from Slack as events, in any order; for a moment after a click, one that disagrees with it is an echo of an earlier click
+const lastClick = new Map<string, { on: boolean; at: number }>();
+const ECHO_MS = 10_000;
+
+function rememberClick(key: string, on: boolean) {
+	if (lastClick.size > 5000) lastClick.clear();
+	lastClick.set(key, { on, at: Date.now() });
+}
+
+function isStaleEcho(key: string, on: boolean) {
+	const click = lastClick.get(key);
+	return Boolean(click && Date.now() - click.at < ECHO_MS && click.on !== on);
+}
+
+/** applies a reaction_added or reaction_removed event to the comment it's on, if any */
+export async function handleReactionEvent(event: {
+	type: string;
+	user?: string;
+	reaction?: string;
+	item?: { type?: string; channel?: string; ts?: string };
+}) {
+	const { item, user, reaction } = event;
+	if (item?.type !== 'message' || !item.channel || !item.ts || !user || !reaction) return;
+	const on = event.type === 'reaction_added';
+	if (isStaleEcho(`${item.channel} ${item.ts} ${reaction} ${user}`, on)) return;
+	await applyReaction(item.channel, item.ts, reaction, user, on);
 }
 
 /** reads the whole thread again from Slack, for when events were missed */
@@ -403,7 +483,7 @@ export async function resyncComments(project: Thread) {
 		for (const message of page.messages) {
 			if (message.ts === project.slackThreadTs || !message.user) continue;
 			seen.push(message.ts);
-			await saveMessage(project.id, message, { notify: false });
+			await saveMessage(project.id, message, { notify: false, complete: true });
 		}
 		cursor = page.response_metadata?.next_cursor || undefined;
 	} while (cursor);
@@ -519,30 +599,60 @@ async function asUser<T>(
 type Account = { id: string; slackId: string | null; slackToken: string | null };
 type ReadyThread = Thread & { slackChannel: string; slackThreadTs: string };
 
+// people have to be in a channel to post or react in it, so the bot adds them and it runs again
+async function asMember<T>(project: ReadyThread, account: Account, run: () => Promise<T>): Promise<T> {
+	return run().catch(async (error) => {
+		if (!(error instanceof SlackError) || !['not_in_channel', 'channel_not_found'].includes(error.code)) throw error;
+		const invited = await slack('conversations.invite', {
+			channel: project.slackChannel,
+			users: account.slackId ?? ''
+		}).then(
+			() => true,
+			(inviteError) => {
+				// the bot's problem, not theirs, so their token stays
+				console.error('inviting a commenter failed', inviteError);
+				return false;
+			}
+		);
+		if (!invited) throw error;
+		return run();
+	});
+}
+
 export function postComment(project: ReadyThread, account: Account, payload: CommentPayload) {
 	return asUser(account, async (token) => {
 		// a plain-text post has no blocks, so Slack formats its mrkdwn
 		const content = payload.blocks.length ? payload : { text: payload.text };
 		const args = { channel: project.slackChannel, thread_ts: project.slackThreadTs, ...content };
-		const post = () => slack<{ message: SlackMessage }>('chat.postMessage', args, token);
-		const posted = await post().catch(async (error) => {
-			// people have to be in a channel to post in it, so the bot adds them
-			if (!(error instanceof SlackError) || !['not_in_channel', 'channel_not_found'].includes(error.code)) throw error;
-			const invited = await slack('conversations.invite', {
-				channel: project.slackChannel,
-				users: account.slackId ?? ''
-			}).then(
-				() => true,
-				(inviteError) => {
-					// the bot's problem, not theirs, so their token stays
-					console.error('inviting a commenter failed', inviteError);
-					return false;
-				}
-			);
-			if (!invited) throw error;
-			return post();
-		});
-		await saveMessage(project.id, { ...posted.message, thread_ts: project.slackThreadTs });
+		const posted = await asMember(project, account, () =>
+			slack<{ message: SlackMessage }>('chat.postMessage', args, token)
+		);
+		await saveMessage(project.id, { ...posted.message, thread_ts: project.slackThreadTs }, { complete: true });
+		return null;
+	});
+}
+
+export const REACTION_NAME = /^[a-z0-9_+'-]{1,80}(::skin-tone-[2-6])?$/;
+
+/** adds or removes the account's reaction on a comment, as them */
+export async function reactToComment(project: ReadyThread, account: Account, ts: string, name: string, on: boolean) {
+	const [row] = await db
+		.select({ id: comments.id })
+		.from(comments)
+		.where(and(eq(comments.projectId, project.id), eq(comments.ts, ts), isNull(comments.deletedAt)));
+	if (!row || !account.slackId) return 'failed' as const;
+	const slackId = account.slackId;
+	return asUser(account, async (token) => {
+		rememberClick(`${project.slackChannel} ${ts} ${name} ${slackId}`, on);
+		const args = { channel: project.slackChannel, timestamp: ts, name };
+		await asMember(project, account, () =>
+			slack(on ? 'reactions.add' : 'reactions.remove', args, token).catch((error) => {
+				// already in the state asked for, which a double click or a slow event can do
+				if (error instanceof SlackError && ['already_reacted', 'no_reaction'].includes(error.code)) return;
+				throw error;
+			})
+		);
+		await applyReaction(project.slackChannel, ts, name, slackId, on);
 		return null;
 	});
 }

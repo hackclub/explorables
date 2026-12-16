@@ -94,7 +94,17 @@ export function getPlainClipboardModule(Quill: any) {
 					: delta;
 			});
 			// biome-ignore lint: quill boundary
+			this.addMatcher('[data-stringify-type="channel"]', (node: Element, delta: any) => {
+				const id = node.getAttribute('data-channel-id');
+				const label = node.getAttribute('data-channel-name') || node.textContent?.trim();
+				return id && label?.startsWith('#')
+					? new Delta().insert(label, { slackmention: { id, label, mention: false, unverified: false } })
+					: delta;
+			});
+			// biome-ignore lint: quill boundary
 			this.addMatcher('a', (node: HTMLAnchorElement, delta: any) => {
+				// a pasted mention is already a mention, whatever its link
+				if (['mention', 'channel'].includes(getStringifyAttribute(node, 'type') ?? '')) return delta;
 				const href = getStringifyAttribute(node, 'link') || node.getAttribute('href') || '';
 				let protocol = '';
 				try {

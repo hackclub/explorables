@@ -23,6 +23,7 @@ export function bucketOf(method: string, url: URL): { name: string; limit: numbe
 			return { name: 'signup', limit: 50, windowMs: HOUR };
 		if (path === '/client-errors') return { name: 'errors', limit: 30, windowMs: HOUR };
 	}
+	if (method === 'GET' && path.startsWith('/avatars/')) return { name: 'avatars', limit: 600, windowMs: MINUTE };
 	if (method === 'GET' && (path === '/slack/directory' || /^\/projects\/[^/]+\/comments\/people$/.test(path))) {
 		return { name: 'search', limit: 300, windowMs: MINUTE };
 	}

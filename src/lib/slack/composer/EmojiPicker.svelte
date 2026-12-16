@@ -80,6 +80,16 @@
 		};
 	});
 
+	// placed against whatever opened it, on whichever side fits (emoji-picker.css)
+	const uid = $props.id();
+	const anchorName = `--emoji-picker-${uid}`;
+	onMount(() => {
+		const anchor =
+			root?.parentElement?.querySelector<HTMLElement>('[data-qa="emoji_toolbar_button"]') ?? root?.parentElement;
+		anchor?.style.setProperty('anchor-name', anchorName);
+		return () => anchor?.style.removeProperty('anchor-name');
+	});
+
 	onMount(() => {
 		const onDown = (event: MouseEvent) => {
 			const target = event.target as Element;
@@ -156,7 +166,7 @@
 	}
 </script>
 
-<div bind:this={root} class="c-simple_emoji_picker_anchor">
+<div bind:this={root} class="c-simple_emoji_picker_anchor" style:position-anchor={anchorName}>
 	<div
 		class="p-emoji_picker c-menu p-emoji_picker--style-v2"
 		data-qa="emoji-picker"
@@ -226,12 +236,7 @@
 				</div>
 				<div class="p-emoji_picker__list">
 					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<div
-						bind:this={scroller}
-						class="p-emoji_picker__list_scroller"
-						style="height: 312px; overflow-y: auto; position: relative"
-						{onscroll}
-					>
+					<div bind:this={scroller} class="p-emoji_picker__list_scroller" {onscroll}>
 						{#each rows as section (section.label)}
 							<div class="p-emoji_picker__row" data-section={section.label}>
 								<span class="p-emoji_picker__heading p-emoji_picker__heading--emoji-14-no-bg">{section.label}</span>

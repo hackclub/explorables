@@ -1,0 +1,185 @@
+/* Slack's composer and its popups in the site's style, for anything marked .platform-slack-ui (comments, the bio, the React picker) */
+.c-wysiwyg_container.platform-slack-ui {
+	border: 2px solid var(--ink);
+	border-radius: var(--radius);
+	background: #fff;
+	box-shadow: none;
+}
+.platform-slack-ui .c-wysiwyg_container__formatting {
+	border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+	background: var(--light-blue);
+}
+/* chosen formatting is solid blue; Aa only shows the bar, so it stays quiet in the hover tone */
+.platform-slack-ui .c-icon_button[aria-pressed="true"] {
+	background: var(--blue);
+	color: #fff;
+}
+.platform-slack-ui .c-wysiwyg_container__button--composer[aria-pressed="true"] {
+	background: var(--light-blue);
+	color: var(--blue);
+}
+.platform-slack-ui .c-wysiwyg_container__footer {
+	align-items: center;
+	padding: 0.25rem 0.75rem 0.5rem 0.625rem;
+}
+.platform-slack-ui :is(.c-wysiwyg_container__toolbar_buttons, .c-wysiwyg_container__suffix) {
+	padding: 0;
+}
+.platform-slack-ui .c-wysiwyg_container__suffix {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.platform-slack-ui .c-wysiwyg_container__suffix .platform-button {
+	padding: 0.5rem 0.9rem;
+	font-size: 1rem;
+}
+.platform-slack-ui.c-wysiwyg_container--input_focused {
+	outline: 3px solid var(--sky-blue);
+	outline-offset: 1px;
+}
+.platform-slack-ui .ql-editor a {
+	color: var(--blue);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+/* the composer's rules are layered, so the site's unlayered img reset beats them */
+.platform-slack-ui .ql-editor img.emoji {
+	display: inline;
+}
+.platform-slack-ui .p-composer__body {
+	flex-wrap: wrap;
+}
+
+.platform-slack-ui .c-dialog__content {
+	border: 2px solid var(--ink);
+	border-radius: 1rem;
+	background: #fff;
+	box-shadow: 8px 8px 0 var(--navy);
+	font-family: var(--font-body);
+}
+.platform-slack-ui :is(.c-dialog__header, .c-dialog__footer) {
+	background: none;
+}
+.platform-slack-ui .c-dialog__title {
+	font-size: 1.375rem;
+	font-weight: 700;
+}
+.platform-slack-ui .c-dialog__close:hover {
+	background: var(--light-blue);
+}
+.platform-slack-ui .c-dialog .c-label__text {
+	font-size: 1rem;
+	font-weight: 700;
+}
+.platform-slack-ui .c-dialog input.c-input_text {
+	padding: 0.6rem 0.75rem;
+	border: 2px solid var(--ink);
+	border-radius: 0.5rem;
+	box-shadow: none;
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 400;
+}
+.platform-slack-ui .c-dialog input.c-input_text:focus {
+	outline: 3px solid var(--sky-blue);
+	outline-offset: 1px;
+	box-shadow: none;
+}
+.platform-slack-ui .c-dialog__footer_buttons {
+	align-items: center;
+	gap: 0.75rem;
+}
+.platform-slack-ui .c-dialog__footer_buttons .platform-button {
+	margin: 0;
+}
+.platform-slack-ui .c-dialog__go:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.platform-slack-ui :is(.c-menu.p-emoji_picker, .c-texty_autocomplete, [data-qa="p-composer-menu"]) {
+	overflow: hidden;
+	border: 2px solid var(--ink);
+	border-radius: var(--radius);
+	background: #fff;
+	box-shadow: 6px 6px 0 var(--navy);
+	color: var(--ink);
+	font-family: var(--font-body);
+}
+.platform-slack-ui .c-menu.p-emoji_picker {
+	width: calc(361px + 4px);
+}
+.platform-slack-ui .c-menu.p-emoji_picker .c-tabs__tab:is(.c-tabs__tab--active, :hover, :active),
+.platform-slack-ui .p-emoji_picker__list_item:hover,
+.platform-slack-ui
+	.c-texty_autocomplete__result:is(
+		.c-texty_autocomplete__result--selected,
+		.c-texty_autocomplete__result--pseudo-selected
+	) {
+	background: var(--light-blue);
+}
+.platform-slack-ui .p-emoji_picker input.p-emoji_picker__input {
+	border: 2px solid var(--ink);
+	border-radius: 0.5rem;
+	box-shadow: none;
+	font: inherit;
+}
+.platform-slack-ui .p-emoji_picker input.p-emoji_picker__input:focus {
+	outline: 3px solid var(--sky-blue);
+	outline-offset: 1px;
+	box-shadow: none;
+}
+.platform-slack-ui .c-menu.p-emoji_picker .p-emoji_picker__group_tabs-menu {
+	display: flex;
+	gap: 2px;
+	margin: 0;
+	padding: 0.5rem 0.5rem 0;
+}
+.platform-slack-ui .c-menu.p-emoji_picker .c-tabs__tab {
+	display: grid;
+	flex: 1 1 0;
+	place-items: center;
+	height: 2rem;
+	margin: 0;
+	padding: 0;
+	border-radius: 0.5rem;
+	color: var(--ink);
+}
+.platform-slack-ui .c-menu.p-emoji_picker .c-tabs__tab_content {
+	display: grid;
+	place-items: center;
+}
+.platform-slack-ui .c-menu.p-emoji_picker .p-emoji_picker__input_container {
+	padding: 0.5rem 0.75rem;
+}
+.platform-slack-ui .p-emoji_picker__preview_text {
+	background: none;
+	color: var(--ink);
+	font-family: var(--font-body);
+}
+.platform-slack-ui .p-emoji_picker__preview_aliases {
+	color: rgb(0 0 0 / 60%);
+}
+.platform-slack-ui .p-emoji_picker__heading {
+	background: #fff;
+	font-family: var(--font-body);
+	font-weight: 700;
+}
+.platform-slack-ui .p-emoji_picker__footer {
+	border-top: 2px solid var(--light-blue);
+	background: #fff;
+}
+.platform-slack-ui [data-qa="p-composer-menu"] .c-menu_item__button {
+	color: var(--ink);
+	font-family: var(--font-body);
+}
+.platform-slack-ui [data-qa="p-composer-menu"] .c-menu_item__button:is(:hover, :focus-visible) {
+	background: var(--light-blue);
+	color: var(--ink);
+}
+@media (width < 25rem) {
+	.platform-slack-ui .p-emoji_picker {
+		zoom: 0.8;
+	}
+}

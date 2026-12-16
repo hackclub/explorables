@@ -63,7 +63,11 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		comments: project.slackThreadTs ? await listComments(project.id, locals.account?.slackId ?? null) : null,
 		slack: {
 			canConnect: connectConfigured(),
-			connected: Boolean(locals.account?.slackToken)
+			connected: Boolean(locals.account?.slackToken),
+			thread:
+				project.slackChannel && project.slackThreadTs
+					? `https://hackclub.slack.com/archives/${project.slackChannel}/p${project.slackThreadTs.replace('.', '')}`
+					: null
 		}
 	};
 };

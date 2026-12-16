@@ -2,6 +2,12 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
+// a 1x1 png, for avatars
+const PIXEL = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+	'base64'
+);
+
 export const MOCK_SLACK = {
 	botToken: 'xoxb-mock',
 	clientId: 'mock-slack',
@@ -77,6 +83,30 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 		return message;
 	}
 
+	function react(args, user, bot, on) {
+		const channel = args.get('channel');
+		const message = messages.find((m) => m.channel === channel && m.ts === args.get('timestamp'));
+		if (!message) return { error: 'message_not_found' };
+		if (!bot && !members.get(channel)?.has(user)) return { error: 'not_in_channel' };
+		const name = args.get('name');
+		const reactions = message.reactions ?? [];
+		const found = reactions.find((r) => r.name === name);
+		if (on && found?.users.includes(user)) return { error: 'already_reacted' };
+		if (!on && !found?.users.includes(user)) return { error: 'no_reaction' };
+		if (on && found) Object.assign(found, { users: [...found.users, user], count: found.count + 1 });
+		else if (on) reactions.push({ name, users: [user], count: 1 });
+		else Object.assign(found, { users: found.users.filter((u) => u !== user), count: found.count - 1 });
+		message.reactions = reactions.filter((r) => r.count > 0);
+		if (!message.reactions.length) delete message.reactions;
+		emit({
+			type: on ? 'reaction_added' : 'reaction_removed',
+			user,
+			reaction: name,
+			item: { type: 'message', channel, ts: message.ts }
+		});
+		return {};
+	}
+
 	const methods = {
 		'auth.test': (_, user) => ({ team_id: MOCK_SLACK.team, user_id: user }),
 		'auth.revoke': () => ({ revoked: true }),
@@ -90,7 +120,10 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 			user: {
 				id: args.get('user'),
 				name: 'mock',
-				profile: { display_name: names.get(args.get('user')) ?? `slacker-${args.get('user').toLowerCase()}` }
+				profile: {
+					display_name: names.get(args.get('user')) ?? `slacker-${args.get('user').toLowerCase()}`,
+					image_72: `${origin}/mock/avatars/${args.get('user')}.png`
+				}
 			}
 		}),
 		'conversations.invite': (args) => {
@@ -116,6 +149,8 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 			);
 			return { channel, ts: message.ts, message: strip(message) };
 		},
+		'reactions.add': (args, user, bot) => react(args, user, bot, true),
+		'reactions.remove': (args, user, bot) => react(args, user, bot, false),
 		'chat.update': (args, user) => {
 			const message = messages.find((m) => m.channel === args.get('channel') && m.ts === args.get('ts'));
 			if (!message) return { error: 'message_not_found' };
@@ -261,6 +296,10 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 		if (url.pathname === '/mock/name' && req.method === 'POST') {
 			names.set(url.searchParams.get('user'), url.searchParams.get('name'));
 			return json(res, 200, { ok: true });
+		}
+		if (url.pathname.startsWith('/mock/avatars/')) {
+			res.writeHead(200, { 'content-type': 'image/png' });
+			return res.end(PIXEL);
 		}
 		if (url.pathname === '/mock/calls') return json(res, 200, calls);
 		if (url.pathname === '/mock/messages') return json(res, 200, messages);

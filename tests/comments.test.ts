@@ -114,7 +114,7 @@ describe('comments', () => {
 			expect.stringMatching(/^\d+\.\d+$/),
 			null
 		]);
-		expect((await new Browser().get(path)).texts('.explorables-comments h2')).toEqual(['Comments']);
+		expect((await new Browser().get(path)).texts('.explorables-comments h2')).toEqual(['CommentsOpen in Slack']);
 	});
 
 	test('the card follows likes at once and edits within 5 seconds', { timeout: 15_000 }, async () => {
@@ -216,6 +216,77 @@ describe('comments', () => {
 		expect((await visitor.get(`/projects/${project.publicId}`)).texts('.comment-text')).toEqual(['Love it!!']);
 		await ada.request(path, { method: 'DELETE', body: JSON.stringify({ ts }) });
 		expect((await visitor.get(`/projects/${project.publicId}`)).all('.comment')).toHaveLength(0);
+	});
+
+	test("a reaction's late echo from Slack can't undo a newer click", async () => {
+		const project = await threaded();
+		const ada = await explorer('ada', 'UADA');
+		await connectSlack(ada, 'UADA');
+		const path = `/projects/${project.publicId}/comments`;
+		const { comments } = JSON.parse((await ada.postJson(path, { text: 'hi', blocks: rich('hi') })).text);
+		const react = (on: boolean) =>
+			ada.request(path, { method: 'PUT', body: JSON.stringify({ ts: comments[0].ts, reaction: 'tada', on }) });
+		await react(true);
+		await react(false);
+		const item = { type: 'message', channel: CHANNEL, ts: comments[0].ts };
+		await slackEvent({ type: 'reaction_added', user: 'UADA', reaction: 'tada', item });
+		expect((await new Browser().get(`/projects/${project.publicId}`)).all('.c-reaction')).toHaveLength(0);
+		await slackEvent({ type: 'reaction_added', user: 'UBOB', reaction: 'tada', item });
+		expect((await new Browser().get(`/projects/${project.publicId}`)).texts('.c-reaction__count')).toEqual(['1']);
+	});
+
+	test("avatars serve the person's small Slack picture from here, kept for a day", async () => {
+		const avatar = await new Browser().get('/avatars/UADA');
+		expect(avatar.status).toBe(200);
+		expect(avatar.headers.get('content-type')).toBe('image/png');
+		expect(avatar.headers.get('cache-control')).toBe('public, max-age=86400');
+		expect((await new Browser().get('/avatars/UADA')).status).toBe(200);
+		expect(await slackCalls('users.info')).toHaveLength(1);
+		expect((await new Browser().get('/avatars/nope!')).status).toBe(404);
+	});
+
+	test('the comments link to their thread in Slack', async () => {
+		const project = await threaded();
+		const page = await new Browser().get(`/projects/${project.publicId}`);
+		expect(page.all('.comments-slack').map((a) => a.getAttribute('href'))).toEqual([
+			`https://hackclub.slack.com/archives/${CHANNEL}/p${THREAD.replace('.', '')}`
+		]);
+	});
+
+	test('reactions made in Slack show on the comment, live', async () => {
+		const project = await threaded();
+		const ts = '1796000001.000100';
+		await fetch(`${SLACK}/mock/name?user=UFRIEND&name=friend`, { method: 'POST' });
+		await slackEvent({ channel: CHANNEL, thread_ts: THREAD, ts, user: 'UFRIEND', text: 'Neat!' });
+		const item = { type: 'message', channel: CHANNEL, ts };
+		await slackEvent({ type: 'reaction_added', user: 'UFRIEND', reaction: 'tada', item });
+		await slackEvent({ type: 'reaction_added', user: 'UHEIDI', reaction: 'tada', item });
+		await slackEvent({ type: 'reaction_added', user: 'UFRIEND', reaction: 'eyes', item });
+		const page = await new Browser().get(`/projects/${project.publicId}`);
+		expect(page.texts('.c-reaction__count')).toEqual(['2', '1']);
+		expect(page.all('.c-reaction').map((b) => b.getAttribute('title'))).toEqual([
+			'friend and heidi reacted with :tada:',
+			'friend reacted with :eyes:'
+		]);
+		await slackEvent({ type: 'reaction_removed', user: 'UFRIEND', reaction: 'eyes', item });
+		expect((await new Browser().get(`/projects/${project.publicId}`)).texts('.c-reaction__count')).toEqual(['2']);
+	});
+
+	test('reacting on the site reacts in Slack as you, and takes it back', async () => {
+		const project = await threaded();
+		const ada = await explorer('ada', 'UADA');
+		await connectSlack(ada, 'UADA');
+		const path = `/projects/${project.publicId}/comments`;
+		const { comments } = JSON.parse((await ada.postJson(path, { text: 'hi', blocks: rich('hi') })).text);
+		const react = (reaction: string, on: boolean) =>
+			ada.request(path, { method: 'PUT', body: JSON.stringify({ ts: comments[0].ts, reaction, on }) });
+		const added = await react('tada', true);
+		expect(JSON.parse(added.text).comments[0].reactions).toEqual([{ name: 'tada', users: ['UADA'], count: 1 }]);
+		expect(await slackCalls('reactions.add')).toMatchObject([{ user: 'UADA', bot: false, args: { name: 'tada' } }]);
+		expect((await react('tada', true)).status).toBe(200);
+		expect(JSON.parse((await react('tada', false)).text).comments[0].reactions).toEqual([]);
+		expect((await react('<!channel>', true)).status).toBe(400);
+		expect((await new Browser().request(path, { method: 'PUT', body: '{}' })).status).toBe(401);
 	});
 
 	test('comments can have headings and dividers', async () => {

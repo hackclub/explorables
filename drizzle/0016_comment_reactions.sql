@@ -1,0 +1,1 @@
+ALTER TABLE "comments" ADD COLUMN "reactions" jsonb DEFAULT '[]'::jsonb NOT NULL;

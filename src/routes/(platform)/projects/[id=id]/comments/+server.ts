@@ -7,6 +7,8 @@ import {
 	editComment,
 	listComments,
 	postComment,
+	REACTION_NAME,
+	reactToComment,
 	readPayload,
 	watchComments
 } from '#lib/server/comments.ts';
@@ -102,4 +104,20 @@ export const DELETE: RequestHandler = async (event) => {
 	const { ts } = await readBody(event.request);
 	if (!ts) error(400, 'Pick a comment.');
 	return respond(project.id, me, await deleteComment(project, me, ts));
+};
+
+// a reaction, toggled on or off
+export const PUT: RequestHandler = async (event) => {
+	const me = account(event.locals);
+	const project = await thread(event);
+	const body = await event.request.json().catch(() => null);
+	const { ts, reaction, on } = body ?? {};
+	if (
+		typeof ts !== 'string' ||
+		typeof reaction !== 'string' ||
+		!REACTION_NAME.test(reaction) ||
+		typeof on !== 'boolean'
+	)
+		error(400, "Can't react with that.");
+	return respond(project.id, me, await reactToComment(project, me, ts, reaction, on));
 };

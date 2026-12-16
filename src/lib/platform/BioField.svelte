@@ -5,6 +5,7 @@
 	import '#lib/slack/styles/composer.css';
 	import '#lib/slack/styles/autocomplete.css';
 	import '#lib/slack/styles/emoji-picker.css';
+	import '#lib/platform/slack-ui.css';
 	import { onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import SlackComposer, { loadComposer } from '#lib/slack/composer/SlackComposer.svelte';
@@ -79,7 +80,7 @@
 		searchUsers: async (query) => {
 			const people = await search<{ id: string; name: string }[]>(`q=${encodeURIComponent(query)}`);
 			for (const person of people) found.set(person.id, person.name);
-			return people.map((person) => ({ ...person, avatarUrl: `https://cachet.hackclub.com/users/${person.id}/r` }));
+			return people.map((person) => ({ ...person, avatarUrl: `/avatars/${person.id}` }));
 		},
 		searchChannels: async (query) => {
 			const channels = await search<{ id: string; name: string }[]>(`channels&q=${encodeURIComponent(query)}`);
@@ -107,7 +108,7 @@
 		<SlackDirectoryProvider {directory}>
 			<SlackComposer
 				bind:this={composer}
-				class="bio-composer"
+				class="bio-composer platform-slack-ui"
 				initialBlocks={value ? initial : undefined}
 				broadcastKeywords={false}
 				enterAddsLine
