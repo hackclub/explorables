@@ -347,3 +347,15 @@ export type Person = typeof users.$inferSelect;
 export type User = Person & { username: string; welcomedAt: Date };
 export type Project = typeof projects.$inferSelect;
 export type Ship = typeof ships.$inferSelect;
+
+// every Eastern day someone logged in was on the site
+export const userDays = pgTable(
+	'user_days',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		day: date('day', { mode: 'string' }).notNull()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.day] }), index('user_days_day').on(t.day)]
+);

@@ -88,6 +88,7 @@
 					</summary>
 					<ul>
 						<li><a href="/settings">Settings</a></li>
+						{#if page.data.isAdmin}<li><a href="/admin">Admin</a></li>{/if}
 						<li>
 							<form method="post" action="/logout"><button type="submit">Log out</button></form>
 						</li>

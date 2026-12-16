@@ -143,3 +143,15 @@ export const sourceOf = async (username: string) => {
 		from users u where username = ${username}`;
 	return row;
 };
+
+/** the Eastern days each email was seen on the site, waiting briefly since the hook records them in the background */
+export async function activeDays(email: string, expected: number) {
+	let rows: { day: string }[] = [];
+	for (let i = 0; i < 40; i++) {
+		rows = await sql<{ day: string }[]>`
+			select d.day::text as day from user_days d join users u on u.id = d.user_id where lower(u.email) = ${email}`;
+		if (rows.length >= expected) break;
+		await new Promise((resolve) => setTimeout(resolve, 25));
+	}
+	return rows.map((row) => row.day);
+}

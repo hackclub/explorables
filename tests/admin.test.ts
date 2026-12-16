@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
-import { addShip, createProject, createSignup, createUser, findSignup, findUser, sourceOfId } from './helpers/db.ts';
+import {
+	activeDays,
+	addShip,
+	createProject,
+	createSignup,
+	createUser,
+	findSignup,
+	findUser,
+	sourceOfId
+} from './helpers/db.ts';
 
 async function admin() {
 	const browser = new Browser();
@@ -40,13 +49,26 @@ describe('/admin', () => {
 				.find((row) => row.startsWith(label))
 				?.slice(label.length);
 		expect([
-			count('People'),
+			count('Everyone'),
 			count("RSVP'd, never logged in"),
 			count('Finished welcome'),
 			count('Drafts'),
 			count('Awaiting review')
 		]).toEqual(['3', '1', '1', '1', '1']);
 		expect(page.texts('.admin-sources tbody tr')).toEqual(expect.arrayContaining(['CodeAI210', 'Hour of AI site210']));
+	});
+
+	test('anyone logged in who loads a page is active that Eastern day, counted once', async () => {
+		const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+		const browser = new Browser();
+		await browser.logIn({ email: 'eve@example.com' });
+		await browser.get('/');
+		await browser.get('/welcome');
+		expect(await activeDays('eve@example.com', 1)).toEqual([today]);
+
+		const page = await (await admin()).get('/admin');
+		const active = page.texts('.admin-counts tr').find((row) => row.startsWith('Today'));
+		expect(Number(active?.slice('Today'.length))).toBeGreaterThanOrEqual(1);
 	});
 
 	test('projects are listed by where they are, oldest awaiting review first', async () => {

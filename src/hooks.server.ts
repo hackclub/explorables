@@ -9,6 +9,7 @@ import {
 	serializeAttribution
 } from '#lib/attribution.ts';
 import { findAccount } from '#lib/server/accounts.ts';
+import { noteActive } from '#lib/server/activity.ts';
 import { startSync } from '#lib/server/airtable.ts';
 import { fillSlackCreated } from '#lib/server/argus.ts';
 import { authCookies } from '#lib/server/cookies.ts';
@@ -114,6 +115,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				const { hcaSub: sub, email, givenName, slackId, shipping } = session;
 				event.locals.user = { sub, email, givenName, slackId, shipping };
 				event.locals.account = await findAccount(sub);
+				noteActive(sub);
 			} else {
 				cookies.delete(sessionCookie, { path: '/', secure });
 			}

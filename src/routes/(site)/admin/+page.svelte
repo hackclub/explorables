@@ -37,21 +37,50 @@
 <Head title="Admin" />
 <h1>Admin</h1>
 
-<div class="table-scroll">
-	<table class="admin-counts">
-		<tbody>
-			<tr><th>People</th><td><a href="/admin/people">{n.people}</a></td></tr>
-			<tr><th>RSVP'd, never logged in</th><td><a href="/admin/people?show=rsvps">{n.rsvp_only}</a></td></tr>
-			<tr><th>Logged in, didn't finish welcome</th><td><a href="/admin/people?show=logins">{n.logins_only}</a></td></tr>
-			<tr><th>Finished welcome</th><td><a href="/admin/people?show=welcomed">{n.welcomed}</a></td></tr>
-			<tr><th>Pioneers</th><td><a href="/admin/people?show=pioneers">{n.pioneers}</a></td></tr>
-			<tr><th>Drafts</th><td><a href="/admin/projects?show=drafts">{n.projects.drafts}</a></td></tr>
-			<tr><th>Ready to ship</th><td><a href="/admin/projects?show=ready">{n.projects.ready}</a></td></tr>
-			<tr><th>Awaiting review</th><td><a href="/admin/projects">{n.projects.review}</a></td></tr>
-			<tr><th>Reviewed</th><td><a href="/admin/projects?show=reviewed">{n.projects.reviewed}</a></td></tr>
-			<tr><th>Teachers</th><td><a href="/admin/teachers">{n.teachers}</a></td></tr>
-		</tbody>
-	</table>
+<div class="admin-overview">
+	<section>
+		<h2>People</h2>
+		<table class="admin-counts">
+			<tbody>
+				<tr><th>Everyone</th><td><a href="/admin/people">{n.people}</a></td></tr>
+				<tr><th>RSVP'd, never logged in</th><td><a href="/admin/people?show=rsvps">{n.rsvp_only}</a></td></tr>
+				<tr>
+					<th>Logged in, didn't finish welcome</th><td><a href="/admin/people?show=logins">{n.logins_only}</a></td>
+				</tr>
+				<tr><th>Finished welcome</th><td><a href="/admin/people?show=welcomed">{n.welcomed}</a></td></tr>
+				<tr><th>Pioneers</th><td><a href="/admin/people?show=pioneers">{n.pioneers}</a></td></tr>
+			</tbody>
+		</table>
+	</section>
+	<section>
+		<h2>Active</h2>
+		<table class="admin-counts">
+			<tbody>
+				<tr><th>Today</th><td>{n.active_today}</td></tr>
+				<tr><th>Last 7 days</th><td>{n.active_week}</td></tr>
+				<tr><th>Last 30 days</th><td>{n.active_month}</td></tr>
+			</tbody>
+		</table>
+	</section>
+	<section>
+		<h2>Projects</h2>
+		<table class="admin-counts">
+			<tbody>
+				<tr><th>Drafts</th><td><a href="/admin/projects?show=drafts">{n.projects.drafts}</a></td></tr>
+				<tr><th>Ready to ship</th><td><a href="/admin/projects?show=ready">{n.projects.ready}</a></td></tr>
+				<tr><th>Awaiting review</th><td><a href="/admin/projects">{n.projects.review}</a></td></tr>
+				<tr><th>Reviewed</th><td><a href="/admin/projects?show=reviewed">{n.projects.reviewed}</a></td></tr>
+			</tbody>
+		</table>
+	</section>
+	<section>
+		<h2>Teachers</h2>
+		<table class="admin-counts">
+			<tbody>
+				<tr><th>Workshop signups</th><td><a href="/admin/teachers">{n.teachers}</a></td></tr>
+			</tbody>
+		</table>
+	</section>
 </div>
 
 <h2>Sources</h2>
@@ -105,6 +134,12 @@
 {/if}
 
 <style>
+	.admin-overview {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: start;
+		gap: 0 2.5rem;
+	}
 	.admin-sources th[scope='row'] {
 		font-weight: 400;
 	}

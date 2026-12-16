@@ -64,6 +64,15 @@ async function explorer(username = 'ada', { pioneer = true } = {}) {
 }
 
 describe('accounts', () => {
+	test('the account menu links admins to admin, and nobody else', async () => {
+		const ada = await explorer();
+		expect((await ada.get('/explore')).all('.platform-menu a[href="/admin"]')).toHaveLength(0);
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'boss', talk_about: 'knots' });
+		expect((await admin.get('/explore')).all('.platform-menu a[href="/admin"]')).toHaveLength(1);
+	});
+
 	test('making a project sends you through login and picking a username', async () => {
 		const browser = new Browser();
 		expect((await browser.get('/projects/new')).location).toBe('/login?next=%2Fprojects%2Fnew');
