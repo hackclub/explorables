@@ -18,6 +18,7 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 	let members = new Map(); // channel -> Set of user ids
 	let calls = [];
 	let outage = false;
+	let invites = true;
 	let lastTs = Math.floor(Date.now() / 1000);
 	const codes = new Map();
 	const names = new Map();
@@ -93,6 +94,7 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 			}
 		}),
 		'conversations.invite': (args) => {
+			if (!invites) return { error: 'missing_scope' };
 			const channel = args.get('channel');
 			members.set(channel, new Set([...(members.get(channel) ?? []), ...args.get('users').split(',')]));
 			return { channel: { id: channel } };
@@ -244,11 +246,16 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 			members = new Map();
 			calls = [];
 			outage = false;
+			invites = true;
 			names.clear();
 			return json(res, 200, { ok: true });
 		}
 		if (url.pathname === '/mock/outage' && req.method === 'POST') {
 			outage = url.searchParams.get('on') === '1';
+			return json(res, 200, { ok: true });
+		}
+		if (url.pathname === '/mock/invites' && req.method === 'POST') {
+			invites = url.searchParams.get('on') === '1';
 			return json(res, 200, { ok: true });
 		}
 		if (url.pathname === '/mock/name' && req.method === 'POST') {

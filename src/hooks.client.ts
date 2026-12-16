@@ -1,5 +1,6 @@
 import { init as initPlausible } from '@plausible-analytics/tracker';
 import type { ClientInit, HandleClientError } from '@sveltejs/kit/hooks';
+import { reportError } from '#lib/report-error.ts';
 import { hasUnsent } from '#lib/unsent.ts';
 
 const SITE = 'explorables.hackclub.com';
@@ -32,7 +33,17 @@ addEventListener('vite:preloadError', (event) => {
 	if (reloadForNewVersion()) event.preventDefault();
 });
 
-export const handleError: HandleClientError = ({ error }) => {
+export const handleError: HandleClientError = ({ kind, error }) => {
 	if (error instanceof Error && STALE.test(error.message)) reloadForNewVersion();
-	return { message: 'Internal Error' };
+	else if (kind === 'unknown') reportError('page', error);
 };
+
+// only our own scripts, since extensions throw on every page too
+const ours = (error: unknown) =>
+	error instanceof Error && !STALE.test(error.message) && !!error.stack?.includes(location.origin);
+addEventListener('error', (event) => {
+	if (ours(event.error)) reportError('script', event.error);
+});
+addEventListener('unhandledrejection', (event) => {
+	if (ours(event.reason)) reportError('promise', event.reason);
+});

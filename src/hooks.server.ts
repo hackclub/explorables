@@ -1,4 +1,4 @@
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import {
 	ATTRIBUTION_COOKIE,
 	ATTRIBUTION_COOKIE_MAX_AGE,
@@ -11,6 +11,7 @@ import { startSync } from '#lib/server/airtable.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { allow, bucketOf } from '#lib/server/rate-limit.ts';
 import { findSession } from '#lib/server/sessions.ts';
+import { commentsConfigured, publicChannels } from '#lib/server/slack.ts';
 import { dev } from '$app/env';
 import {
 	ADMIN_SLACK_IDS,
@@ -57,7 +58,11 @@ const withRuntimeSources = (policy: string) =>
 const BODY_LIMIT = 1024 * 1024;
 const BIG_BODY_ROUTES = new Set(['/(platform)/projects/[id=id]']);
 
-export const init: ServerInit = () => startSync();
+export const init: ServerInit = () => {
+	startSync();
+	// the # autocomplete would otherwise wait seconds for the first list
+	if (commentsConfigured()) publicChannels().catch(() => {});
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, cookies, request } = event;
@@ -125,4 +130,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const policy = response.headers.get('content-security-policy');
 	if (policy) response.headers.set('content-security-policy', withRuntimeSources(policy));
 	return response;
+};
+
+// only what our code threw unexpectedly, not error() or a 404
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	if (kind === 'unknown') console.error(`${event.request.method} ${event.url.pathname} failed`, error);
 };

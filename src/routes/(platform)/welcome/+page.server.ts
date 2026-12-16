@@ -1,7 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ATTRIBUTION_COOKIE, parseAttributionCookie } from '#lib/attribution.ts';
 import { validateProject } from '#lib/project-form.ts';
-import { createAccount, freeUsername, updateProfile, usernameProblem } from '#lib/server/accounts.ts';
+import {
+	createAccount,
+	freeUsername,
+	isUniqueViolation,
+	updateProfile,
+	usernameProblem
+} from '#lib/server/accounts.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
 import { createProject } from '#lib/server/projects.ts';
 import { invitation, joinTeam, TEAM_MAX } from '#lib/server/teams.ts';
@@ -66,7 +72,10 @@ export const actions: Actions = {
 		if (problem || talkProblem) return fail(400, { username, talkAbout, problem, talkProblem });
 
 		const attribution = parseAttributionCookie(cookies.get(ATTRIBUTION_COOKIE));
-		const account = await createAccount(locals.user, username, attribution).catch(() => null);
+		const account = await createAccount(locals.user, username, attribution).catch((error) => {
+			if (isUniqueViolation(error)) return null;
+			throw error;
+		});
 		if (!account) return fail(400, { username, talkAbout, problem: 'That username is taken.', talkProblem: null });
 		if (invite.code && invite.team) {
 			const joined = await joinTeam(invite.code, account.id);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reportError } from '#lib/report-error.ts';
 	import '#lib/slack/styles/tokens.css';
 	import '#lib/slack/styles/renderer.css';
 	import '#lib/slack/styles/composer.css';
@@ -41,7 +42,8 @@
 		const load = () =>
 			loadComposer().then(
 				() => (ready = true),
-				() => {}
+				// the textarea still works, but someone should know the editor didn't load
+				(error) => reportError('bio editor', error)
 			);
 		if (!details || details.open) load();
 		else details.addEventListener('toggle', load, { once: true });

@@ -14,7 +14,7 @@ const RESERVED = new Set(['admin', 'explorables', 'hackclub', 'orpheus', 'heidi'
 
 const welcomed = isNotNull(users.welcomedAt);
 
-const isUniqueViolation = (error: unknown) =>
+export const isUniqueViolation = (error: unknown) =>
 	error instanceof DrizzleQueryError && error.cause instanceof postgres.PostgresError && error.cause.code === '23505';
 
 export const findAccount = async (hcaSub: string) =>

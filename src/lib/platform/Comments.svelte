@@ -8,6 +8,7 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import Avatar from '#lib/platform/Avatar.svelte';
+	import { reportError } from '#lib/report-error.ts';
 	import type { CommentThread } from '#lib/server/comments.ts';
 	import SlackComposer, { loadComposer } from '#lib/slack/composer/SlackComposer.svelte';
 	import type { SlackComposerPayload } from '#lib/slack/composer/types.ts';
@@ -97,7 +98,8 @@
 			}
 			thread = result;
 			return true;
-		} catch {
+		} catch (error) {
+			reportError('comments', error);
 			problem = "Couldn't reach Slack.";
 			return false;
 		} finally {
@@ -109,7 +111,10 @@
 	function edit(ts: string) {
 		loadComposer().then(
 			() => (editing = ts),
-			() => (problem = "Couldn't load the editor.")
+			(error) => {
+				reportError('comment editor', error);
+				problem = "Couldn't load the editor.";
+			}
 		);
 	}
 	async function save(ts: string, { text, blocks }: SlackComposerPayload) {

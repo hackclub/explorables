@@ -218,6 +218,37 @@ describe('comments', () => {
 		expect((await visitor.get(`/projects/${project.publicId}`)).all('.comment')).toHaveLength(0);
 	});
 
+	test('comments can have headings and dividers', async () => {
+		const project = await threaded();
+		const ada = await explorer('ada', 'UADA');
+		await connectSlack(ada, 'UADA');
+		const blocks = [
+			{ type: 'header', text: { type: 'plain_text', text: 'Big news', emoji: true }, level: 1 },
+			{ type: 'divider' },
+			...rich('details')
+		];
+		const path = `/projects/${project.publicId}/comments`;
+		expect((await ada.postJson(path, { text: 'Big news details', blocks })).status).toBe(200);
+		expect(
+			(await ada.postJson(path, { text: 'x', blocks: [{ type: 'image', image_url: 'https://example.com' }] })).status
+		).toBe(400);
+		const page = await new Browser().get(`/projects/${project.publicId}`);
+		expect(page.texts('.comment-text h1')).toEqual(['Big news']);
+		expect(page.all('.comment-text .p-divider_block')).toHaveLength(1);
+	});
+
+	test("a bot that can't invite people fails the comment but keeps their Slack connected", async () => {
+		const project = await threaded();
+		const ada = await explorer('ada', 'UADA');
+		await connectSlack(ada, 'UADA');
+		await fetch(`${SLACK}/mock/invites?on=0`, { method: 'POST' });
+		const path = `/projects/${project.publicId}/comments`;
+		expect((await ada.postJson(path, { text: 'hi', blocks: rich('hi') })).status).not.toBe(200);
+		expect((await ada.get(`/projects/${project.publicId}`)).texts('.explorables-comments button')).not.toContain(
+			'Connect Slack to comment'
+		);
+	});
+
 	test('Slack replies, edits and deletions show on the page, under the account name if there is one', async () => {
 		const project = await threaded();
 		const page = () => new Browser().get(`/projects/${project.publicId}`);

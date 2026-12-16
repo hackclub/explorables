@@ -21,6 +21,7 @@ export function bucketOf(method: string, url: URL): { name: string; limit: numbe
 		const rsvp = url.search.startsWith('?/rsvp') || url.search.startsWith('?/stickers');
 		if (rsvp || path === '/signup' || path === '/educator-workshop')
 			return { name: 'signup', limit: 50, windowMs: HOUR };
+		if (path === '/client-errors') return { name: 'errors', limit: 30, windowMs: HOUR };
 	}
 	if (method === 'GET' && (path === '/slack/directory' || /^\/projects\/[^/]+\/comments\/people$/.test(path))) {
 		return { name: 'search', limit: 300, windowMs: MINUTE };

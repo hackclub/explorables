@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import {
+	blockTypes,
 	type CommentProblem,
 	deleteComment,
 	editComment,
@@ -26,6 +27,7 @@ async function thread({ params, locals }: RequestEvent) {
 const PROBLEMS: Record<CommentProblem, [number, string]> = {
 	reconnect: [401, 'Connect Slack again.'],
 	not_yours: [403, "That's not yours."],
+	rejected: [400, "Slack won't take that formatting."],
 	failed: [502, "Couldn't reach Slack."]
 };
 
@@ -36,7 +38,10 @@ async function respond(projectId: number, me: App.Locals['account'], problem: Co
 
 async function readBody(request: Request) {
 	const body = await request.json().catch(() => null);
-	return { payload: readPayload(body), ts: typeof body?.ts === 'string' ? body.ts : null };
+	const payload = readPayload(body);
+	// the composer only makes what Slack takes, so a turned-down payload means the two drifted apart
+	if (!payload) console.error(`turned down a comment with ${blockTypes(body?.blocks).join(', ') || 'no blocks'}`);
+	return { payload, ts: typeof body?.ts === 'string' ? body.ts : null };
 }
 
 function account(locals: App.Locals) {

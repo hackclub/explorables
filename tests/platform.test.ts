@@ -130,6 +130,15 @@ describe('accounts', () => {
 		expect((await new Browser().get('/welcome/username?name=marbles')).status).toBe(401);
 	});
 
+	test('the browser can send its errors to the server logs, logged in or not', async () => {
+		const sent = await new Browser().postJson('/client-errors', {
+			where: 'comments',
+			message: 'TypeError: boom',
+			path: '/x'
+		});
+		expect(sent.status).toBe(204);
+	});
+
 	test('usernames are unique regardless of case', async () => {
 		await createUser('Orpheus');
 		const browser = new Browser();

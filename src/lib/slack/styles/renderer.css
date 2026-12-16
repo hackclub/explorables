@@ -83,8 +83,12 @@ pre .c-mrkdwn__broadcast--mention, pre .c-mrkdwn__user_group--link, code .c-mrkd
 .p-context_block_spacing--mrkdwn { width: 16px; display: inline-block; }
 .p-divider_block { border-bottom: 1px solid var(--dt_color-otl-sec); width: 100%; margin: 8px 0px; }
 .p-header_block { width: 100%; margin: 1em 0px 4px; }
-.p-header_block__text { font-size: var(--sk6-type-size-base,15px); letter-spacing: var(--custom-font-tracking-body,inherit); line-height: 1.5; font-weight: var(--custom-font-weight-black,900); margin: 0px; }
+.p-header_block__text { font-size: 1.2em; line-height: 1.25; font-weight: 700; margin: 0px; }
 .p-block_kit_renderer > .p-header_block:first-child, .p-block_kit_renderer > :first-child .p-header_block { margin-top: 4px; }
+/* slack's app sends headings inline but the api only takes header blocks; both get slack's sizes, with its 900 and 700 as 700 and 600 since our font stops at 700 */
+.p-rich_text_header--level_1, .p-header_block__text.p-header_block--level_1 { font-size: 1.2em; line-height: 1.25; font-weight: 700; }
+.p-rich_text_header--level_2, .p-header_block__text.p-header_block--level_2 { font-size: 1em; line-height: inherit; font-weight: 700; }
+.p-rich_text_header--level_3, .p-header_block__text.p-header_block--level_3 { font-size: 1em; line-height: inherit; font-weight: 600; }
 .p-block_kit_renderer__block_wrapper { display: flex; }
 .p-block_kit_renderer { width: 100%; }
 .p-block_kit_renderer__block_wrapper--first > .p-section_block { margin-top: 0px; }

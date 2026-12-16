@@ -9,7 +9,13 @@ import {
 	updateProfile,
 	usernameProblem
 } from '#lib/server/accounts.ts';
-import { linkifyRichText, readRichText, renderSlackText } from '#lib/server/comments.ts';
+import {
+	blockTypes,
+	learnMentionedNames,
+	linkifyRichText,
+	readRichText,
+	renderSlackText
+} from '#lib/server/comments.ts';
 import { activityOf, favoritesOf, projectsBy } from '#lib/server/projects.ts';
 import { SLACK_ID } from '#lib/username.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -58,7 +64,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 function readBlocks(raw: FormDataEntryValue | null) {
 	if (typeof raw !== 'string' || !raw) return null;
 	try {
-		const blocks = readRichText(JSON.parse(raw));
+		const parsed = JSON.parse(raw);
+		const blocks = readRichText(parsed);
+		// saved as plain text instead, so the formatting is lost without anyone seeing why
+		if (!blocks) console.error(`turned down a bio with ${blockTypes(parsed).join(', ') || 'no blocks'}`);
 		return blocks && linkifyRichText(blocks);
 	} catch {
 		return null;
@@ -103,7 +112,9 @@ export const actions: Actions = {
 		if (field === 'bio') {
 			// typed without the composer, the text alone is the bio
 			const blocks = readBlocks(form.get('bio_blocks'));
-			await updateProfile(account.id, { bio: value, bioBlocks: value && blocks?.length ? blocks : null });
+			const bioBlocks = value && blocks?.length ? blocks : null;
+			await updateProfile(account.id, { bio: value, bioBlocks });
+			await learnMentionedNames({ text: value, blocks: bioBlocks });
 			return;
 		}
 		await updateProfile(account.id, { [field]: value });

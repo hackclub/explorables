@@ -212,9 +212,11 @@ async function channelNames(ids: Set<string>): Promise<Record<string, string>> {
 export async function searchChannels(query: string) {
 	const names = await publicChannels();
 	const q = query.toLowerCase();
+	// like Slack, any part of a name can match, but a name that starts with it comes first
+	const rank = (name: string) => (name === q ? 0 : name.startsWith(q) ? 1 : 2);
 	return [...names]
-		.filter(([, name]) => name.startsWith(q))
-		.sort((a, b) => a[1].length - b[1].length)
+		.filter(([, name]) => name.startsWith(q) || name.split(/[-_]/).some((part) => part.startsWith(q)))
+		.sort((a, b) => rank(a[1]) - rank(b[1]) || a[1].length - b[1].length)
 		.slice(0, 10)
 		.map(([id, name]) => ({ id, name }));
 }
@@ -266,6 +268,13 @@ async function learnNames(slackIds: Set<string>) {
 			console.error('looking up a Slack name failed', error);
 		}
 	}
+}
+
+/** looks up whoever the text mentions, so their names are saved before it renders */
+export async function learnMentionedNames(item: { text: string; blocks: unknown[] | null }) {
+	if (!commentsConfigured()) return;
+	// a message stuffed with mentions shouldn't turn into hundreds of Slack lookups
+	await learnNames(new Set([...mentionedUsers(item)].slice(0, 50)));
 }
 
 const membersLearned = new Map<string, number>();
@@ -330,9 +339,8 @@ async function saveMessage(projectId: number, message: SlackMessage, { notify = 
 		.insert(comments)
 		.values({ projectId, ts: message.ts, slackUserId: message.user, createdAt: tsDate(message.ts), ...values })
 		.onConflictDoUpdate({ target: [comments.projectId, comments.ts], set: values });
-	// a message stuffed with mentions shouldn't turn into hundreds of Slack lookups
-	const mentioned = [...mentionedUsers({ text: values.text, blocks: values.blocks })].slice(0, 50);
-	await learnNames(new Set([message.user, ...mentioned]));
+	await learnNames(new Set([message.user]));
+	await learnMentionedNames(values);
 	if (notify) await notifyComments(projectId);
 }
 
@@ -447,17 +455,40 @@ const linkifyElements = (elements: Element[]): Element[] =>
 /** turns the http(s) urls in rich_text blocks' plain text into links */
 export const linkifyRichText = (blocks: unknown[]) => linkifyElements(blocks as Element[]);
 
-/** rich_text blocks from the composer, or null if they're anything else */
+// the composer sends headings and dividers as their own blocks, which Slack takes from a user token too
+const composerBlock = (block: unknown) => {
+	if (!block || typeof block !== 'object') return false;
+	const { type, text } = block as { type?: unknown; text?: { type?: unknown; text?: unknown } };
+	if (type === 'header') return text?.type === 'plain_text' && typeof text.text === 'string';
+	return type === 'rich_text' || type === 'divider';
+};
+
+/** every block and element type in some blocks, for logs */
+export function blockTypes(blocks: unknown): string[] {
+	const types = new Set<string>();
+	const walk = (value: unknown) => {
+		if (Array.isArray(value)) value.forEach(walk);
+		else if (value && typeof value === 'object') {
+			const { type, elements } = value as { type?: unknown; elements?: unknown };
+			if (typeof type === 'string') types.add(type.slice(0, 40));
+			walk(elements);
+		}
+	};
+	walk(blocks);
+	return [...types].slice(0, 30);
+}
+
+/** the composer's blocks, or null if they're anything else */
 export function readRichText(blocks: unknown): unknown[] | null {
-	if (!Array.isArray(blocks) || blocks.length > 20 || JSON.stringify(blocks).length > 40_000) return null;
-	if (!blocks.every((block) => block && typeof block === 'object' && block.type === 'rich_text')) return null;
+	if (!Array.isArray(blocks) || blocks.length > 50 || JSON.stringify(blocks).length > 40_000) return null;
+	if (!blocks.every(composerBlock)) return null;
 	return /"type":"broadcast"/.test(JSON.stringify(blocks)) ? null : blocks;
 }
 
 const RECONNECT = new Set(['token_revoked', 'invalid_auth', 'account_inactive', 'not_authed', 'missing_scope']);
 
 /** 'reconnect' when their Slack token is gone or stopped working */
-export type CommentProblem = 'reconnect' | 'not_yours' | 'failed';
+export type CommentProblem = 'reconnect' | 'not_yours' | 'rejected' | 'failed';
 
 async function asUser<T>(
 	account: { id: string; slackToken: string | null },
@@ -469,11 +500,16 @@ async function asUser<T>(
 		return await run(token);
 	} catch (error) {
 		if (error instanceof SlackError && RECONNECT.has(error.code)) {
+			console.error(`clearing a Slack token after ${error.method}: ${error.code}`);
 			await db.update(users).set({ slackToken: null }).where(eq(users.id, account.id));
 			return 'reconnect';
 		}
 		if (error instanceof SlackError && ['cant_update_message', 'cant_delete_message'].includes(error.code)) {
 			return 'not_yours';
+		}
+		if (error instanceof SlackError && error.code.startsWith('invalid_blocks')) {
+			console.error('Slack turned down a comment', error);
+			return 'rejected';
 		}
 		console.error('a comment failed', error);
 		return 'failed';
@@ -492,7 +528,18 @@ export function postComment(project: ReadyThread, account: Account, payload: Com
 		const posted = await post().catch(async (error) => {
 			// people have to be in a channel to post in it, so the bot adds them
 			if (!(error instanceof SlackError) || !['not_in_channel', 'channel_not_found'].includes(error.code)) throw error;
-			await slack('conversations.invite', { channel: project.slackChannel, users: account.slackId ?? '' });
+			const invited = await slack('conversations.invite', {
+				channel: project.slackChannel,
+				users: account.slackId ?? ''
+			}).then(
+				() => true,
+				(inviteError) => {
+					// the bot's problem, not theirs, so their token stays
+					console.error('inviting a commenter failed', inviteError);
+					return false;
+				}
+			);
+			if (!invited) throw error;
 			return post();
 		});
 		await saveMessage(project.id, { ...posted.message, thread_ts: project.slackThreadTs });

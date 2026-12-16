@@ -124,13 +124,17 @@ export function customEmoji(): Promise<Map<string, string>> {
 			return resolved;
 		});
 		emoji = { at: Date.now(), urls };
-		urls.catch(() => (emoji = null));
+		urls.catch((error) => {
+			console.error('listing custom emoji failed', error);
+			emoji = null;
+		});
 	}
 	return emoji.urls;
 }
 
 let channels: { at: number; names: Promise<Map<string, string>> } | null = null;
-/** the workspace's public channels by id, refreshed hourly */
+let lastChannels: Map<string, string> | null = null;
+/** the workspace's public channels by id, refreshed hourly (listing them all takes seconds, so the old list answers meanwhile) */
 export function publicChannels(): Promise<Map<string, string>> {
 	if (!channels || Date.now() - channels.at > 3600_000) {
 		const names = (async () => {
@@ -142,12 +146,16 @@ export function publicChannels(): Promise<Map<string, string>> {
 				for (const channel of page.channels) found.set(channel.id, channel.name);
 				cursor = page.response_metadata?.next_cursor || undefined;
 			} while (cursor);
+			lastChannels = found;
 			return found;
 		})();
 		channels = { at: Date.now(), names };
-		names.catch(() => (channels = null));
+		names.catch((error) => {
+			console.error('listing public channels failed', error);
+			channels = null;
+		});
 	}
-	return channels.names;
+	return lastChannels ? Promise.resolve(lastChannels) : channels.names;
 }
 
 type Slug = {
