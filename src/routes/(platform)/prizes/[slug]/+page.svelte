@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ErrorSummary from '#lib/components/ErrorSummary.svelte';
 	import Head from '#lib/components/Head.svelte';
 	import AddressBox from '#lib/platform/AddressBox.svelte';
 	import FormPage from '#lib/platform/FormPage.svelte';
@@ -28,10 +27,9 @@
 	</div>
 	{#if form?.problem}<p class="claim-problem" role="alert">{form.problem}</p>{/if}
 	<form method="post" class="claim-fields">
-		<ErrorSummary {errors} />
 		<AddressBox legend="Ship it to" values={shipping} {errors} required />
-		<div class="actions">
-			<button class="button" disabled={!affordable}>Claim for {tokens(prize.tokens)}</button>
+		<div class="platform-actions">
+			<button class="platform-button" disabled={!affordable}>Claim for {tokens(prize.tokens)}</button>
 			<a href="/prizes">Back to prizes</a>
 		</div>
 	</form>
@@ -69,7 +67,7 @@
 		color: var(--magenta);
 		font-weight: 700;
 	}
-	.claim-fields .button:disabled {
+	.claim-fields .platform-button:disabled {
 		opacity: 0.5;
 		cursor: default;
 	}

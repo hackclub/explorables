@@ -12,7 +12,7 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
 	const [project] = await db
 		.select({ channel: projects.slackChannel })
 		.from(projects)
-		.where(and(eq(projects.publicId, params.id), isNotNull(projects.shippedAt), isNotNull(projects.slackChannel)));
+		.where(and(eq(projects.publicId, params.id), isNotNull(projects.approvedAt), isNotNull(projects.slackChannel)));
 	if (!project?.channel) error(404, 'No comments here.');
 	const query = (url.searchParams.get('q') ?? '').slice(0, 40);
 	if (url.searchParams.has('slugs')) {

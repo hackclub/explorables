@@ -15,7 +15,7 @@ export type HcaIdentity = {
 	givenName: string | null;
 	slackId: string | null;
 	shipping: Shipping | null;
-	// only at login; sessions don't keep these
+	// only at login (sessions don't keep these)
 	familyName?: string | null;
 	birthdate?: string | null;
 	verificationStatus?: string | null;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Program } from '#lib/program.ts';
 	import { page } from '$app/state';
 	import Head from '#lib/components/Head.svelte';
 	import PageHero from '#lib/platform/PageHero.svelte';
@@ -59,38 +60,40 @@
 			<p class="claimed">
 				Claimed:
 				{#each data.claims as claim, i (claim.prize)}{i ? ', ' : ''}{prizeBySlug(claim.prize)?.name ?? claim.prize}
-					&times;{claim.quantity}{/each}
+					x{claim.quantity}{/each}
 			</p>
 		{/if}
 	{:else if page.data.user}
-		<a class="button login" href="/welcome?next=%2Fprizes">Set up your account to claim prizes</a>
+		<a class="platform-button login" href="/welcome?next=%2Fprizes">Set up your account to claim prizes</a>
 	{:else}
 		<form class="login" method="post" action="/auth/hackclub">
-			<input type="hidden" name="origin" value="/welcome?next=%2Fprizes" />
-			<button class="button">Log in to claim prizes</button>
+			<input type="hidden" name="next" value="/welcome?next=%2Fprizes" />
+			<button class="platform-button">Log in to claim prizes</button>
 		</form>
 	{/if}
 	{#snippet band()}
 		<SearchBar action="/prizes" label="Search prizes" placeholder="Search for a prize..." bind:value={q} />
-		<div class="band-row">
+		<div class="platform-band-row">
 			<label class="sort">
 				Sort by
 				<select bind:value={sort}>
 					{#each Object.entries(SORTS) as [value, label] (value)}<option {value}>{label}</option>{/each}
 				</select>
 			</label>
-			<p class="band-small push">Prize suggestions? <a href="mailto:explorables@hackclub.com">Let us know!</a></p>
+			<p class="platform-band-small platform-push">
+				Prize suggestions? <a href="mailto:{Program.CONTACT_EMAIL}">Let us know!</a>
+			</p>
 		</div>
 	{/snippet}
 </PageHero>
 
-<div class="page-width prizes">
+<div class="platform-page-width prizes">
 	{#if shown.length}
 		<ul class="prize-grid">
 			{#each shown as prize (prize.slug)}<li>{@render card(prize)}</li>{/each}
 		</ul>
 	{:else}
-		<p class="row-empty">No prizes match that.</p>
+		<p class="platform-row-empty">No prizes match that.</p>
 	{/if}
 </div>
 

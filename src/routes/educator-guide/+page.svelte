@@ -21,7 +21,7 @@
 		const paper = flow.parentElement?.querySelector('.guide-paper');
 		const header = flow.parentElement?.querySelector('.guide-header-source > *');
 		if (!paper || !header) return;
-		let cancelled = false;
+		let canceled = false;
 
 		let body: HTMLElement;
 		const newSheet = () => {
@@ -71,7 +71,7 @@
 		};
 
 		document.fonts.ready.then(() => {
-			if (cancelled) return;
+			if (canceled) return;
 			paper.replaceChildren();
 			newSheet();
 			for (const block of flow.children) {
@@ -107,7 +107,7 @@
 			}
 		});
 		return () => {
-			cancelled = true;
+			canceled = true;
 		};
 	};
 </script>

@@ -18,7 +18,7 @@ async function thread({ params, locals }: RequestEvent) {
 	const [project] = await db
 		.select({ id: projects.id, slackChannel: projects.slackChannel, slackThreadTs: projects.slackThreadTs })
 		.from(projects)
-		.where(and(eq(projects.publicId, params.id), isNotNull(projects.shippedAt), isNotNull(projects.slackThreadTs)));
+		.where(and(eq(projects.publicId, params.id), isNotNull(projects.approvedAt), isNotNull(projects.slackThreadTs)));
 	if (!project?.slackChannel || !project.slackThreadTs) error(404, 'No comments here.');
 	return { ...project, slackChannel: project.slackChannel, slackThreadTs: project.slackThreadTs };
 }

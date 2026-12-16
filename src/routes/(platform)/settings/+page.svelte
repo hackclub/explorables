@@ -19,8 +19,8 @@
 			values={form?.shipping ?? data.shipping}
 			errors={form?.shippingErrors ?? {}}
 		/>
-		<div class="actions">
-			<button class="button">Save address</button>
+		<div class="platform-actions">
+			<button class="platform-button">Save address</button>
 			{#if form?.shippingSaved}<span role="status">Saved.</span>{/if}
 		</div>
 	</form>
@@ -28,12 +28,12 @@
 		<h2 id="slack">Slack</h2>
 		{#if data.slack.connected}
 			<form method="post" action="?/disconnectSlack" use:enhance>
-				<button class="button button--small button--quiet">Disconnect Slack</button>
+				<button class="platform-button platform-button--small platform-button--quiet">Disconnect Slack</button>
 			</form>
 		{:else}
 			<form method="post" action="/slack/connect">
 				<input type="hidden" name="next" value="/settings#slack" />
-				<button class="button button--small">Connect Slack</button>
+				<button class="platform-button platform-button--small">Connect Slack</button>
 			</form>
 		{/if}
 	{/if}
@@ -42,8 +42,8 @@
 		<form method="post" action="?/signup" class="signup-fields" use:enhance>
 			<ErrorSummary errors={form?.signupErrors ?? {}} />
 			<ProfileFields values={form?.signupInput ?? data.signup} errors={form?.signupErrors ?? {}} />
-			<div class="actions">
-				<button class="button">Save</button>
+			<div class="platform-actions">
+				<button class="platform-button">Save</button>
 				{#if form?.signupSaved}<span role="status">Saved.</span>{/if}
 			</div>
 		</form>

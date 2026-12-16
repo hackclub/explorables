@@ -32,9 +32,9 @@
 
 <Head title={user.username} />
 
-<div class="sky">
+<div class="platform-sky">
 	<PlatformHeader />
-	<div class="profile-head page-width">
+	<div class="profile-head platform-page-width">
 		<Avatar username={user.username} slackId={user.slackId} size="clamp(5rem, 9vw, 8.25rem)" />
 		<div class="profile-text">
 			<div class="profile-name-row">
@@ -61,7 +61,7 @@
 									aria-label="{BADGES[badge].name}: {BADGES[badge].description}"
 								>
 									{@html inlineSvg(BADGE_ART[badge], 'profile-badge-art')}
-									<span class="help-text" aria-hidden="true">
+									<span class="platform-help-text" aria-hidden="true">
 										<strong>{BADGES[badge].name}</strong><br />{BADGES[badge].description}
 									</span>
 								</button>
@@ -87,7 +87,7 @@
 		</div>
 		<div class="profile-links">
 			{#if user.slackId}
-				<a class="button" href="https://hackclub.slack.com/team/{user.slackId}" target="_blank" rel="noopener">
+				<a class="platform-button" href="https://hackclub.slack.com/team/{user.slackId}" target="_blank" rel="noopener">
 					Slack
 				</a>
 			{/if}
@@ -102,9 +102,9 @@
 		</div>
 	</div>
 </div>
-<div class="under-sky"><Dashes color="var(--light-blue)" /></div>
+<div class="platform-under-sky"><Dashes color="var(--light-blue)" /></div>
 
-<div class="page-width">
+<div class="platform-page-width">
 	<div class="boxes">
 		<section class="box" aria-labelledby="about-heading">
 			<h2 id="about-heading">About me</h2>
@@ -127,7 +127,7 @@
 							maxlength="500"
 							aria-invalid={Boolean(errorId) || undefined}
 							aria-describedby={errorId ?? `${id}-hint`}></textarea>
-						<span id="{id}-hint" class="field-hint">Skip personal details like your school or full name</span>
+						<span id="{id}-hint" class="platform-field-hint">Skip personal details like your school or full name</span>
 					{/snippet}
 				</InlineEdit>
 			</div>
@@ -137,7 +137,7 @@
 			<div class="box-body">
 				{#if data.featured}
 					<a class="featured" href="/projects/{data.featured.publicId}">
-						<span class="card-thumb">
+						<span class="platform-card-thumb">
 							{#if data.featured.thumbnailUrl}<img
 									src={data.featured.thumbnailUrl}
 									alt=""
@@ -149,8 +149,8 @@
 					</a>
 				{:else}
 					<div class="featured">
-						<div class="card-thumb empty-thumb">
-							{#if data.mine}<NewProjectButton class="button button--small" label="New project" />
+						<div class="platform-card-thumb empty-thumb">
+							{#if data.mine}<NewProjectButton class="platform-button platform-button--small" label="New project" />
 							{:else}Nothing shipped yet.{/if}
 						</div>
 					</div>
@@ -192,14 +192,14 @@
 						<strong>{user.username}</strong>
 						{VERBS[item.kind][0]}
 						{#if item.project}<a href="/projects/{item.project.publicId}">{item.project.title}</a>{/if}
-						<span class="when">&middot; {timeAgo(item.at)}</span>
+						<span class="when">| {timeAgo(item.at)}</span>
 					</li>
 				{/each}
 			</ul>
 		</section>
 	</div>
 
-	<div class="rows">
+	<div class="platform-rows">
 		<ProjectRow
 			id="projects"
 			title="{data.mine ? 'My' : 'Their'} projects{count(data.projects)}"
@@ -210,7 +210,10 @@
 				{#if data.mine}<a class="profile-view-all" href="/projects">View all</a>{/if}
 			{/snippet}
 			{#snippet emptyAction()}
-				{#if data.mine}<NewProjectButton class="button button--small" label="New project" />{:else}Nothing shipped yet.{/if}
+				{#if data.mine}<NewProjectButton
+						class="platform-button platform-button--small"
+						label="New project"
+					/>{:else}Nothing shipped yet.{/if}
 			{/snippet}
 		</ProjectRow>
 		<ProjectRow
@@ -280,14 +283,14 @@
 		.profile-text :global(.profile-location.inline-edit--inline form) {
 			flex-wrap: nowrap;
 		}
-		.profile-text :global(.profile-location.inline-edit--inline .field) {
+		.profile-text :global(.profile-location.inline-edit--inline .platform-field) {
 			flex: 1 1 0;
 			max-width: none;
 		}
 	}
 	/* once they drop below, don't let them overhang the line above */
 	@container (width < 30rem) {
-		.profile-text :global(.profile-location.inline-edit--inline .actions) {
+		.profile-text :global(.profile-location.inline-edit--inline .platform-actions) {
 			margin-top: 0.35rem;
 		}
 	}
@@ -332,7 +335,7 @@
 	.profile-badge:is(:hover, :focus-visible) :global(.profile-badge-art) {
 		scale: 1.12;
 	}
-	.profile-badge:is(:hover, :focus-visible) :global(.help-text) {
+	.profile-badge:is(:hover, :focus-visible) :global(.platform-help-text) {
 		display: block;
 		text-align: center;
 	}
@@ -389,7 +392,7 @@
 	.box-body :global(.featured-edit) {
 		margin-top: 0.75rem;
 	}
-	.box-body :global(.field-hint) {
+	.box-body :global(.platform-field-hint) {
 		color: rgb(255 255 255 / 80%);
 	}
 	.bio {
@@ -400,7 +403,7 @@
 		gap: 0.75rem;
 		text-decoration: none;
 	}
-	.featured .card-thumb {
+	.featured .platform-card-thumb {
 		border-color: var(--navy);
 	}
 	.activity {

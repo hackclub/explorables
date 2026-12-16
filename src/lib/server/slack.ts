@@ -25,7 +25,7 @@ export class SlackError extends Error {
 
 type Args = Record<string, string | number | boolean | object | undefined>;
 
-/** calls a Web API method, form-encoded since read methods don't take JSON; throws SlackError unless ok */
+/** calls a Web API method, form-encoded since read methods don't take JSON (throws SlackError unless ok) */
 export async function slack<T = Record<string, unknown>>(
 	method: string,
 	args: Args = {},
@@ -49,10 +49,10 @@ export async function slack<T = Record<string, unknown>>(
 }
 
 // https://api.slack.com/authentication/verifying-requests-from-slack
-export function verifySlackRequest(headers: Headers, body: string, now = Date.now()): boolean {
+export function verifySlackRequest(headers: Headers, body: string): boolean {
 	const timestamp = Number(headers.get('x-slack-request-timestamp'));
 	const signature = headers.get('x-slack-signature') ?? '';
-	if (!SLACK_SIGNING_SECRET || !timestamp || Math.abs(now / 1000 - timestamp) > 300) return false;
+	if (!SLACK_SIGNING_SECRET || !timestamp || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
 	const expected = `v0=${createHmac('sha256', SLACK_SIGNING_SECRET).update(`v0:${timestamp}:${body}`).digest('hex')}`;
 	return signature.length === expected.length && timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
 }
@@ -160,7 +160,7 @@ type Slug = {
 	message?: { thread_ts?: string };
 };
 
-/** chat.slugifyUrl for up to 10 pasted urls, keeping only what the composer reads; empty without a session */
+/** chat.slugifyUrl for up to 10 pasted urls, keeping only what the composer reads (empty without a session) */
 export async function slugifyUrls(urls: string[]) {
 	if (!SLACK_SESSION_TOKEN || !SLACK_SESSION_COOKIE || !urls.length) return {};
 	const { slugs } = await slack<{ slugs?: Record<string, Slug> }>(

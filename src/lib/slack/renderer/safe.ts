@@ -1,8 +1,8 @@
-// messages come from anyone in the Slack thread, so what they put in an href or a style is checked first
+// messages come from anyone in the slack thread, so what they put in an href or a style is checked first
 
 const LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
-/** a web or mail link, as slack's own client follows; anything else (javascript:, data:...) is undefined */
+/** a web or mail link as slack's client follows, else undefined (javascript:, data: and the rest) */
 export function safeHref(url: unknown): string | undefined {
 	if (typeof url !== 'string') return undefined;
 	const parsed = URL.parse(url.trim());

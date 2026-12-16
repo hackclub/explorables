@@ -4,15 +4,12 @@ import type { Attribution } from '#lib/attribution.ts';
 import type { SignupValues } from '#lib/signup-form.ts';
 import { db } from './db/index.ts';
 import { users } from './db/schema.ts';
+import { type Rsvp, rsvpOf } from './rsvp.ts';
 
 export class DuplicateEmail extends Error {}
 
 const isUniqueViolation = (error: unknown) =>
 	error instanceof DrizzleQueryError && error.cause instanceof postgres.PostgresError && error.cause.code === '23505';
-
-export { type Rsvp, rsvpOf } from './rsvp.ts';
-
-import { type Rsvp, rsvpOf } from './rsvp.ts';
 
 const project = (values: SignupValues) => ({
 	hourOfAiUrl: values.project_url,
@@ -50,11 +47,7 @@ const keepAttribution = (a: ReturnType<typeof attributionOf>) => ({
 
 type Extra = { attribution: Attribution; ip: string | null; userAgent: string | null; sub?: string | null };
 
-/**
- * an RSVP is a user row: logged in, it fills in your own row; otherwise it makes a row with no login.
- * a repeat email throws DuplicateEmail, except that a project fills in an email-only RSVP (keeping its ref and utm).
- * a stranger's RSVP never writes to a row someone has logged in to.
- */
+/** throws DuplicateEmail for a repeat email, unless a project fills in an email-only RSVP */
 export async function createSignup(values: SignupValues, extra: Extra): Promise<Rsvp> {
 	const details = {
 		...project(values),
@@ -128,14 +121,4 @@ export async function updateSignup(id: string, values: SignupValues): Promise<vo
 		.update(users)
 		.set({ ...project(values), ...address(values), updatedAt: new Date() })
 		.where(eq(users.id, id));
-}
-
-// the RSVP on this login's row; logging in already claimed one made with its email
-export async function signupForLogin({ sub }: { sub: string }): Promise<Rsvp | null> {
-	const [row] = await db
-		.select()
-		.from(users)
-		.where(and(eq(users.hcaSub, sub), isNotNull(users.rsvpAt)))
-		.limit(1);
-	return row ? rsvpOf(row) : null;
 }

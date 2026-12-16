@@ -1,4 +1,4 @@
-export const WORKSHOP_FIELDS = ['first_name', 'last_name', 'email', 'school', 'role'] as const;
+const WORKSHOP_FIELDS = ['first_name', 'last_name', 'email', 'school', 'role'] as const;
 export type WorkshopField = (typeof WORKSHOP_FIELDS)[number];
 export type WorkshopInput = Record<WorkshopField, string>;
 export type WorkshopErrors = Partial<Record<WorkshopField, string>>;

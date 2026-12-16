@@ -5,7 +5,7 @@ import type { Attribution } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
 import { db } from './db/index.ts';
-import { type Login, type User, users } from './db/schema.ts';
+import { type Person, type User, users } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
 
 export const BIO_MAX = 500;
@@ -80,7 +80,7 @@ const attributionColumns = ({ ref, utm_source, utm_medium, utm_campaign, utm_ter
 });
 
 // every login has a row, so people who never finish /welcome are still counted and reachable
-export async function recordLogin(identity: Identity, attribution: Attribution = {}): Promise<Login> {
+export async function recordLogin(identity: Identity, attribution: Attribution = {}): Promise<Person> {
 	const now = new Date();
 	// an RSVP made with this email becomes their row
 	await db
@@ -160,7 +160,7 @@ export async function updateProfile(
 
 // logged in through Hack Club Auth and has picked a username
 export function requireAccount(locals: App.Locals, url: URL): User {
-	const next = encodeURIComponent(url.pathname + url.search);
+	const next = encodeURIComponent(`${url.pathname}${url.search}`);
 	if (!locals.user) redirect(303, `/login?next=${next}`);
 	if (!locals.account) redirect(303, `/welcome?next=${next}`);
 	return locals.account;

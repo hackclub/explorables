@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
 	import Head from '#lib/components/Head.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
 	import NewProjectButton from '#lib/platform/NewProjectButton.svelte';
@@ -45,27 +46,27 @@
 	{#if data.drafts.length}
 		{@const [draft] = data.drafts}
 		<p>Check out explorables made by other teens.</p>
-		<div class="sky-lead explore-draft">
+		<div class="platform-sky-lead explore-draft">
 			<a class="explore-draft-card" href="/projects/{draft.publicId}">
 				<span class="explore-draft-label">Your draft</span>
 				<strong>{draft.title}</strong>
-				<span class="explore-draft-arrow" aria-hidden="true">&rarr;</span>
+				<span class="explore-draft-arrow" aria-hidden="true"><ArrowIcon /></span>
 			</a>
 			{#if data.drafts.length > 1}<a href="/projects">All your projects</a>{/if}
 		</div>
 	{:else}
-		<div class="sky-lead">
+		<div class="platform-sky-lead">
 			Check out explorables made by other teens. <NewProjectButton label="Wanna make one yourself?" />
 		</div>
 	{/if}
 	{#snippet band()}
 		<SearchBar action="/explore" label="Search explorables" placeholder="Search for a project..." value={data.q} />
-		<div class="band-row">
-			<ul class="chips" aria-label="Topics">
+		<div class="platform-band-row">
+			<ul class="platform-chips" aria-label="Topics">
 				{#each chips as chip (chip)}
 					<li>
 						<a
-							class="chip"
+							class="platform-chip"
 							href="/explore?tag={encodeURIComponent(chip)}"
 							aria-current={data.tag === chip ? 'page' : undefined}
 						>
@@ -74,19 +75,19 @@
 					</li>
 				{/each}
 			</ul>
-			{#if cloud.length > chips.length}<a class="band-small" href="#tags">See more tags...</a>{/if}
-			<a class="button push" href="/explore/random">I'm feeling hacky!</a>
+			{#if cloud.length > chips.length}<a class="platform-band-small" href="#tags">See more tags...</a>{/if}
+			<a class="platform-button platform-push" href="/explore/random">I'm feeling hacky!</a>
 		</div>
 	{/snippet}
 </PageHero>
 
-<div class="page-width">
+<div class="platform-page-width">
 	{#if data.mode === 'rows'}
-		<div class="rows">
+		<div class="platform-rows">
 			<ProjectRow id="featured" title="Featured explorables" projects={data.featured}>
 				{#snippet after()}
-					<button type="button" class="help">
-						?<span class="help-text" role="tooltip">Explorables picked by the Hack Club team.</span>
+					<button type="button" class="platform-help">
+						?<span class="platform-help-text" role="tooltip">Explorables picked by the Hack Club team.</span>
 					</button>
 				{/snippet}
 			</ProjectRow>
@@ -94,32 +95,33 @@
 			<ProjectRow id="top" title="Top (all time)" projects={data.top} />
 			{#if data.total > 0}
 				<p class="show-all">
-					<a class="button" style:--fill="var(--blue)" style:--shadow="var(--navy)" href="/explore?all">
-						Show all {plural(data.total)} &rarr;
+					<a class="platform-button" style:--fill="var(--blue)" style:--shadow="var(--navy)" href="/explore?all">
+						Show all {plural(data.total)}
+						<ArrowIcon />
 					</a>
 				</p>
 			{/if}
 		</div>
 	{:else}
 		<section class="results" aria-labelledby="results-heading">
-			<h2 id="results-heading" class="row-title">
+			<h2 id="results-heading" class="platform-row-title">
 				{#if data.q && data.tag}{plural(data.total)} tagged {data.tag} matching "{data.q}"
 				{:else if data.q}{plural(data.total)} matching "{data.q}"
 				{:else if data.tag}{plural(data.total)} tagged {data.tag}
 				{:else}All {plural(data.total)}{/if}
 			</h2>
 			{#if data.results.length}
-				<ul class="grid">
+				<ul class="platform-grid">
 					{#each data.results as project (project.id)}<li><ProjectCard {project} /></li>{/each}
 				</ul>
 			{:else}
-				<p class="row-empty">Nothing matched. <a href="/explore">Back to Explore</a></p>
+				<p class="platform-row-empty">Nothing matched. <a href="/explore">Back to Explore</a></p>
 			{/if}
 			{#if data.pages > 1}
 				<nav class="pages" aria-label="Pages">
-					{#if data.page > 1}<a href={listQuery(data.page - 1)}>&larr; Newer</a>{/if}
+					{#if data.page > 1}<a href={listQuery(data.page - 1)}><ArrowIcon direction="left" /> Newer</a>{/if}
 					<span>Page {data.page} of {data.pages}</span>
-					{#if data.page < data.pages}<a href={listQuery(data.page + 1)}>Older &rarr;</a>{/if}
+					{#if data.page < data.pages}<a href={listQuery(data.page + 1)}>Older <ArrowIcon /></a>{/if}
 				</nav>
 			{/if}
 		</section>
@@ -212,10 +214,10 @@
 		background: var(--light-blue);
 		text-align: center;
 	}
-	.tags > :global(.dashes) {
+	.tags > :global(.platform-dashes) {
 		margin: 6rem -1rem 0;
 	}
-	.tags :global(.page-title) {
+	.tags :global(.platform-page-title) {
 		font-size: clamp(2.5rem, 4.4vw, 4rem);
 	}
 	.tag-cloud {

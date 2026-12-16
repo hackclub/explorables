@@ -1,4 +1,4 @@
-import type { TextyInstance } from './useTexty.svelte';
+import type { Texty } from '../texty/texty';
 
 export type LinkFormState = {
 	range: { index: number; length: number };
@@ -8,7 +8,7 @@ export type LinkFormState = {
 };
 
 /** link dialog state for the current selection */
-export function getLinkFormState(texty: TextyInstance): LinkFormState {
+export function getLinkFormState(texty: Texty): LinkFormState {
 	const quill = texty.quill;
 	let range = texty.getSelection() ?? { index: quill.getLength() - 1, length: 0 };
 	const format = quill.getFormat(range);
@@ -33,10 +33,4 @@ export function getLinkFormState(texty: TextyInstance): LinkFormState {
 		initialUrl: typeof format.link === 'string' ? format.link : undefined,
 		textIsEditable: !text.includes('\n') && !hasEmbeds
 	};
-}
-
-export function normalizeUrl(url: string): string {
-	const trimmed = url.trim();
-	if (!trimmed) return '';
-	return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }

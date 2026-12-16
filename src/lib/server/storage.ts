@@ -70,7 +70,6 @@ export async function toThumbnail(bytes: Uint8Array): Promise<Uint8Array<ArrayBu
 // Slack images take PNG, JPEG or GIF, so a WebP thumbnail gets a JPEG beside it
 export const slackImageKey = (key: string) => key.replace(/\.webp$/, '.jpg');
 
-// loaded here, not at the top, so a broken native install can only cost Slack its picture
 export async function toJpeg(bytes: Uint8Array) {
 	const { default: sharp } = await import('sharp');
 	return new Uint8Array(
@@ -79,8 +78,6 @@ export async function toJpeg(bytes: Uint8Array) {
 }
 
 export const objectUrl = (key: string) => (r2 ? `${r2.publicUrl}/${key}` : `/uploads/${key}`);
-
-export const localUploads = !r2;
 
 export async function readLocalObject(key: string): Promise<Uint8Array | null> {
 	if (r2 || key.split('/').some((part) => !part || part.startsWith('.'))) return null;

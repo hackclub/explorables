@@ -1,9 +1,9 @@
-// accepts a link pasted from the address bar: any lab, anything after the id, a query or hash, http or no scheme
 type ProjectLink = { url: string; lab: string; id: string };
 
 const HOST = 'studio.code.org';
 const SEGMENT = /^[A-Za-z0-9_-]{1,100}$/;
 
+// accepts a link pasted from the address bar: any lab, anything after the id, a query or hash, http or no scheme
 export function parseProjectLink(input: string | null | undefined): ProjectLink | null {
 	let raw = (input ?? '').trim();
 	if (!raw) return null;

@@ -1,4 +1,14 @@
 import Quill from '../../vendor/quill.js';
+import {
+	type DeltaOp,
+	getDeltaSubStr,
+	getOpLength,
+	hasMentionAttribute,
+	isDeltaFormattingOnly,
+	isOpEmoji,
+	isOpInsert,
+	isOpMention
+} from '../deltaOps';
 
 const Delta = Quill.import('delta');
 
@@ -7,42 +17,6 @@ export interface SlackMentionValue {
 	label: string;
 	mention: boolean;
 	unverified: boolean;
-}
-
-export type Op = { insert?: any; retain?: number; delete?: number; attributes?: Record<string, any> };
-
-export const isOpInsert = (op: Op | undefined): op is Op => !!op && 'insert' in op && op.insert !== undefined;
-export const isOpStringInsert = (op: Op | undefined) => isOpInsert(op) && typeof op.insert === 'string';
-export const isOpMention = (op: Op | undefined) => isOpStringInsert(op) && !!op!.attributes?.slackmention;
-export const hasMentionAttribute = (op: Op | undefined) =>
-	isOpInsert(op) && !!op.insert && !!op.attributes?.slackmention;
-export const isOpEmoji = (op: Op | undefined) =>
-	isOpInsert(op) && typeof op.insert === 'object' && !!op.insert?.slackemoji;
-export const isOpRetain = (op: Op | undefined) => !!op && typeof op.retain === 'number';
-export const isOpDelete = (op: Op | undefined) => !!op && typeof op.delete === 'number';
-export const isOpTextItem = (op: Op | undefined) => isOpStringInsert(op) && !op!.attributes?.slackslug;
-
-export function getOpLength(op: Op | undefined): number {
-	return !op ? 0 : isOpStringInsert(op) ? op.insert.length : 1;
-}
-
-/** text of ops with each embed as `embedReplacement` */
-export function getTextFromOps(ops: Op[] | undefined, embedReplacement = ' '): string {
-	let text = '';
-	for (const op of ops ?? []) {
-		if (!isOpInsert(op)) continue;
-		text += typeof op.insert === 'string' ? op.insert : embedReplacement;
-	}
-	return text;
-}
-
-export function getDeltaSubStr(delta: any, start: number, length: number): string {
-	return getTextFromOps(delta ? delta.ops : []).substr(start, length);
-}
-
-export function isDeltaFormattingOnly(delta: any): boolean {
-	if (!delta || !delta.length()) return false;
-	return delta.ops.every(isOpRetain);
 }
 
 const BROADCAST_KEYWORD_IDS = ['BKeveryone', 'BKchannel', 'BKhere', 'BKgroup'];
@@ -54,16 +28,16 @@ export function makeSlackmention(id: string, label: string, highlightIds: readon
 	return { id: id || '', label: label || '', mention, unverified };
 }
 
-function isOpMentionAndInvalid(op: Op): boolean {
+function isOpMentionAndInvalid(op: DeltaOp): boolean {
 	if (!isOpMention(op)) return false;
 	return op.insert.normalize('NFC') !== String(op.attributes!.slackmention.label ?? '').normalize('NFC');
 }
 
-function mentionLabel(op: Op): string {
+function mentionLabel(op: DeltaOp): string {
 	return op.attributes?.slackmention?.label ?? '';
 }
 
-function isOpMentionWithAppendedText(op: Op): boolean {
+function isOpMentionWithAppendedText(op: DeltaOp): boolean {
 	const label = mentionLabel(op);
 	return (
 		isOpMention(op) &&
@@ -74,7 +48,7 @@ function isOpMentionWithAppendedText(op: Op): boolean {
 	);
 }
 
-function isOpMentionWithPrependedText(op: Op): boolean {
+function isOpMentionWithPrependedText(op: DeltaOp): boolean {
 	const label = mentionLabel(op);
 	return (
 		isOpMention(op) &&
@@ -90,7 +64,7 @@ export function buildUnformatBrokenMentionsChanges(contents: any): any {
 	const changes = new Delta();
 	let position = 0;
 	let consumed = 0;
-	contents.forEach((op: Op) => {
+	contents.forEach((op: DeltaOp) => {
 		let start = position;
 		const length = getOpLength(op);
 		position += length;
@@ -151,9 +125,9 @@ const maybeHandleSpaces = (node: Node, delta: any) =>
 		? new Delta().insert(node.textContent)
 		: delta;
 
-const hasBackgroundAttr = (op: Op) => isOpInsert(op) && !!op.attributes && 'background' in op.attributes;
+const hasBackgroundAttr = (op: DeltaOp) => isOpInsert(op) && !!op.attributes && 'background' in op.attributes;
 
-/** Slack's `slackmention` module: keeps mention blots honest after edits and pastes */
+/** slack's `slackmention` module: keeps mention blots honest after edits and pastes */
 export function getSlackMentionModule(QuillClass: any) {
 	const Module = QuillClass.import('core/module');
 	return class SlackMentionModule extends Module {
@@ -187,7 +161,7 @@ export function getSlackMentionModule(QuillClass: any) {
 
 		fixMultipleBrokenMentions(delta: any) {
 			const contents = this.quill.getContents();
-			const mentions = (delta?.ops as Op[])
+			const mentions = (delta?.ops as DeltaOp[])
 				.filter((op) => isOpInsert(op) && hasMentionAttribute(op))
 				.map((op) => op.attributes?.slackmention)
 				.filter((value) => value != null);
@@ -213,7 +187,7 @@ export function getSlackMentionModule(QuillClass: any) {
 			setTimeout(() => {
 				const ops = this.quill
 					.getContents()
-					.map((op: Op) => (hasBackgroundAttr(op) ? { ...op, attributes: undefined } : op));
+					.map((op: DeltaOp) => (hasBackgroundAttr(op) ? { ...op, attributes: undefined } : op));
 				const selection = this.quill.getSelection();
 				this.quill.setContents({ ops }, 'silent');
 				if (selection) this.quill.setSelection(selection);

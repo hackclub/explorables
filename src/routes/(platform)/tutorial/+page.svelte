@@ -40,7 +40,7 @@
 	// the pizza explorable's four parts, then other questions with the same shape
 	const PARTS = [
 		['A question', 'Is one 16-inch pizza bigger than two 10-inch pizzas?'],
-		['An input', 'A slider for the pizza’s size.'],
+		['An input', "A slider for the pizza's size."],
 		['Some math', 'The area of a circle, π × radius × radius.'],
 		['A picture', 'Pizzas and bars that change as you drag, plus a verdict.']
 	];
@@ -77,8 +77,8 @@
 		},
 		{
 			question: 'How many basketballs would fill your classroom?',
-			input: 'Number boxes for the room’s length, width and height.',
-			math: 'The room’s volume ÷ one ball’s volume.',
+			input: "Number boxes for the room's length, width and height.",
+			math: "The room's volume ÷ one ball's volume.",
 			picture: 'A grid of dots, one for every hundred balls.'
 		}
 	];
@@ -96,17 +96,17 @@
 <article class="tutorial">
 	<section aria-labelledby="intro">
 		<h2 id="intro"><a class="anchor" href="#intro">0. So, you want to build an explorable?</a></h2>
-		<p>You’ve made the right choice!</p>
+		<p>You've made the right choice!</p>
 		<p>
-			In this tutorial, we’ll build a really simple explorable about pizza together. It’s a starting point for you to
-			learn the basics of web development, and you can then modify it to be about anything you’re interested in!
+			In this tutorial, we'll build a really simple explorable about pizza together. It's a starting point for you to
+			learn the basics of web development, and you can then modify it to be about anything you're interested in!
 		</p>
 		<p>Our explorable will answer this simple question:</p>
 		<p><strong>Is one 16-inch pizza larger than two 10-inch pizzas?</strong></p>
-		<p>Make a guess and we’ll find out at the end :) Let’s get started!</p>
+		<p>Make a guess and we'll find out at the end :) Let's get started!</p>
 		<Callout>
 			<strong>This tutorial is for practice!</strong> The explorable that you submit to the Explorables Challenge should be
-			about a topic you care about. At the end of the tutorial, we’ll give you some ideas about where to take this next.
+			about a topic you care about. At the end of the tutorial, we'll give you some ideas about where to take this next.
 		</Callout>
 	</section>
 
@@ -115,33 +115,33 @@
 	<section aria-labelledby="setup">
 		<h2 id="setup"><a class="anchor" href="#setup">1. Setting up</a></h2>
 		<p>
-			In order to code, you’ll need a text editor. Feel free to use any that you’re already familiar with; if you don’t
+			In order to code, you'll need a text editor. Feel free to use any that you're already familiar with. If you don't
 			have one, <a href="https://code.visualstudio.com" target="_blank" rel="noopener">VSCode</a> is one of the most popular
 			options.
 		</p>
-		<p>That’s all you need.</p>
+		<p>That's all you need.</p>
 	</section>
 
 	<Dashes color="var(--light-blue)" />
 
 	<section aria-labelledby="webpage">
 		<h2 id="webpage"><a class="anchor" href="#webpage">2. Make a webpage!</a></h2>
-		<p>By the end of this step, you’ll have a fully working webpage. (We’ll add the interactivity after!)</p>
+		<p>By the end of this step, you'll have a fully working webpage. (We'll add the interactivity after!)</p>
 		<p>
-			Make a new file and call it <code>index.html</code>. Put the following boilerplate code in — this is the structure
+			Make a new file and call it <code>index.html</code>. Put the following boilerplate code in. This is the structure
 			that your website will build upon.
 		</p>
 		<Callout><strong>Click on</strong> the dotted parts of the code to understand what they do!</Callout>
 		<CodeBlock file="index.html" code={BOILERPLATE} notes={BOILERPLATE_NOTES} />
 		<p>
-			Each item in HTML is called a <strong>tag</strong>. Each tag has an opening and a closing; the opening tags like
+			Each item in HTML is called a <strong>tag</strong>. Each tag has an opening and a closing. The opening tags like
 			<code>&lt;p&gt;</code> and <code>&lt;body&gt;</code> are surrounded by angular brackets, while the closing tags
 			like <code>&lt;/p&gt;</code> and <code>&lt;/body&gt;</code> have a <code>/</code> before the name.
 		</p>
 		<p>Everything we can <em>see</em> on the webpage goes in <code>&lt;body&gt;</code>.</p>
 		<p>
-			Save it, and double-click the <code>index.html</code> file in your file browser in order to open it as a website. Congratulations
-			— that’s your first site!
+			Save it, and double-click the <code>index.html</code> file in your file browser in order to open it as a website. Congratulations,
+			that's your first site!
 		</p>
 		<BrowserPreview page="boilerplate" caption="How your site should look in the browser." height="9rem" />
 	</section>
@@ -151,9 +151,9 @@
 	<section aria-labelledby="inputs">
 		<h2 id="inputs"><a class="anchor" href="#inputs">3. Add text and inputs!</a></h2>
 		<p>
-			You might be able to tell that the <code>&lt;p&gt;</code> tag contains the text that’s displayed on the page.
+			You might be able to tell that the <code>&lt;p&gt;</code> tag contains the text that's displayed on the page.
 		</p>
-		<p>Let’s try displaying other things...</p>
+		<p>Let's try displaying other things...</p>
 		<div class="replace">
 			<CodeBlock file="index.html" code={BOILERPLATE} marked={REPLACED_LINE} />
 			<div class="replace-with">
@@ -168,19 +168,19 @@
 			... all the way until <code>&lt;h6&gt;</code> for headings of different sizes.
 		</p>
 		<p>
-			We’ll now add a slider input so that we can play with different pizza sizes. Add this line
-			<strong>somewhere inside <code>&lt;body&gt;</code></strong> (either before or after the texts — up to you!)
+			We'll now add a slider input so that we can play with different pizza sizes. Add this line
+			<strong>somewhere inside <code>&lt;body&gt;</code></strong> (either before or after the texts, up to you!)
 		</p>
 		<CodeBlock file="index.html" code={SLIDER} notes={SLIDER_NOTES} wide />
 		<Callout>
-			Note that the input tag <strong>doesn’t have a closing tag</strong>. There’s no need to make a
+			Note that the input tag <strong>doesn't have a closing tag</strong>. There's no need to make a
 			<code>&lt;/input&gt;</code> to close it!
 		</Callout>
-		<p>Save and refresh your browser. There’ll be a slider!</p>
-		<p>You can drag it, but nothing will happen yet. We’ll make something happen in the next step.</p>
+		<p>Save and refresh your browser. There'll be a slider!</p>
+		<p>You can drag it, but nothing will happen yet. We'll make something happen in the next step.</p>
 		<BrowserPreview page="slider" caption="Observe your beautiful slider." height="10rem" />
 		<p>
-			Last thing for this step: some text to show the pizza’s size and area. We give each number an
+			Last thing for this step: some text to show the pizza's size and area. We give each number an
 			<code>id</code> so that we can find it with JavaScript later. Add these lines
 			<strong>right after your <code>&lt;input&gt;</code> line</strong>:
 		</p>
@@ -209,9 +209,11 @@
 	<section aria-labelledby="draw">
 		<h2 id="draw"><a class="anchor" href="#draw">5. Draw the pizzas!</a></h2>
 		<p>
-			Numbers are nice, but it’s easier to <em>see</em> which is bigger. Let’s put one pizza next to two 10-inch pizzas.
+			Numbers are nice, but it's easier to <em>see</em> which is bigger. Let's put one pizza next to two 10-inch pizzas.
 			Add these lines
-			<strong>right after the <code>&lt;p&gt;Area: …&lt;/p&gt;</code> line, before <code>&lt;script&gt;</code></strong>:
+			<strong>
+				right after the <code>&lt;p&gt;Area: ...&lt;/p&gt;</code> line, before <code>&lt;script&gt;</code>
+			</strong>:
 		</p>
 		<CodeBlock file="index.html" code={PIZZAS} notes={PIZZAS_NOTES} />
 		<p>
@@ -220,21 +222,21 @@
 			<strong>inside <code>&lt;head&gt;</code>, right after the <code>&lt;/title&gt;</code></strong>:
 		</p>
 		<CodeBlock file="index.html" code={SQUARE_STYLE} notes={STYLE_NOTES} />
-		<BrowserPreview page="squares" caption="Square pizzas. Hmm. (They won’t grow yet.)" height="37rem" />
+		<BrowserPreview page="squares" caption="Square pizzas. Hmm. (They won't grow yet.)" height="37rem" />
 		<p>
-			Every box on a webpage starts out as a rectangle. Pizzas aren’t, so let’s round off the corners. Add this line
+			Every box on a webpage starts out as a rectangle. Pizzas aren't, so let's round off the corners. Add this line
 			<strong>inside the <code>.pizza</code> rules, right after the <code>border</code> line</strong>:
 		</p>
 		<CodeBlock file="index.html" code={ROUND_LINE} notes={ROUND_NOTES} />
 		<BrowserPreview page="rounded" caption="Much better. Making them grow is next." height="37rem" />
 		<p>
 			Last thing: the first pizza should follow the slider. In your <code>&lt;script&gt;</code>, add this line
-			<strong>right after the <code>const area = …</code> line</strong>:
+			<strong>right after the <code>const area = ...</code> line</strong>:
 		</p>
 		<CodeBlock file="index.html" code={PIZZA_CONST} />
 		<p>
 			And these two <strong>
-				right after the <code>area.textContent = …</code> line, before the <code>{'});'}</code>
+				right after the <code>area.textContent = ...</code> line, before the <code>{'});'}</code>
 			</strong>:
 		</p>
 		<CodeBlock file="index.html" code={PIZZA_SIZE} notes={PIZZA_SIZE_NOTES} wide />
@@ -247,10 +249,10 @@
 	<section aria-labelledby="compare">
 		<h2 id="compare"><a class="anchor" href="#compare">6. Compare the areas!</a></h2>
 		<p>
-			So, is the big pizza larger than the two small ones put together? It’s hard to tell just by dragging the slider.
+			So, is the big pizza larger than the two small ones put together? It's hard to tell just by dragging the slider.
 		</p>
 		<p>
-			We’re bad at comparing circles, so let’s turn them into bars. Add these lines
+			We're bad at comparing circles, so let's turn them into bars. Add these lines
 			<strong>right after the last pizza <code>&lt;div&gt;</code></strong>.
 		</p>
 		<CodeBlock file="index.html" code={BARS} notes={BARS_NOTES} wide />
@@ -262,7 +264,7 @@
 		</p>
 		<CodeBlock file="index.html" code={BAR_STYLE} notes={BAR_STYLE_NOTES} />
 		<p>
-			Now the script. Add these <strong>right after the <code>const bigPizza = …</code> line</strong>:
+			Now the script. Add these <strong>right after the <code>const bigPizza = ...</code> line</strong>:
 		</p>
 		<CodeBlock file="index.html" code={BARS_CONST} notes={BARS_CONST_NOTES} wide />
 		<p>
@@ -270,7 +272,7 @@
 			This is where your page makes a decision:
 		</p>
 		<CodeBlock file="index.html" code={BARS_UPDATE} notes={BARS_UPDATE_NOTES} wide />
-		<p>Save, refresh and drag. Here’s the finished explorable:</p>
+		<p>Save, refresh and drag. Here's the finished explorable:</p>
 		<BrowserPreview page="finished" caption="Your first explorable!" height="54rem" />
 		<Callout>
 			<strong>Stuck?</strong> Open the whole file below. Compare it with yours line by line, or copy it and start from here.
@@ -290,7 +292,7 @@
 			10-inch pizzas are only 157.
 		</p>
 		<p>
-			<strong>One 16-inch pizza wins</strong>, by 44 square inches! That’s more than a whole extra 7-inch pizza. Did you
+			<strong>One 16-inch pizza wins</strong>, by 44 square inches! That's more than a whole extra 7-inch pizza. Did you
 			guess right?
 		</p>
 		<p>
@@ -298,15 +300,15 @@
 		</p>
 		<p>
 			It flips between 14 and 15 inches. The exact tipping point is about <strong>14.1 inches</strong>. A pizza only 4
-			inches wider than a 10-inch pizza holds as much as two of them, because a pizza’s area grows with the
+			inches wider than a 10-inch pizza holds as much as two of them, because a pizza's area grows with the
 			<em>square</em> of its size.
 		</p>
 		<Callout>
-			<strong>Challenge:</strong> add <code>step="0.1"</code> to your slider’s <code>&lt;input&gt;</code>, so it moves
+			<strong>Challenge:</strong> add <code>step="0.1"</code> to your slider's <code>&lt;input&gt;</code>, so it moves
 			in tenths of an inch. Can you land right on the tipping point?
 		</Callout>
 		<p>
-			That’s what an explorable does: instead of just telling you the answer, it lets you play until the answer makes
+			That's what an explorable does: instead of just telling you the answer, it lets you play until the answer makes
 			sense.
 		</p>
 	</section>
@@ -316,7 +318,7 @@
 	<section aria-labelledby="next">
 		<h2 id="next"><a class="anchor" href="#next">8. Make it your own!</a></h2>
 		<p>
-			You just built your first explorable! Look closely and it’s made of four parts. Swap out each part, and you’ve got
+			You just built your first explorable! Look closely and it's made of four parts. Swap out each part, and you've got
 			a whole new explorable:
 		</p>
 		<ol class="parts">
@@ -351,13 +353,13 @@
 			<li><strong>Check your math with a calculator</strong>, like we checked 201 and 157.</li>
 		</ul>
 		<Callout>
-			<strong>Remember:</strong> the explorable you submit should be about a question <em>you</em> care about. What’s something
-			you’ve always wondered about?
+			<strong>Remember:</strong> the explorable you submit should be about a question <em>you</em> care about. What's something
+			you've always wondered about?
 		</Callout>
 		<p>Before you ship, check the <a href="/submission-guidelines">submission guidelines</a>.</p>
 		<p class="next-actions">
-			<a class="button" href="/projects/new">Start your explorable</a>
-			<a class="button button--quiet" href="/explore">See what others made</a>
+			<a class="platform-button" href="/projects/new">Start your explorable</a>
+			<a class="platform-button platform-button--quiet" href="/explore">See what others made</a>
 		</p>
 	</section>
 </article>
@@ -384,7 +386,7 @@
 		width: min(var(--measure), 100% - 2rem);
 		margin-inline: auto;
 	}
-	/* writing stays narrow and centered; code, previews and cards break out to the full width */
+	/* narrow centered writing, with code, previews and cards at full width */
 	section > :global(*) {
 		width: min(var(--prose), 100%);
 	}
@@ -466,7 +468,7 @@
 	.anchor:is(:hover, :focus-visible)::before {
 		opacity: 1;
 	}
-	a:not(.button, .anchor) {
+	a:not(.platform-button, .anchor) {
 		color: var(--blue);
 		text-underline-offset: 0.15em;
 	}
@@ -486,7 +488,6 @@
 		background: var(--highlight);
 		color: inherit;
 	}
-	/* the finished file, folded away like the questions on Resources */
 	.whole-file {
 		border: 2px solid var(--ink);
 		border-radius: var(--radius);

@@ -261,16 +261,14 @@ export interface AutocompleteController {
 		AutoSlugOptions,
 		| 'isAutocompleteOpen'
 		| 'promiseToSearchMembers'
-		| 'promiseToSearchChannels'
 		| 'promiseToSearchEmoji'
 		| 'getUserHighlightWords'
 		| 'broadcastKeywords'
 	>;
 	subscribe(listener: Listener): () => void;
 	getState(): AutocompleteState;
-	/** row hover */
 	setSelectedIndex(index: number): void;
-	/** row click */
+	/** inserts the result at index */
 	select(index: number): void;
 	close(): void;
 }
@@ -540,7 +538,6 @@ export function createAutocomplete(
 			isAutocompleteOpen: () => state.isOpen,
 			getUserHighlightWords: () => options.highlightIds ?? [],
 			promiseToSearchMembers: (q) => searchMembers(q).then(toAutoSlugResults),
-			promiseToSearchChannels: (q) => searchChannels(q).then(toAutoSlugResults),
 			promiseToSearchEmoji: (q) => searchEmoji(q).then(toAutoSlugResults),
 			broadcastKeywords: options.enableBroadcastKeywords
 				? BROADCAST_KEYWORDS.map(({ id, name }) => ({ id, name }))

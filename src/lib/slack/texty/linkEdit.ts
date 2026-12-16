@@ -43,9 +43,15 @@ export function saveLink(
 	quill.focus();
 }
 
-/** removes the link from `range` and marks it `unlink` so autolinking leaves it alone */
+/** removes the link from `range`, or replaces the range with `text`, marked `unlink` so autolinking leaves it alone */
 // biome-ignore lint: quill boundary
-export function removeLink(quill: any, range: { index: number; length: number }) {
+export function removeLink(quill: any, range: { index: number; length: number }, text?: string) {
+	if (text) {
+		const Delta = quill.constructor.import('delta');
+		quill.updateContents(new Delta().retain(range.index).delete(range.length).insert(text, { unlink: true }), 'user');
+		quill.setSelection(range.index + text.length, 0);
+		return;
+	}
 	quill.formatText(range.index, range.length, { link: false, unlink: true }, 'user');
 	quill.setSelection(range.index + range.length, 0);
 }

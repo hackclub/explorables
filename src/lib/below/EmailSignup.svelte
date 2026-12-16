@@ -37,19 +37,19 @@
 	<form
 		method={page.data.user ? 'get' : 'post'}
 		action={page.data.me ? '/explore' : page.data.user ? '/welcome' : '/auth/hackclub'}
-		class={['signup-form', 'signup-form--start', { 'signup-form--split': teacherHref }, className]}
+		class={['below-signup-form', 'below-signup-form--start', { 'below-signup-form--split': teacherHref }, className]}
 		{style}
 	>
-		{#if !page.data.user}<input type="hidden" name="origin" value="/welcome" />{/if}
+		{#if !page.data.user}<input type="hidden" name="next" value="/welcome" />{/if}
 		<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>{teacherHref ? "I'm a teen!" : label}</button>
 		{#if teacherHref}
-			<a class="signup-form-adult" href={teacherHref} {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teacher</a>
+			<a class="below-signup-form-adult" href={teacherHref} {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teacher</a>
 		{/if}
 	</form>
 {:else}
-	<form method="post" action="?/rsvp" class={['signup-form', className]} {style} use:enhance>
+	<form method="post" action="?/rsvp" class={['below-signup-form', className]} {style} use:enhance>
 		{#if rsvp.done}
-			<p class="signup-form-done" role="status">You're in!</p>
+			<p class="below-signup-form-done" role="status">You're in!</p>
 		{:else}
 			<label for={id} class="visually-hidden">Email</label>
 			<input

@@ -72,7 +72,7 @@
 	<button
 		bind:this={button}
 		type="button"
-		class={[className ?? 'inline-create-link', { 'new-project-anchor': popover }]}
+		class={[className ?? 'platform-inline-create-link', { 'new-project-anchor': popover }]}
 		aria-haspopup="dialog"
 		aria-expanded={open}
 		title={icon ? label : undefined}
@@ -106,7 +106,7 @@
 </dialog>
 
 <style>
-	.inline-create-link {
+	.platform-inline-create-link {
 		display: inline;
 		padding: 0;
 		border: 0;

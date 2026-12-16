@@ -52,7 +52,7 @@
 
 <header class={['platform-header', { 'platform-header--arriving': !settled }]}>
 	<Logo class="platform-logo" href={me ? '/about' : '/'} />
-	<nav class="pill platform-nav" aria-label="Explorables">
+	<nav class="platform-pill platform-nav" aria-label="Explorables">
 		<ul>
 			{#each NAV as [label, href] (href)}
 				{#if href !== '/projects' || me}
@@ -73,9 +73,9 @@
 		</ul>
 	</nav>
 	{#if me || page.url.pathname !== '/welcome'}
-		<div class={['pill platform-account', { 'platform-account--guest': !me }]}>
-			{#if me}<NewProjectButton class="platform-new" label="New explorable" icon popover={true} />{/if}
+		<div class={['platform-pill platform-account', { 'platform-account--guest': !me }]}>
 			{#if me}
+				<NewProjectButton class="platform-new" label="New explorable" icon popover={true} />
 				<a class="platform-profile" aria-label="Your profile" href="/users/{me.username}">
 					<Avatar username={me.username} slackId={me.slackId} size="var(--header-avatar-size)" />
 				</a>
@@ -97,7 +97,7 @@
 				<a class="platform-login" href="/welcome">Set up your account</a>
 			{:else}
 				<form method="post" action="/auth/hackclub">
-					<input type="hidden" name="origin" value={page.url.pathname + page.url.search} />
+					<input type="hidden" name="next" value={`${page.url.pathname}${page.url.search}`} />
 					<button class="platform-login" type="submit">Log in</button>
 				</form>
 			{/if}

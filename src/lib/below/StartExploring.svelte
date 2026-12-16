@@ -220,7 +220,7 @@
 	const LETTERS = [...'exploring!'];
 
 	const spinStars: Attachment<HTMLElement> = (section) => {
-		const stars = [...section.querySelectorAll<SVGSVGElement>('.start-star svg')];
+		const stars = [...section.querySelectorAll<SVGSVGElement>('.below-start-star svg')];
 		const rates = stars.map(() => 1);
 		let mouseY: number | null = null,
 			frame = 0,
@@ -277,19 +277,19 @@
 
 <section
 	id="start-exploring"
-	class="below-section start"
+	class="below-section below-start"
 	aria-labelledby="start-heading"
 	style:--h="4377"
 	{@attach spinStars}
 >
 	<div class="below-frame">
 		<!-- first, so under everything but the section's sky -->
-		<div class="start-crowd" aria-hidden="true" {@attach hopOnClick}>
+		<div class="below-start-crowd" aria-hidden="true" {@attach hopOnClick}>
 			{#each voters as voter, i (i)}
 				<img
 					src={stickFigure}
 					alt=""
-					class="start-voter"
+					class="below-start-voter"
 					style:--fx={voter.x}
 					style:--fy={voter.y}
 					style:--tilt="{voter.tilt}deg"
@@ -299,20 +299,20 @@
 				/>
 			{/each}
 		</div>
-		{@html inlineSvg(trail, 'at below-trail start-trail')}
-		{@html inlineSvg(band, 'at below-trail start-band')}
-		<h2 id="start-heading" class="at start-heading" style:--x="0" style:--y="175" style:--width="1920">
-			<span class="start-heading-lead">Let's start</span>
+		{@html inlineSvg(trail, 'at below-trail below-start-trail')}
+		{@html inlineSvg(band, 'at below-trail below-start-band')}
+		<h2 id="start-heading" class="at below-start-heading" style:--x="0" style:--y="175" style:--width="1920">
+			<span class="below-start-heading-lead">Let's start</span>
 			<!-- no whitespace between the letter spans -->
 			<!-- prettier-ignore -->
-			<span class="start-exploring floating-word" {@attach floatingWord()}>{#each LETTERS as letter, i (i)}<span>{letter}</span>{/each}</span>
+			<span class="below-start-exploring floating-word" {@attach floatingWord()}>{#each LETTERS as letter, i (i)}<span>{letter}</span>{/each}</span>
 		</h2>
 
-		<ol class="start-steps">
+		<ol class="below-start-steps">
 			{#each STEPS as step (step.n)}
-				<li class="start-step start-step--{step.n}">
+				<li class="below-start-step below-start-step--{step.n}">
 					<div
-						class="at start-box"
+						class="at below-start-box"
 						style:--x={step.box[0]}
 						style:--y={step.box[1]}
 						style:--width={step.box[2]}
@@ -320,8 +320,8 @@
 						aria-hidden="true"
 					></div>
 					<p
-						class="at below-copy start-text"
-						class:start-text--right={step.align === 'right'}
+						class="at below-copy below-start-text"
+						class:below-start-text--right={step.align === 'right'}
 						style:--x={step.text[0]}
 						style:--y={step.text[1]}
 						style:--width={step.text[2]}
@@ -329,18 +329,20 @@
 						<strong>{step.title}</strong>
 						{#if step.body}<br />{step.body}{/if}
 					</p>
-					<div class="start-badge" aria-hidden="true">
-						<div class="placed start-star" style={placed(step.star)}>
+					<div class="below-start-badge" aria-hidden="true">
+						<div class="placed below-start-star" style={placed(step.star)}>
 							<svg viewBox="0 0 363.7 363.7"><polygon points={STAR_POINTS} fill={step.color} /></svg>
 						</div>
-						<span class="placed start-number" style="{placed(step.number)} --width: {step.numberWidth};">{step.n}</span>
+						<span class="placed below-start-number" style="{placed(step.number)} --width: {step.numberWidth};">
+							{step.n}
+						</span>
 					</div>
 				</li>
 			{/each}
 		</ol>
 
 		<div
-			class="at start-group start-questions"
+			class="at below-start-group below-start-questions"
 			style:--x="290"
 			style:--y="715"
 			style:--width="1280"
@@ -348,13 +350,17 @@
 		>
 			<ul>
 				{#each QUESTIONS as question (question.text)}
-					<li class="placed start-card" class:start-card--featured={question.featured} style={placed(question.matrix)}>
-						<svg class="start-card-star" viewBox="0 0 135.1 156" aria-hidden="true"><path d={IDEA_STAR} /></svg>
+					<li
+						class="placed below-start-card"
+						class:below-start-card--featured={question.featured}
+						style={placed(question.matrix)}
+					>
+						<svg class="below-start-card-star" viewBox="0 0 135.1 156" aria-hidden="true"><path d={IDEA_STAR} /></svg>
 						<enhanced:img
 							src={picture(`idea-${question.art.src}`)}
 							sizes={cardArtSizes(question.art.box[2])}
 							alt=""
-							class="start-card-art"
+							class="below-start-card-art"
 							style:--x={question.art.box[0]}
 							style:--y={question.art.box[1]}
 							style:--width={question.art.box[2]}
@@ -362,11 +368,13 @@
 							style:rotate="{question.art.turn}deg"
 							loading="lazy"
 						/>
-						<span class="below-small start-card-caption" style:--caption-y={question.captionY}>{question.text}</span>
+						<span class="below-small below-start-card-caption" style:--caption-y={question.captionY}>
+							{question.text}
+						</span>
 					</li>
 				{/each}
 			</ul>
-			<p class="placed below-small start-note" style={placed([0.995, 0.099, -0.099, 0.995, 366.859, 384.867])}>
+			<p class="placed below-small below-start-note" style={placed([0.995, 0.099, -0.099, 0.995, 366.859, 384.867])}>
 				let's say this idea!
 			</p>
 			<img
@@ -382,7 +390,7 @@
 		</div>
 
 		<div
-			class="at start-group browser start-guitar"
+			class="at below-start-group below-browser below-start-guitar"
 			style:--x="337"
 			style:--y="1459"
 			style:--width="1246"
@@ -392,7 +400,13 @@
 			<GuitarString />
 		</div>
 
-		<div class="at start-group start-help" style:--x="1020" style:--y="1905" style:--width="920" style:--height="298">
+		<div
+			class="at below-start-group below-start-help"
+			style:--x="1020"
+			style:--y="1905"
+			style:--width="920"
+			style:--height="298"
+		>
 			<img
 				src={bubbleTail}
 				alt=""
@@ -403,7 +417,7 @@
 				width="122"
 				height="86"
 			/>
-			<p class="at below-small start-bubble" style:--x="4" style:--y="3" style:--width="650">
+			<p class="at below-small below-start-bubble" style:--x="4" style:--y="3" style:--width="650">
 				<strong>Never made a website before?</strong><br />
 				Don't worry :) We'll have plenty of guides to get you started, and a community to build alongside you!
 			</p>
@@ -412,32 +426,32 @@
 			src={picture('orpheus-peek')}
 			sizes={sizes(251, '6.5rem')}
 			alt=""
-			class="edge edge--right start-orpheus"
+			class="below-edge below-edge--right below-start-orpheus"
 			style:--y="1955"
 			style:--width="251"
 			loading="lazy"
 		/>
 
 		<div
-			class="at start-group start-vote"
+			class="at below-start-group below-start-vote"
 			style:--x="305"
 			style:--y="2645"
 			style:--width="1365"
 			style:--height="365"
 			bind:this={voteGroup}
 		>
-			<div class="start-voters" aria-hidden="true" {@attach hopOnClick}>
+			<div class="below-start-voters" aria-hidden="true" {@attach hopOnClick}>
 				{#each VOTERS as m, i (i)}
 					<img src={stickFigure} alt="" class="placed" style={placed(m)} width="157" height="193" />
 				{/each}
 			</div>
-			<div class="at start-url" style:--x="162" style:--y="2" style:--width="986" aria-hidden="true">
-				{@html inlineSvg(search, 'start-url-icon')}
+			<div class="at below-start-url" style:--x="162" style:--y="2" style:--width="986" aria-hidden="true">
+				{@html inlineSvg(search, 'below-start-url-icon')}
 				<span>https://your-name.com/your-awesome-explorable</span>
 			</div>
 			<button
 				type="button"
-				class="at start-vote-button"
+				class="at below-start-vote-button"
 				style:--x="514"
 				style:--y="105"
 				style:--width="282"
@@ -445,13 +459,13 @@
 				onclick={vote}
 				{@attach buttonSound(SOUNDS.ps5Dull)}
 			>
-				{@html inlineSvg(heartIcon, 'start-vote-heart')}
+				{@html inlineSvg(heartIcon, 'below-start-vote-heart')}
 				<span>Favorite!</span>
 			</button>
-			{@html inlineSvg(cursor, 'at start-vote-cursor')}
+			{@html inlineSvg(cursor, 'at below-start-vote-cursor')}
 			{#each hearts as heart (heart.id)}
 				<svg
-					class="start-heart"
+					class="below-start-heart"
 					viewBox="0 0 24 24"
 					aria-hidden="true"
 					style:--ox={heart.ox}
@@ -470,13 +484,13 @@
 			{/each}
 		</div>
 
-		<p class="at below-small start-teams" style:--x="413" style:--y="2093" style:--width="1082">
+		<p class="at below-small below-start-teams" style:--x="413" style:--y="2093" style:--width="1082">
 			You can make your project by yourself, or work in <strong>teams of up to 3</strong>.<br />
 			Your explorable should have approx. 5 minutes of engaging content per team member. That is, if you have 2 team members,
 			your explorable should have 10 minutes of engaging content.
 		</p>
 
-		<div class="start-prizes">
+		<div class="below-start-prizes">
 			<ul aria-label="Some of the prizes">
 				{#each PRIZES as prize (prize.name)}
 					<li>
@@ -490,15 +504,15 @@
 							style:--width={prize.box[2]}
 							loading="lazy"
 						/>
-						<span class="start-prize-name" aria-hidden="true">{prize.name}</span>
+						<span class="below-start-prize-name" aria-hidden="true">{prize.name}</span>
 					</li>
 				{/each}
 			</ul>
-			<svg class="at start-prize-names" viewBox="0 3134 1920 970" aria-hidden="true">
+			<svg class="at below-start-prize-names" viewBox="0 3134 1920 970" aria-hidden="true">
 				<!-- every outline first, so none covers a neighboring name -->
 				{#each PRIZES as prize, i (prize.name)}
 					<path id="start-prize-{i}" d={labelPath(prize.label)} fill="none" />
-					<text class="start-prize-outline">
+					<text class="below-start-prize-outline">
 						<textPath href="#start-prize-{i}" startOffset="50%">{prize.name}</textPath>
 					</text>
 				{/each}
@@ -506,7 +520,7 @@
 					<text><textPath href="#start-prize-{i}" startOffset="50%">{prize.name}</textPath></text>
 				{/each}
 			</svg>
-			<p class="at below-copy start-more" style:--x="1418" style:--y="3966" style:--width="268">and more!</p>
+			<p class="at below-copy below-start-more" style:--x="1418" style:--y="3966" style:--width="268">and more!</p>
 		</div>
 	</div>
 </section>

@@ -6,9 +6,7 @@ import type { User } from './db/schema.ts';
 import { prizeClaims } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
 import { PRIZES, type Prize } from './prize-list.ts';
-import { signupForLogin } from './signups.ts';
 
-// async so the list can move into the database without touching callers
 export const listPrizes = async () => PRIZES;
 export const findPrize = async (slug: string) => (await listPrizes()).find((prize) => prize.slug === slug);
 
@@ -40,23 +38,22 @@ export async function claimsOf(userId: string) {
 		where user_id = ${userId} group by prize order by min(created_at)`);
 }
 
-/** the account's saved shipping, else Hack Club Auth's over the RSVP signup's address */
-export async function shippingOf(account: User, login: HcaIdentity | null): Promise<Shipping> {
+/** the account's saved shipping, else Hack Club Auth's over the RSVP's address */
+export function shippingOf(account: User, login: HcaIdentity | null): Shipping {
 	const saved = accountShipping(account);
 	if (saved.address_line1) return saved;
-	const signup = login && (await signupForLogin(login));
-	const fromSignup = signup?.addressLine1
+	const fromRsvp = account.rsvpAddressLine1
 		? {
-				address_line1: signup.addressLine1,
-				address_line2: signup.addressLine2,
-				city: signup.city,
-				state: signup.state,
-				postal_code: signup.postalCode,
-				country: signup.country
+				address_line1: account.rsvpAddressLine1,
+				address_line2: account.rsvpAddressLine2,
+				city: account.rsvpCity,
+				state: account.rsvpState,
+				postal_code: account.rsvpPostalCode,
+				country: account.rsvpCountry
 			}
 		: {};
 	const known = Object.fromEntries(Object.entries(login?.shipping ?? {}).filter(([, value]) => value));
-	return { ...EMPTY_SHIPPING, ...fromSignup, ...known };
+	return { ...EMPTY_SHIPPING, ...fromRsvp, ...known };
 }
 
 /** records one prize if the user has the tokens for it, else returns false */

@@ -1,4 +1,5 @@
 import type { SlackDirectory } from '../../shared/directory';
+import { type DeltaOp, isOpHorizontalRule, isOpStringInsert } from '../deltaOps';
 import { messageSlugLabel } from '../slugs';
 import { getEmojiNameFromUnicodeString, isStandardEmoji, nativeEmojiFromUnicode } from './emoji';
 import {
@@ -6,11 +7,8 @@ import {
 	BROADCAST_KEYWORDS,
 	clampHeaderLevel,
 	Delta,
-	type DeltaOp,
 	getMentionBroadcastKeywords,
 	hasTrailingNewline,
-	isOpHorizontalRule,
-	isOpStringInsert,
 	looksLikeValidUnicode,
 	type QuillDelta,
 	type SlackMentionAttribute
@@ -282,15 +280,4 @@ function plainTextToContents(text: string, directory?: SlackDirectory): DeltaOp[
 	const rest = text.substring(position);
 	if (rest.length) ops.push({ insert: unescapeHtml(rest) });
 	return ops;
-}
-
-/** Slack's getDeltaForMessageObject (portable content composer on): what the edit box starts with */
-export function getDeltaForMessageObject(
-	message: { blocks?: AnyBlock[]; text?: string } | undefined,
-	options: Omit<ConvertBlocksToDeltaOptions, 'supportNonRichTextBlocks'> = {}
-): QuillDelta {
-	if (!message) return new Delta();
-	const blocks = (message.blocks ?? []).filter((b) => b.type !== 'context');
-	if (blocks.length > 0) return convertBlocksToDelta(blocks, { ...options, supportNonRichTextBlocks: true });
-	return new Delta([{ insert: unescapeHtml(message.text || '') }]);
 }

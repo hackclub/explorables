@@ -2,4 +2,4 @@
 	let { color = 'var(--blue)' }: { color?: string } = $props();
 </script>
 
-<div class="dashes" style:--color={color} aria-hidden="true"></div>
+<div class="platform-dashes" style:--color={color} aria-hidden="true"></div>

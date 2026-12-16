@@ -1,24 +1,8 @@
+import { applyFormattingToSelection } from '../applyFormatting';
 import { isOpEmoji, isOpHorizontalRule, isOpInsert } from '../deltaOps';
+import type { Texty } from '../texty';
 
-/** the members of Slack's Texty class the keyboard module uses */
-export interface TextyForKeyboard {
-	isEnabled(): boolean;
-	getModules(): TextyModuleHooks[];
-	insertContentsAtCursor(params: { contents: unknown[] }): unknown;
-}
-
-/** optional key hooks other modules expose, asked before the keyboard acts */
-export interface TextyModuleHooks {
-	onEnter?(
-		modifiers: Modifiers,
-		params: { range: any; context: any; shouldInsertNewline: ShouldInsertNewline }
-	): boolean;
-	onEnd?(params: { context: any }): boolean;
-	onHome?(params: { context: any }): boolean;
-	onTab?(modifiers: Modifiers): boolean;
-	onBackspace?(params: { range: any; context: any }): boolean;
-	onEscape?(): boolean;
-}
+type TextyForKeyboard = Pick<Texty, 'isEnabled' | 'getModules' | 'insertContentsAtCursor'>;
 
 export interface Modifiers {
 	shiftKey?: boolean;
@@ -41,7 +25,7 @@ export interface SlackKeyboardOptions {
 	onTabExternal?: (params: { modifiers: Modifiers; texty: TextyForKeyboard; context: any }) => unknown;
 	onEscapeExternal?: () => unknown;
 	inlineEmojiIsEnabled?: () => boolean;
-	showLinkForm?: (params: { source: number }) => void;
+	showLinkForm?: () => void;
 	onCmdLeftWhenEmpty?: Callback;
 	onCmdRightWhenEmpty?: Callback;
 	onCmdKWhenSelected?: Callback;
@@ -488,37 +472,6 @@ function getFormattingBindings(): Record<string, any> {
 	};
 }
 
-const blockShortcutFormats: Record<string, [string, unknown]> = {
-	'bullet-list': ['list', 'bullet'],
-	'ordered-list': ['list', 'ordered'],
-	'code-block': ['code-block', true],
-	blockquote: ['blockquote', true]
-};
-
-/** reduced applyFormattingToSelection: inline toggles match, block toggles skip the border merging of quotes, lists and code blocks */
-function applyFormattingToSelection(quill: any, format: string, index: number, length: number): void {
-	const selection = quill.getSelection();
-	if (selection?.length && format in { bold: 1, italic: 1, strike: 1, code: 1, underline: 1 }) {
-		const startMention = quill.getFormat(selection.index - 1, 1)?.slackmention;
-		const endMention = quill.getFormat(selection.index + selection.length, 1)?.slackmention;
-		if (startMention || endMention) return;
-	}
-	const current = quill.getFormat(index, length);
-	const block = blockShortcutFormats[format];
-	if (block) {
-		const [name, value] = block;
-		quill.formatLine(index, length, { [name]: current[name] === value ? false : value }, 'user');
-		return;
-	}
-	const adding = !current[format];
-	if (length > 0) {
-		if (current['code-block']) return;
-		quill.formatText(index, length, { [format]: adding }, 'user');
-		return;
-	}
-	if (!current['code-block']) quill.format(format, adding, 'user');
-}
-
 /** factory for Slack's keyboard module (`modules/keyboard`) */
 export function getSlackKeyboardModule(Quill: any): any {
 	const Keyboard = Quill.import('modules/keyboard');
@@ -928,7 +881,7 @@ export function getSlackKeyboardModule(Quill: any): any {
 				shiftKey: true,
 				shortKey: true,
 				handler(this: any) {
-					this.options.showLinkForm?.({ source: 0 });
+					this.options.showLinkForm?.();
 					return false;
 				}
 			}
@@ -1013,8 +966,15 @@ export function getSlackKeyboardModule(Quill: any): any {
 			if (added) bindings.unshift(added);
 		}
 
+		/** inline formats skip selections that start or end against a mention */
 		applyFormattingFromShortcut(format: string, range: any): boolean {
-			applyFormattingToSelection(this.quill, format, range.index, range.length);
+			const selection = this.quill.getSelection();
+			if (selection?.length && ['bold', 'italic', 'strike', 'code', 'underline'].includes(format)) {
+				const startMention = this.quill.getFormat(selection.index - 1, 1)?.slackmention;
+				const endMention = this.quill.getFormat(selection.index + selection.length, 1)?.slackmention;
+				if (startMention || endMention) return false;
+			}
+			applyFormattingToSelection(this.quill, format, range);
 			return false;
 		}
 

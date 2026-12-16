@@ -113,12 +113,12 @@
 	const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 </script>
 
-<p class="what-imagine-line what-imagine-line--1 below-copy" aria-live="polite">
+<p class="below-what-imagine-line below-what-imagine-line--1 below-copy" aria-live="polite">
 	You high-five
-	<span class="what-stepper">
+	<span class="below-what-stepper">
 		<button
 			type="button"
-			class="what-stepper-up"
+			class="below-what-stepper-up"
 			aria-label="More friends"
 			onclick={() => change(1)}
 			{@attach buttonSound(SOUNDS.mxMaster3)}
@@ -126,7 +126,7 @@
 		<strong>{count(friends)}</strong>
 		<button
 			type="button"
-			class="what-stepper-down"
+			class="below-what-stepper-down"
 			aria-label="Fewer friends"
 			disabled={friends <= MIN}
 			onclick={() => change(-1)}
@@ -135,18 +135,18 @@
 	</span>
 	{s(friends, 'friend', 'friends')}.
 </p>
-<p class="what-imagine-line what-imagine-line--2 below-copy">
+<p class="below-what-imagine-line below-what-imagine-line--2 below-copy">
 	{friends === 1 ? 'Your friend high-fives' : 'Each of them high-fives'}
 	{count(friends)} more {s(friends, 'person', 'people')}.
 </p>
-<div class="what-crowd" aria-hidden="true" bind:this={crowdEl}>
+<div class="below-what-crowd" aria-hidden="true" bind:this={crowdEl}>
 	{#each crowd as spot, i (i)}
 		<img
 			src={stickFigure}
 			alt=""
 			width="157"
 			height="193"
-			class="what-crowd-{spot.layer}"
+			class="below-what-crowd-{spot.layer}"
 			style:--fx={spot.x}
 			style:--fy={spot.y}
 			style:--tilt="{spot.tilt}deg"
@@ -155,4 +155,4 @@
 		/>
 	{/each}
 </div>
-<p class="what-imagine-total below-copy" aria-live="polite"><em>{count(people)} people got a high-five!</em></p>
+<p class="below-what-imagine-total below-copy" aria-live="polite"><em>{count(people)} people got a high-five!</em></p>

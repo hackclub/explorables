@@ -5,7 +5,7 @@ import { newInviteCode } from './public-id.ts';
 export const TEAM_MAX = 3;
 
 // the team is settled once it ships, even while it waits for review
-const LOCKED = sql`(p.shipped_at is not null or exists (select 1 from ships s where s.project_id = p.id))`;
+const LOCKED = sql`(p.approved_at is not null or exists (select 1 from ships s where s.project_id = p.id))`;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -66,7 +66,7 @@ export async function joinTeam(code: string, userId: string) {
 	});
 }
 
-/** the last one can't leave; a leaving creator hands the role to whoever joined next */
+/** the last one can't leave, and a leaving creator hands the role to whoever joined next */
 export async function leaveTeam(projectId: number, userId: string) {
 	return db.transaction(async (tx) => {
 		const draft = await lockDraft(tx, projectId);

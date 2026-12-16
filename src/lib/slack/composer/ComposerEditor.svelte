@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { getRawDirectory } from '../shared/directory.svelte';
 	import type { Block } from '../shared/types';
+	import { applyFormattingToSelection } from '../texty/applyFormatting';
 	import { convertBlocksToDelta, getMessagePayload } from '../texty/convert';
-	import { applyFormattingToSelection } from './applyFormatting';
 	import ComposerLinkModal from './ComposerLinkModal.svelte';
 	import EmojiPicker from './EmojiPicker.svelte';
 	import { getLinkFormState, type LinkFormState } from './linkForm';
@@ -17,7 +17,6 @@
 		ariaLabel?: string;
 		disabled: boolean;
 		broadcastKeywords: boolean;
-		initialDelta?: any[];
 		initialBlocks?: Block[];
 		onsubmit?: (payload: SlackComposerPayload) => void | boolean | Promise<void | boolean>;
 		emojiPickerOpen: boolean;
@@ -30,7 +29,6 @@
 		ariaLabel,
 		disabled,
 		broadcastKeywords,
-		initialDelta,
 		initialBlocks,
 		onsubmit,
 		emojiPickerOpen = $bindable()
@@ -56,13 +54,13 @@
 			return broadcastKeywords;
 		},
 		get initialContents() {
-			// snapshots, because the conversions clone their input and can't clone state proxies
-			if (initialDelta) return $state.snapshot(initialDelta);
 			if (!initialBlocks) return undefined;
+			// a snapshot, because the conversion clones its input and can't clone state proxies
 			return convertBlocksToDelta($state.snapshot(initialBlocks) as any, { directory, supportNonRichTextBlocks: true })
 				.ops;
 		},
-		onEnter: () => send()
+		onEnter: () => send(),
+		onLinkShortcut: () => format('link')
 	});
 
 	export async function send() {

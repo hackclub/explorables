@@ -1,5 +1,13 @@
 import { getStandardEmoji, getStandardEmojiByUnicode, unicodeOf } from '../../shared/emoji';
-import { getDeltaSubStr, getOpLength, isOpEmoji, isOpInsert, isOpStringInsert, isOpTextItem, type Op } from './mention';
+import {
+	type DeltaOp,
+	getDeltaSubStr,
+	getOpLength,
+	isOpEmoji,
+	isOpInsert,
+	isOpStringInsert,
+	isOpUnsluggedText
+} from '../deltaOps';
 
 /** slack's emoticon table */
 export const EMOTICONS: Record<string, string> = {
@@ -83,9 +91,9 @@ export function isEmojiOnly(contents: any): boolean {
 	if (contents.length() <= 1) return false;
 	const last = contents.ops.length - 1;
 	let count = 0;
-	return contents.ops.every((op: Op, index: number) => {
+	return contents.ops.every((op: DeltaOp, index: number) => {
 		if (isOpEmoji(op)) return (count += 1) <= 23;
-		if (isOpTextItem(op))
+		if (isOpUnsluggedText(op))
 			return !/\S/.test(op.insert) || (count > 0 && index === last && /^\s*:\S*\n$/.test(op.insert));
 		return false;
 	});
@@ -104,10 +112,10 @@ export function buildEmojiReplacementDelta(contents: any, options: EmojiReplacem
 	if (!options.inlineEmojiIsEnabled) return changes;
 	let position = 0;
 	let consumed = 0;
-	let previous: Op | null = null;
-	contents.forEach((op: Op, _i: number) => {
+	let previous: DeltaOp | null = null;
+	contents.forEach((op: DeltaOp, _i: number) => {
 		const length = getOpLength(op);
-		if (!isOpTextItem(op) || op.attributes?.link || op.attributes?.code || op.attributes?.['code-block']) {
+		if (!isOpUnsluggedText(op) || op.attributes?.link || op.attributes?.code || op.attributes?.['code-block']) {
 			position += length;
 			previous = op;
 			return;
@@ -168,7 +176,7 @@ export function buildEmojiReplacementDelta(contents: any, options: EmojiReplacem
 	return changes;
 }
 
-/** Slack's `slackemoji` module: emoticons on space, skin tone cycling on click, `:name:` conversion */
+/** slack's `slackemoji` module: emoticons on space, skin tone cycling on click, `:name:` conversion */
 export function getSlackEmojiModule(QuillClass: any) {
 	const Module = QuillClass.import('core/module');
 	const Parchment = QuillClass.import('parchment');

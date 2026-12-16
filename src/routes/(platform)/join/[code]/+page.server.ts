@@ -25,7 +25,7 @@ export const actions: Actions = {
 			const project = await invitation(params.code);
 			redirect(303, `/projects/${project?.publicId}`);
 		}
-		// full or shipped since the page loaded; the reload says which
+		// full or shipped since the page loaded (the reload says which)
 		redirect(303, url.pathname);
 	}
 };

@@ -31,24 +31,15 @@
 		placeholder?: string;
 		/** resolving to false keeps the text, for a send that failed */
 		onsubmit?: (payload: SlackComposerPayload) => void | boolean | Promise<void | boolean>;
-		/** Delta ops to start from, for editing */
-		initialDelta?: any[];
 		/** a message's blocks to start from, for editing */
 		initialBlocks?: Block[];
 		/** offer @here, @channel and @everyone in autocomplete (default true) */
 		broadcastKeywords?: boolean;
 		disabled?: boolean;
 		class?: string;
-		/** "dark" or "light", matching Slack's c-wysiwyg_container--theme_* */
-		theme?: 'dark' | 'light';
 		ariaLabel?: string;
-		/** renders Slack's + button in the footer prefix */
-		onAttachClick?: () => void;
-		footerStart?: Snippet;
-		footerEnd?: Snippet;
 		/** replaces the send button */
 		sendButton?: Snippet<[{ send: () => void; disabled: boolean }]>;
-		maxLines?: number;
 		minLines?: number;
 	}
 
@@ -56,18 +47,12 @@
 	let {
 		placeholder,
 		onsubmit,
-		initialDelta,
 		initialBlocks,
 		broadcastKeywords = true,
 		disabled = false,
 		class: className = '',
-		theme = 'light',
 		ariaLabel,
-		onAttachClick,
-		footerStart,
-		footerEnd,
 		sendButton,
-		maxLines,
 		minLines = 1
 	}: Props = $props();
 
@@ -171,18 +156,10 @@
 		send();
 	}
 
-	export function focus() {
+	function focus() {
 		if (ready) return t?.texty?.focus();
 		standIn?.focus();
 		load();
-	}
-	export function clear() {
-		t?.texty?.clear();
-		clearDraft();
-	}
-	export function getContents(): any[] {
-		if (!ready) return draft.trim() ? [{ insert: `${draft}\n` }] : [];
-		return t?.texty?.getContents().contents ?? [];
 	}
 
 	function onFormatButtonClick(format: string) {
@@ -198,14 +175,12 @@
 	const keepEditorFocus = (event: MouseEvent) => event.preventDefault();
 
 	const sendDisabled = $derived(disabled || (ready ? (t?.isEmpty ?? true) : !draft.trim()));
-	const lineVars = $derived(
-		[minLines && `--min-lines: ${minLines}`, maxLines && `--max-lines: ${maxLines}`].filter(Boolean).join('; ')
-	);
+	const lineVars = $derived(minLines ? `--min-lines: ${minLines}` : '');
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="{className} c-wysiwyg_container c-wysiwyg_container--theme_{theme} c-wysiwyg_container--with_footer c-wysiwyg_container--theme_{theme}_bordered{containerFocused
+	class="{className} c-wysiwyg_container c-wysiwyg_container--theme_light c-wysiwyg_container--with_footer c-wysiwyg_container--theme_light_bordered{containerFocused
 		? ' c-wysiwyg_container--input_focused'
 		: ''}{disabled ? ' c-wysiwyg_container--disabled' : ''} c-basic_container c-basic_container--size_medium{disabled
 		? ' c-basic_container--disabled'
@@ -230,6 +205,7 @@
 				class="c-wysiwyg_container__formatting"
 				data-qa="wysiwyg-container_formatting-enabled"
 				onclick={focusEditor}
+				onmousedown={keepEditorFocus}
 				onkeydown={null}
 			>
 				<FormattingToolbar
@@ -285,7 +261,6 @@
 				{ariaLabel}
 				{disabled}
 				{broadcastKeywords}
-				{initialDelta}
 				{initialBlocks}
 				{onsubmit}
 			/>
@@ -299,27 +274,6 @@
 			onclick={focusEditor}
 			onkeydown={null}
 		>
-			{#if onAttachClick || footerStart}
-				<div class="c-wysiwyg_container__prefix" data-qa="wysiwyg-container_prefix">
-					{#if onAttachClick}
-						<div
-							class="p-shortcuts_menu_trigger_button_container--composer_ia p-shortcuts_menu_trigger_button_container_unstyled p-shortcuts_menu_trigger_button_container_unstyled--composer_ia"
-						>
-							<IconButton
-								size="smedium"
-								class="c-wysiwyg_container__button c-wysiwyg_container__button--shortcuts p-shortcuts_menu_trigger_button--composer_ia"
-								aria-label="Attach"
-								aria-haspopup="menu"
-								tabindex={0}
-								onclick={onAttachClick}
-							>
-								<Icon name="plus" />
-							</IconButton>
-						</div>
-					{/if}
-					{@render footerStart?.()}
-				</div>
-			{/if}
 			<div class="c-wysiwyg_container__toolbar_buttons" data-qa="wysiwyg-container_toolbar-buttons">
 				<div class="c-texty_buttons" role="presentation" onmousedown={keepEditorFocus}>
 					<IconButton
@@ -361,10 +315,6 @@
 					>
 						<Icon name="mentions" size={18} />
 					</IconButton>
-					{#if footerEnd}
-						<span class="c-wysiwyg_container__footer_divider" data-qa="texty_buttons_divider"></span>
-						{@render footerEnd()}
-					{/if}
 				</div>
 			</div>
 			<div class="c-wysiwyg_container__suffix" data-qa="wysiwyg-container_suffix">

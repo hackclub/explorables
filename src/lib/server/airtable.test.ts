@@ -59,7 +59,7 @@ const at = (iso: string) => new Date(iso);
 describe('the Airtable sync', () => {
 	test('writes one row per person, leaving out tests', async () => {
 		await createSignup({ email: 'rsvp@example.com', firstName: 'Rae', createdAt: at('2026-12-02T10:00:00Z') });
-		await createSignup({ email: 'test@example.com', excludedFromStats: true });
+		await createSignup({ email: 'test@example.com', isTest: true });
 		const ada = await createUser('ada', {
 			email: 'ada@example.com',
 			firstName: 'Ada L.',
@@ -72,13 +72,13 @@ describe('the Airtable sync', () => {
 			firstLoginAt: at('2026-12-14T23:00:00Z'),
 			welcomedAt: at('2026-12-14T23:00:00Z')
 		});
-		await createProject(ada.id, { shippedAt: at('2026-12-15T01:00:00Z'), exampleBy: 'Someone' });
-		const shipped = await createProject(ada.id, { shippedAt: at('2026-12-16T01:00:00Z') });
+		await createProject(ada.id, { approvedAt: at('2026-12-15T01:00:00Z'), exampleBy: 'Someone' });
+		const shipped = await createProject(ada.id, { approvedAt: at('2026-12-16T01:00:00Z') });
 		await addShip(shipped.id, { decision: 'approved', tokens: 2, createdAt: at('2026-12-16T01:00:00Z') });
-		await createProject(ada.id, { publicId: 'olddraft', shippedAt: null, createdAt: at('2026-12-14T23:00:00Z') });
+		await createProject(ada.id, { publicId: 'olddraft', approvedAt: null, createdAt: at('2026-12-14T23:00:00Z') });
 		await createProject(ada.id, {
 			publicId: 'newdraft',
-			shippedAt: null,
+			approvedAt: null,
 			createdAt: at('2026-12-15T23:00:00Z'),
 			playUrlAddedAt: at('2026-12-15T23:30:00Z')
 		});

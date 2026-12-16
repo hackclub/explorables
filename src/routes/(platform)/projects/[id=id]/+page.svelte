@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
 	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { applyAction, enhance } from '$app/forms';
@@ -60,7 +61,7 @@
 		const field = String(formData.get('field'));
 		const value = formData.get(field);
 		if (saving) return cancel();
-		// a blank link clears a saved one; the thumbnail has its own remove button
+		// a blank link clears a saved one (the thumbnail has its own remove button)
 		const blank = !value || (value instanceof File && !value.size);
 		const saved = field === 'play_url' ? project.playUrl : field === 'source_url' ? project.sourceUrl : '';
 		if (blank && !formData.has('remove') && !saved) {
@@ -81,7 +82,7 @@
 				opened = null;
 				preview = null;
 				await tick();
-				// the player appears above once there's a play link; keep the checklist where it was
+				// the player appears above once there's a play link, so this keeps the checklist in place
 				const after = draftBox?.getBoundingClientRect().top;
 				if (before !== undefined && after !== undefined) scrollBy(0, after - before);
 			} finally {
@@ -117,7 +118,14 @@
 	let copied = $state(false);
 	async function copyInvite() {
 		if (!data.team) return;
-		await navigator.clipboard.writeText(data.team.invite);
+		// the clipboard can refuse (an insecure page or denied permission)
+		if (
+			!(await navigator.clipboard.writeText(data.team.invite).then(
+				() => true,
+				() => false
+			))
+		)
+			return;
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
@@ -125,7 +133,14 @@
 		() =>
 		({ update }) =>
 			update({ reset: false });
-	const host = $derived(URL.parse(project.playUrl)?.hostname.replace(/^www\./, ''));
+	const host = $derived.by(() => {
+		// URL.parse needs safari 18
+		try {
+			return new URL(project.playUrl).hostname.replace(/^www\./, '');
+		} catch {
+			return undefined;
+		}
+	});
 
 	let frame: HTMLIFrameElement | undefined = $state();
 	// assumed until hydration says otherwise, so the button doesn't pop in on most browsers
@@ -136,7 +151,7 @@
 	});
 
 	// keyed on the id alone, so a like (which reloads the data) isn't a second visit
-	const tracked = $derived(project.shippedAt && !data.mine ? project.publicId : null);
+	const tracked = $derived(project.approvedAt && !data.mine ? project.publicId : null);
 
 	// counts this visit, then adds the seconds the page spends visible
 	$effect(() => {
@@ -219,7 +234,7 @@
 
 <Head title={project.title} description={project.description.slice(0, 200) || undefined} />
 
-<div class="sky project-top"><PlatformHeader /></div>
+<div class="platform-sky project-top"><PlatformHeader /></div>
 
 <div class="theater" class:empty-theater={!project.playUrl}>
 	{#if !project.playUrl}
@@ -237,12 +252,15 @@
 	{:else}
 		<div class="link-out">
 			{#if project.thumbnailUrl}<img src={project.thumbnailUrl} alt="" width="1200" height="800" />{/if}
-			<a class="button" href={project.playUrl} target="_blank" rel="noopener">Play on {host} &nearr;</a>
+			<a class="platform-button" href={project.playUrl} target="_blank" rel="noopener">
+				Play on {host}
+				<ArrowIcon direction="up-right" />
+			</a>
 		</div>
 	{/if}
 </div>
 
-<div class="project page-width">
+<div class="project platform-page-width">
 	<div class="project-main">
 		<InlineEdit
 			class="project-title"
@@ -257,12 +275,12 @@
 		>
 			<h1>{project.title}</h1>
 		</InlineEdit>
-		{#if data.mine && project.reviewed && !data.canEdit}
-			<p class="reviewed-note">
-				It's been reviewed, so it stays as it is. Ask an organizer if something needs to change.
+		{#if data.mine && project.approved && !data.canEdit}
+			<p class="approved-note">
+				It's been approved, so it stays as it is. Ask an organizer if something needs to change.
 			</p>
 		{/if}
-		{#if !project.shippedAt}
+		{#if !project.approvedAt}
 			<section class="draft" aria-labelledby={data.canEdit ? 'to-ship-heading' : undefined} bind:this={draftBox}>
 				<p class="draft-status" role="status">
 					<strong>Draft.</strong> Only {project.authors.length > 1 ? 'your team' : 'you'} can see it.
@@ -291,7 +309,7 @@
 									<div class="step-body">
 										{#each step.lines as line (line)}<p>{@html line}</p>{/each}
 										{#if step.key === 'build'}
-											<a class="button button--small" href="/tutorial">Try the tutorial</a>
+											<a class="platform-button platform-button--small" href="/tutorial">Try the tutorial</a>
 										{:else if step.key === 'ship'}
 											{#if project.ship && !project.ship.decision}
 												<p class="step-note">Waiting for review.</p>
@@ -313,12 +331,12 @@
 														? failure.problem
 														: null}
 											{#if step.key === 'thumbnail' && (preview || project.thumbnailUrl)}<span
-													class="step-preview card-thumb"
+													class="step-preview platform-card-thumb"
 												>
 													<img src={preview ?? project.thumbnailUrl} alt="Thumbnail preview" width="600" height="400" />
 												</span>{/if}
 											<form
-												class="step-form"
+												class="platform-step-form"
 												method="post"
 												enctype="multipart/form-data"
 												action="?/edit"
@@ -357,7 +375,7 @@
 												{/if}
 												{#if step.key === 'thumbnail' && project.thumbnailUrl && !preview}
 													<button
-														class="button button--small button--quiet"
+														class="platform-button platform-button--small platform-button--quiet"
 														name="remove"
 														value="1"
 														disabled={saving === step.key}
@@ -365,34 +383,38 @@
 														Remove
 													</button>
 												{/if}
-												<button class="button button--small" disabled={saving === step.key}>
+												<button class="platform-button platform-button--small" disabled={saving === step.key}>
 													{saving === step.key ? 'Saving...' : 'Save'}
 												</button>
 											</form>
-											{#if problem}<p class="field-error" id="{step.key}_error" role="alert">{problem}</p>{/if}
+											{#if problem}<p class="platform-field-error" id="{step.key}_error" role="alert">{problem}</p>{/if}
 										{/if}
 									</div>
 								</details>
-								{#if open}{:else if step.key === 'ship'}
-									{#if project.ship && !project.ship.decision}<p class="step-note">Waiting for review.</p>
-									{:else if !data.canShip}<p class="step-note">Shipping is coming soon.</p>{/if}
-								{:else if step.key === 'build' && !step.done}
-									<a class="button button--small button--quiet step-open" href="/tutorial"> Try the tutorial </a>
-								{:else if !step.done}
-									<button
-										type="button"
-										class="button button--small button--quiet step-open"
-										onclick={() => openStep(step.key)}
-									>
-										Add {step.label.toLowerCase()}
-									</button>
+								{#if !open}
+									{#if step.key === 'ship'}
+										{#if project.ship && !project.ship.decision}<p class="step-note">Waiting for review.</p>
+										{:else if !data.canShip}<p class="step-note">Shipping is coming soon.</p>{/if}
+									{:else if step.key === 'build' && !step.done}
+										<a class="platform-button platform-button--small platform-button--quiet step-open" href="/tutorial">
+											Try the tutorial
+										</a>
+									{:else if !step.done}
+										<button
+											type="button"
+											class="platform-button platform-button--small platform-button--quiet step-open"
+											onclick={() => openStep(step.key)}
+										>
+											Add {step.label.toLowerCase()}
+										</button>
+									{/if}
 								{/if}
 							</li>
 						{/each}
 					</ol>
-					<a class="to-ship-guidelines" href="/submission-guidelines">Submission guidelines &rarr;</a>
+					<a class="to-ship-guidelines" href="/submission-guidelines">Submission guidelines <ArrowIcon /></a>
 				{/if}
-				{#if form?.shipProblem}<p class="field-error" role="alert">{form.shipProblem}</p>{/if}
+				{#if form?.shipProblem}<p class="platform-field-error" role="alert">{form.shipProblem}</p>{/if}
 			</section>
 		{/if}
 		{#snippet teamPanel()}
@@ -432,7 +454,7 @@
 								readonly
 								onfocus={(e) => e.currentTarget.select()}
 							/>
-							<button type="button" class="button button--small" onclick={copyInvite}>
+							<button type="button" class="platform-button platform-button--small" onclick={copyInvite}>
 								{copied ? 'Copied!' : 'Copy'}
 							</button>
 						</div>
@@ -485,7 +507,7 @@
 		</div>
 		{@render teamPanel()}
 
-		{#if project.shippedAt}
+		{#if project.approvedAt}
 			<div class="stats">
 				{@render reaction('like')}
 				{@render reaction('favorite')}
@@ -503,9 +525,13 @@
 	</div>
 
 	<aside class="project-side">
-		<div class={['links', { editable: data.canEdit && project.shippedAt }]}>
+		<div class={['links', { editable: data.canEdit && project.approvedAt }]}>
 			{#if project.playUrl && project.embed && canFullscreen}
-				<button type="button" class="button button--small button--quiet" onclick={() => frame?.requestFullscreen()}>
+				<button
+					type="button"
+					class="platform-button platform-button--small platform-button--quiet"
+					onclick={() => frame?.requestFullscreen()}
+				>
 					Fullscreen
 				</button>
 			{/if}
@@ -515,13 +541,13 @@
 				label="Play link"
 				type="url"
 				value={project.playUrl}
-				editable={data.canEdit && Boolean(project.shippedAt)}
+				editable={data.canEdit && Boolean(project.approvedAt)}
 				maxlength={PROJECT_MAX.play_url}
-				required={Boolean(project.shippedAt)}
+				required={Boolean(project.approvedAt)}
 				{failure}
 			>
 				{#if project.playUrl}<a
-						class="button button--small button--quiet"
+						class="platform-button platform-button--small platform-button--quiet"
 						href={project.playUrl}
 						target="_blank"
 						rel="noopener"
@@ -535,13 +561,13 @@
 				label="Source link"
 				type="url"
 				value={project.sourceUrl}
-				editable={data.canEdit && Boolean(project.shippedAt)}
+				editable={data.canEdit && Boolean(project.approvedAt)}
 				maxlength={PROJECT_MAX.source_url}
-				required={Boolean(project.shippedAt)}
+				required={Boolean(project.approvedAt)}
 				{failure}
 			>
 				{#if project.sourceUrl}<a
-						class="button button--small button--quiet"
+						class="platform-button platform-button--small platform-button--quiet"
 						href={project.sourceUrl}
 						target="_blank"
 						rel="noopener"
@@ -550,7 +576,7 @@
 					</a>{/if}
 			</InlineEdit>
 			{#snippet thumb()}
-				<span class="card-thumb">
+				<span class="platform-card-thumb">
 					<img src={project.thumbnailUrl} alt="Project thumbnail" width="600" height="400" />
 				</span>
 			{/snippet}
@@ -558,13 +584,13 @@
 				field="thumbnail"
 				label="Thumbnail"
 				value={project.thumbnailUrl ?? ''}
-				editable={data.canEdit && Boolean(project.shippedAt)}
+				editable={data.canEdit && Boolean(project.approvedAt)}
 				trigger={!sideThumb && project.thumbnailUrl ? 'Replace thumbnail' : undefined}
 				children={sideThumb ? thumb : undefined}
 				{failure}
 			>
 				{#snippet control(id, _value, errorId)}
-					{#if preview}<span class="thumb-preview card-thumb">
+					{#if preview}<span class="platform-thumb-preview platform-card-thumb">
 							<img src={preview} alt="Thumbnail preview" width="600" height="400" />
 						</span>{/if}
 					<input
@@ -614,7 +640,7 @@
 						<button>Check embedding again</button>
 					</form>
 					{#if form?.recheck}<p role="status">{form.recheck}</p>{/if}
-					{#if project.shippedAt}
+					{#if project.approvedAt}
 						<form method="post" action={project.slackThreadTs ? '?/resyncComments' : '?/postThread'} use:enhance={keep}>
 							<button>{project.slackThreadTs ? 'Resync comments' : 'Post Slack thread'}</button>
 						</form>
@@ -671,7 +697,7 @@
 		font-weight: 700;
 		text-align: center;
 	}
-	.reviewed-note {
+	.approved-note {
 		margin: 0.25rem 0 1rem;
 		opacity: 0.8;
 		font-size: 0.95rem;
@@ -705,7 +731,7 @@
 		height: 100%;
 		object-fit: contain;
 	}
-	.link-out .button {
+	.link-out .platform-button {
 		position: relative;
 		font-size: clamp(1.25rem, 2.25vw, 2rem);
 	}
@@ -849,20 +875,20 @@
 		color: var(--blue);
 		font-weight: 700;
 	}
-	.step-body > :is(.button, form) {
+	.step-body > :is(.platform-button, form) {
 		margin-top: 0.75rem;
 	}
 	.step-note {
 		font-weight: 700;
 	}
-	.step-form {
+	.platform-step-form {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.75rem;
 		width: 100%;
 	}
-	.step-form input[type='url'] {
+	.platform-step-form input[type='url'] {
 		flex: 1 1 16rem;
 		box-sizing: border-box;
 		min-width: 0;
@@ -873,14 +899,14 @@
 		background: #fff;
 		font: inherit;
 	}
-	.step-form input[type='file'] {
+	.platform-step-form input[type='file'] {
 		flex: 1 1 10rem;
 		min-width: 0;
 	}
-	.step-form :is(input, .button)[aria-invalid='true'] {
+	.platform-step-form :is(input, .platform-button)[aria-invalid='true'] {
 		border-color: var(--magenta);
 	}
-	.step-body .button {
+	.step-body .platform-button {
 		display: inline-flex;
 		align-items: center;
 		box-sizing: border-box;
@@ -960,7 +986,7 @@
 		gap: 0.75rem 1rem;
 	}
 	/* one height for both, so their top and bottom edges line up */
-	.team-invite :is(input, .button) {
+	.team-invite :is(input, .platform-button) {
 		box-sizing: border-box;
 		height: 2.75rem;
 	}
@@ -973,7 +999,7 @@
 		background: #fff;
 		font: inherit;
 	}
-	.team-invite .button {
+	.team-invite .platform-button {
 		display: inline-flex;
 		align-items: center;
 	}
@@ -1063,8 +1089,6 @@
 		height: auto;
 		overflow: visible;
 		transition: scale var(--spring-duration) var(--spring);
-	}
-	.stat :global(.stat-icon) {
 		width: 2rem;
 	}
 	.stat[aria-pressed='true'] :global(.stat-icon) {
@@ -1131,7 +1155,7 @@
 		display: grid;
 		gap: 1.25rem;
 	}
-	.links .button {
+	.links .platform-button {
 		width: 100%;
 		text-align: center;
 	}
@@ -1145,7 +1169,7 @@
 		margin-block: 0;
 	}
 	/* lines up with the buttons that have a pencil beside them */
-	.links.editable > .button {
+	.links.editable > .platform-button {
 		width: calc(100% - 3rem);
 	}
 	.links form {

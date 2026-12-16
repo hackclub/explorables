@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { fly } from 'svelte/transition';
@@ -18,10 +19,9 @@
 	let alternative = $state('');
 	const examples = untrack(() => data.examples);
 	let example = $state(0);
-	let still = $state(true);
+	const still = $derived(prefersReducedMotion.current);
 	let hidden = $state(false);
 	$effect(() => {
-		still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (still || talkAbout || hidden) return;
 		const timer = setInterval(() => (example = (example + 1) % examples.length), 3000);
 		return () => clearInterval(timer);
@@ -107,7 +107,7 @@
 
 <Head title="Welcome" />
 <svelte:document onvisibilitychange={() => (hidden = document.hidden)} />
-<div class={['sky welcome', { 'welcome--team': data.team }]}>
+<div class={['platform-sky welcome', { 'welcome--team': data.team }]}>
 	<PlatformHeader />
 	<form method="post" class="welcome-form" novalidate use:enhance={check}>
 		<div class="welcome-name">
@@ -189,7 +189,7 @@
 			{#if talkProblem}<span class="welcome-error" id="talk_about_error">{talkProblem}</span>{/if}
 		{/if}
 
-		<button class="button welcome-go">{data.team ? 'Join the team!' : "Let's go!"}</button>
+		<button class="platform-button welcome-go">{data.team ? 'Join the team!' : "Let's go!"}</button>
 	</form>
 
 	{#if !data.team}
@@ -307,7 +307,7 @@
 		margin-block: auto;
 		padding-bottom: 2rem;
 	}
-	.welcome--team > :global(.dashes) {
+	.welcome--team > :global(.platform-dashes) {
 		margin-bottom: 1rem;
 	}
 	.welcome-answer {

@@ -28,7 +28,7 @@ export function toSuggestion(properties: PhotonProperties): AddressSuggestion | 
 	return { label, fields };
 }
 
-/** addresses from Photon (OpenStreetMap data); empty on any failure */
+/** addresses from Photon (OpenStreetMap data), empty on any failure */
 export async function lookupAddress(query: string, signal: AbortSignal): Promise<AddressSuggestion[]> {
 	const url = new URL('https://photon.komoot.io/api/');
 	url.search = new URLSearchParams([

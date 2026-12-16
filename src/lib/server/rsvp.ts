@@ -1,7 +1,7 @@
-import type { Login } from './db/schema.ts';
+import type { Person } from './db/schema.ts';
 
 // a person's RSVP, read off their row
-export const rsvpOf = (row: Login) => ({
+export const rsvpOf = (row: Person) => ({
 	id: row.id,
 	email: row.email ?? '',
 	firstName: row.firstName ?? '',
@@ -25,7 +25,7 @@ export const rsvpOf = (row: Login) => ({
 	ip: row.ip,
 	userAgent: row.userAgent,
 	emailVerifiedAt: row.emailVerifiedAt,
-	excludedFromStats: row.isTest,
+	isTest: row.isTest,
 	createdAt: row.rsvpAt ?? row.createdAt
 });
 export type Rsvp = ReturnType<typeof rsvpOf>;

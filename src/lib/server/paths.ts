@@ -5,5 +5,5 @@ export function safeNextPath(value: unknown, siteOrigin: string): string | null 
 	const site = new URL(siteOrigin);
 	const url = URL.parse(value, site);
 	if (url?.protocol !== site.protocol || url.host !== site.host || url.pathname.startsWith('//')) return null;
-	return url.pathname + url.search + url.hash;
+	return `${url.pathname}${url.search}${url.hash}`;
 }

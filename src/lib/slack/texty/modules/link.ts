@@ -1,4 +1,4 @@
-import { detectLinks, isOpAutolink, isOpLink, isPhoneNumberLabelOfTelUrl, type TextOp } from '../linkify';
+import { detectLinks } from '../linkify';
 
 export interface SlackLinkOptions {
 	linkifyOnSpace?: boolean;
@@ -8,14 +8,6 @@ export interface SlackLinkOptions {
 interface KeyboardContext {
 	prefix: string;
 	format?: Record<string, unknown>;
-}
-
-/** an autolink whose text may keep growing as the user types (url, mailto or tel label) */
-export function isExtendableAutolink(op: TextOp | undefined): boolean {
-	if (!isOpLink(op)) return false;
-	if (isOpAutolink(op)) return true;
-	const { link } = op.attributes;
-	return link === `mailto:${op.insert}` || isPhoneNumberLabelOfTelUrl(op.insert, link);
 }
 
 function removeFormatFromRange(quill: any, index: number, length: number, format: string) {

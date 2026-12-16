@@ -10,8 +10,8 @@
 	}: { action: string; placeholder: string; value?: string; label: string } = $props();
 </script>
 
-<form class="search" method="get" {action} role="search">
+<form class="platform-search" method="get" {action} role="search">
 	<label class="visually-hidden" for="search-q">{label}</label>
-	{@html inlineSvg(searchIcon, 'search-icon')}
+	{@html inlineSvg(searchIcon, 'platform-search-icon')}
 	<input id="search-q" type="search" name="q" bind:value {placeholder} autocomplete="off" />
 </form>

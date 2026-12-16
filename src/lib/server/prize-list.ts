@@ -19,7 +19,7 @@ export type Prize = {
 	glyph?: string;
 };
 
-// 1 token is about $25-40, per the prizes canvas
+// 1 token is about $25-40
 export const PRIZES: Prize[] = [
 	{
 		slug: 'magazine',
@@ -72,8 +72,4 @@ export const PRIZES: Prize[] = [
 		image: picture('anker-powerbank')
 	},
 	{ slug: 'wacom', name: 'Wacom Intuos S', description: '', tokens: 2, image: picture('wacom') }
-	// off the site for now
-	// { slug: 'raspberry-pi-8gb', name: 'Raspberry Pi 5 (8GB)', description: '', tokens: 3, image: picture('raspberry-pi') },
-	// { slug: 'bambu-a1-mini', name: 'Bambu Lab A1 mini', description: '', tokens: 4, image: picture('bambu-a1-mini') },
-	// { slug: 'flipper-zero', name: 'Flipper Zero', description: '', tokens: 4, image: picture('flipper-zero') }
 ];

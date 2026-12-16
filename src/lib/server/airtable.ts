@@ -3,12 +3,12 @@ import { dev } from '$app/env';
 import { AIRTABLE_BASE_ID, AIRTABLE_TOKEN, SITE_ORIGIN } from '$app/env/private';
 import { db } from './db/index.ts';
 
-// the sync owns these tables and these columns; it never touches any other column
 type Kind = 'text' | 'date' | 'number';
 type Value = string | number | null;
 type Row = Record<string, Value>;
 
-export const PEOPLE = {
+// the sync owns these tables and only these columns in them
+const PEOPLE = {
 	table: 'People',
 	columns: {
 		Email: 'text',
@@ -32,7 +32,7 @@ export const PEOPLE = {
 	}
 } as const satisfies { table: string; columns: Record<string, Kind> };
 
-export const TEACHERS = {
+const TEACHERS = {
 	table: 'Teachers',
 	columns: {
 		Email: 'text',
@@ -80,7 +80,7 @@ type PersonRow = {
 	tokens: number;
 };
 
-export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[] }> {
+async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[] }> {
 	const people = await db.execute<PersonRow>(sql`
 		select u.hca_sub, u.email, u.first_name, u.last_name, u.username, u.slack_id, credited_ref(u) as ref,
 			u.created_at, u.rsvp_at, u.first_login_at, u.welcomed_at, u.pioneer_at,
@@ -92,7 +92,7 @@ export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[
 		from users u
 		left join lateral (
 			select p.* from projects p join project_authors pa on pa.project_id = p.id
-			where pa.user_id = u.id and p.shipped_at is null order by p.created_at desc limit 1
+			where pa.user_id = u.id and p.approved_at is null order by p.created_at desc limit 1
 		) d on true
 		where not u.is_test
 		order by u.welcomed_at is null, u.hca_sub is null, u.created_at`);
@@ -103,7 +103,7 @@ export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[
 	const rows = new Map<string, Row>();
 	for (const person of people) {
 		const email = person.email?.toLowerCase();
-		// two logins can share an email; an account, then the older, keeps the row
+		// rows can share an email (accounts first, then the oldest, keep it)
 		if (!email || rows.has(email)) continue;
 		rows.set(email, {
 			Email: email,
@@ -132,7 +132,7 @@ export async function peopleRows(): Promise<{ rows: Row[]; missingEmail: string[
 	return { rows: bySignup, missingEmail };
 }
 
-export async function teacherRows(): Promise<Row[]> {
+async function teacherRows(): Promise<Row[]> {
 	const teachers = await db.execute<{
 		email: string;
 		first_name: string;
@@ -155,8 +155,8 @@ export async function teacherRows(): Promise<Row[]> {
 
 type Fetch = typeof fetch;
 type AirtableRecord = { id: string; fields: Record<string, unknown> };
-export type Counts = { created: number; updated: number; deleted: number; unchanged: number };
-export type SyncResult = { people: Counts; teachers: Counts; missingEmail: string[] };
+type Counts = { created: number; updated: number; deleted: number; unchanged: number };
+type SyncResult = { people: Counts; teachers: Counts; missingEmail: string[] };
 
 const normalize = (kind: Kind, value: unknown): Value => {
 	if (value === undefined || value === null || value === '') return null;
@@ -264,7 +264,7 @@ export async function syncAirtable(
 	const token = options.token ?? AIRTABLE_TOKEN;
 	if (!baseId || !token) throw new Error('Airtable is not set up.');
 	const call = client(baseId, token, options.fetch ?? fetch, options.api ?? 'https://api.airtable.com');
-	// one replica at a time; null means another one is syncing
+	// one replica at a time (null means another one is syncing)
 	return db.transaction(async (tx) => {
 		const [{ locked }] = await tx.execute<{ locked: boolean }>(
 			sql`select pg_try_advisory_xact_lock(${LOCK_ID}) as locked`
@@ -279,7 +279,7 @@ export async function syncAirtable(
 	});
 }
 
-export type SyncStatus = { at: string; dryRun: boolean; result: SyncResult | null; problem: string | null } | null;
+type SyncStatus = { at: string; dryRun: boolean; result: SyncResult | null; problem: string | null } | null;
 let status: SyncStatus = null;
 export const lastSync = () => status;
 
@@ -305,7 +305,7 @@ const EVERY = 5 * 60 * 1000;
 let timer: ReturnType<typeof setInterval> | undefined;
 
 export function startSync() {
-	// only the deployed build syncs on its own; locally, use Sync now
+	// only the deployed build syncs on its own (locally, use Sync now)
 	if (dev || timer || !airtableConfigured()) return;
 	setTimeout(() => runSync(), 30_000).unref();
 	timer = setInterval(() => runSync(), EVERY);

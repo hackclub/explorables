@@ -12,7 +12,7 @@ describe('/stats/hourofai', () => {
 			createdAt: new Date('2026-12-01T03:00:00Z')
 		});
 		await createSignup({ email: 'c@example.com', ref: 'hourofai', createdAt: new Date('2026-12-01T15:00:00Z') });
-		await createSignup({ email: 'd@example.com', ref: 'hourofai', excludedFromStats: true });
+		await createSignup({ email: 'd@example.com', ref: 'hourofai', isTest: true });
 		await createSignup({ email: 'e@example.com', ref: 'other' });
 		await createSignup({ email: 'f@example.com' });
 

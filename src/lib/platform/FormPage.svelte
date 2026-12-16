@@ -6,9 +6,9 @@
 	let { labelledby, children }: { labelledby: string; children: Snippet } = $props();
 </script>
 
-<div class="sky">
+<div class="platform-sky">
 	<PlatformHeader />
-	<section class="panel" aria-labelledby={labelledby}>
+	<section class="platform-panel" aria-labelledby={labelledby}>
 		{@render children()}
 	</section>
 	<Dashes />

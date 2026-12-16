@@ -1,11 +1,11 @@
 import { markdownLinkRegex } from './markdownRegexes';
 
-/** attributes on a delta op */
 export type OpAttributes = Record<string, any>;
 
 /** one op of a Quill delta */
 export interface DeltaOp {
-	insert?: string | Record<string, any>;
+	// biome-ignore lint: quill boundary
+	insert?: any;
 	retain?: number;
 	delete?: number;
 	attributes?: OpAttributes;
@@ -15,7 +15,9 @@ export interface StringInsertOp extends DeltaOp {
 	insert: string;
 }
 
-export function isOpInsert(op: DeltaOp | null | undefined): op is DeltaOp & { insert: DeltaOp['insert'] } {
+const isEmptyObject = (value: unknown) => !value || typeof value !== 'object' || Object.keys(value).length === 0;
+
+export function isOpInsert(op: DeltaOp | null | undefined): op is DeltaOp {
 	return !!(op && 'insert' in op && op.insert !== undefined);
 }
 
@@ -37,29 +39,17 @@ export function getOpLength(op: DeltaOp | null | undefined): number {
 }
 
 export function isOpEmoji(op: DeltaOp | null | undefined): boolean {
-	return !!(
-		op &&
-		isOpInsert(op) &&
-		typeof op.insert !== 'string' &&
-		'slackemoji' in (op.insert as object) &&
-		(op.insert as Record<string, any>).slackemoji
-	);
+	return isOpInsert(op) && typeof op.insert === 'object' && !!op.insert?.slackemoji;
 }
 
 export function getEmojiOpInsertText(op: DeltaOp | null | undefined): string {
 	if (!isOpEmoji(op)) return '';
-	const emoji = (op!.insert as Record<string, any>).slackemoji;
+	const emoji = op!.insert.slackemoji;
 	return emoji && typeof emoji === 'object' ? (emoji.text ?? '') : '';
 }
 
 export function isOpHorizontalRule(op: DeltaOp | null | undefined): boolean {
-	return !!(
-		op &&
-		isOpInsert(op) &&
-		typeof op.insert !== 'string' &&
-		'slackhorizontalrule' in (op.insert as object) &&
-		(op.insert as Record<string, any>).slackhorizontalrule
-	);
+	return isOpInsert(op) && typeof op.insert === 'object' && !!op.insert?.slackhorizontalrule;
 }
 
 export function isOpEmbed(op: DeltaOp | null | undefined): boolean {
@@ -67,42 +57,58 @@ export function isOpEmbed(op: DeltaOp | null | undefined): boolean {
 }
 
 export function isOpMention(op: DeltaOp | null | undefined): op is StringInsertOp {
-	return !!(op && isOpStringInsert(op) && op.attributes?.slackmention);
+	return isOpStringInsert(op) && !!op.attributes?.slackmention;
 }
 
+/** any insert carrying slackmention, including embeds that shouldn't */
 export function hasMentionAttribute(op: DeltaOp | null | undefined): boolean {
-	return !!(op && isOpInsert(op) && op.insert && op.attributes && op.attributes.slackmention);
+	return isOpInsert(op) && !!op.insert && !!op.attributes?.slackmention;
 }
 
 export function getMentionOpInsertText(op: DeltaOp | null | undefined): string {
 	return isOpMention(op) ? op.insert : '';
 }
 
-/** a string insert that isn't a mention */
-export function isOpTextItem(op: DeltaOp | null | undefined): op is StringInsertOp {
-	return !!(op && isOpStringInsert(op) && !isOpMention(op));
+export function getMentionOpIdText(op: DeltaOp | null | undefined): string {
+	if (!isOpMention(op)) return '';
+	const mention = op.attributes!.slackmention;
+	return isEmptyObject(mention) ? '' : mention.id;
 }
 
-export function getTextOpInsertText(op: DeltaOp | null | undefined): string {
-	return isOpTextItem(op) ? op.insert : '';
+export function getMentionOpLabelText(op: DeltaOp | null | undefined): string {
+	if (!isOpMention(op)) return '';
+	const mention = op.attributes!.slackmention;
+	return isEmptyObject(mention) ? '' : mention.label;
+}
+
+const CHANNEL_ID = /^(C|G|D|Z)[A-Z0-9]{8,}$/;
+const looksLikeChannelId = (id: string) => !!id && CHANNEL_ID.test(id);
+
+export const isOpChannelMention = (op: DeltaOp) => isOpMention(op) && looksLikeChannelId(getMentionOpIdText(op));
+export const isOpUnverifiedMention = (op: DeltaOp) => isOpMention(op) && getMentionOpIdText(op) === 'UNVERIFIED';
+
+export function isOpSearchGenericMention(op: DeltaOp, includeChannels = false): boolean {
+	if (!isOpMention(op)) return false;
+	const id = getMentionOpIdText(op);
+	return !!id && (id.charAt(0) === 'L' || id.charAt(0) === 'T' || (includeChannels && looksLikeChannelId(id)));
+}
+
+/** a string insert that isn't a mention */
+export function isOpTextItem(op: DeltaOp | null | undefined): op is StringInsertOp {
+	return isOpStringInsert(op) && !isOpMention(op);
+}
+
+/** a string insert that isn't a slug */
+export function isOpUnsluggedText(op: DeltaOp | null | undefined): op is StringInsertOp {
+	return isOpStringInsert(op) && !op.attributes?.slackslug;
 }
 
 export function isOpLink(op: DeltaOp | null | undefined): op is StringInsertOp {
-	return !!(op && isOpStringInsert(op) && op.attributes?.link);
+	return isOpStringInsert(op) && !!op.attributes?.link;
 }
 
 export function getLinkOpInsertText(op: DeltaOp | null | undefined): string {
 	return isOpLink(op) ? op.insert : '';
-}
-
-/** a link whose text is its url, with or without the scheme */
-export function isOpAutolink(op: DeltaOp | null | undefined): boolean {
-	if (!isOpLink(op)) return false;
-	const url: string = op.attributes!.link;
-	const text = op.insert;
-	if (text === url) return true;
-	const match = url.match(/^(https?:\/\/)(.+)/);
-	return !!match && `${match[1]}${text}` === url;
 }
 
 /** a link shown as its url with the middle cut to "[…]" */
@@ -119,25 +125,33 @@ export function isOpTruncatedLink(op: DeltaOp | null | undefined): boolean {
 }
 
 export function isOpCode(op: DeltaOp | null | undefined): boolean {
-	return !!(op && isOpInsert(op) && op.insert && op.attributes?.code);
+	return isOpInsert(op) && !!op.insert && !!op.attributes?.code;
 }
 
 export function isOpCodeBlockItem(op: DeltaOp | null | undefined): boolean {
-	return !!(op && !isOpDelete(op) && op.attributes?.['code-block']);
+	return !!op && !isOpDelete(op) && !!op.attributes?.['code-block'];
 }
 
 export function isOpBlockQuoteItem(op: DeltaOp | null | undefined): boolean {
-	return !!(op && !isOpDelete(op) && op.attributes?.blockquote);
+	return !!op && !isOpDelete(op) && !!op.attributes?.blockquote;
 }
 
 const listTypes = ['bullet', 'ordered', 'unchecked', 'checked'];
 
 export function isOpListItem(op: DeltaOp | null | undefined): boolean {
-	return !!(op && !isOpDelete(op) && op.attributes?.list && listTypes.includes(op.attributes.list));
+	return !!op && !isOpDelete(op) && !!op.attributes?.list && listTypes.includes(op.attributes.list);
+}
+
+export function isOpHeader(op: DeltaOp | null | undefined): boolean {
+	return !!op && !isOpDelete(op) && !!op.attributes?.header;
 }
 
 export function doesAttributesContainBlockFormatting(attributes: OpAttributes | null | undefined): boolean {
 	return !!attributes && ['code-block', 'blockquote', 'list'].some((name) => name in attributes);
+}
+
+export function isDeltaFormattingOnly(delta: any): boolean {
+	return !!delta?.length() && delta.ops.every(isOpRetain);
 }
 
 interface TextFromOpsOptions {
@@ -146,7 +160,7 @@ interface TextFromOpsOptions {
 	replaceCode?: boolean;
 }
 
-/** the plain text of ops, each embed counted as one replacement character */
+/** the plain text of ops, each emoji or divider counted as one replacement character */
 export function getTextFromOps(ops: DeltaOp[] | null | undefined, options: TextFromOpsOptions = {}): string {
 	if (!ops) return '';
 	const replacement = options.embedReplacement || ' ';
@@ -160,13 +174,27 @@ export function getTextFromOps(ops: DeltaOp[] | null | undefined, options: TextF
 	}, '');
 }
 
+/** the plain text of ops with every non-string insert as `embedReplacement` */
+function getTextFromOpsReplacingEmbeds(ops: DeltaOp[] | undefined, embedReplacement = ' '): string {
+	let text = '';
+	for (const op of ops ?? []) {
+		if (!isOpInsert(op)) continue;
+		text += typeof op.insert === 'string' ? op.insert : embedReplacement;
+	}
+	return text;
+}
+
+export function getDeltaSubStr(delta: any, start: number, length: number): string {
+	return getTextFromOpsReplacingEmbeds(delta ? delta.ops : []).substr(start, length);
+}
+
 /** text for markdown regexes, with code, embeds and (unless markdown links are present) links masked */
 export function getTextForRegex(ops: DeltaOp[] | null | undefined): string {
 	const replaceLinks = !getTextFromOps(ops).match(markdownLinkRegex);
 	return getTextFromOps(ops, { replaceLinks, replaceCode: true, embedReplacement: '!' });
 }
 
-/** calls back with each op and the newline op that ends its line */
+/** like delta.eachLine, but each op also gets its line's newline op */
 export function deltaForEachWithLineData(
 	delta: any,
 	callback: (op: DeltaOp, lineOp: StringInsertOp, line: any) => void

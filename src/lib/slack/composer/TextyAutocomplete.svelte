@@ -1,16 +1,11 @@
 <script lang="ts">
 	import { getStandardEmoji, standardEmojiUrl } from '../shared/emoji';
 	import type { AutocompleteController, AutocompleteResult, AutocompleteState } from '../texty/autocomplete';
+	import { hashPath, lockPath, userGroupsPath } from './icons';
 
 	/** autocomplete menu drawn above the match */
-	let { controller, skinTone }: { controller: AutocompleteController; skinTone?: number } = $props();
+	let { controller }: { controller: AutocompleteController } = $props();
 
-	const LOCK =
-		'M10 3a3 3 0 0 1 3 3v1.5H7V6a3 3 0 0 1 3-3M5.5 7.5V6a4.5 4.5 0 0 1 9 0v1.5h.25A2.25 2.25 0 0 1 17 9.75v6.5A1.75 1.75 0 0 1 15.25 18H4.75A1.75 1.75 0 0 1 3 16.25v-6.5A2.25 2.25 0 0 1 5.25 7.5zM14.75 9a.75.75 0 0 1 .75.75v6.5a.25.25 0 0 1-.25.25H4.75a.25.25 0 0 1-.25-.25v-6.5A.75.75 0 0 1 5.25 9z';
-	const HASH =
-		'M9.74 3.878a.75.75 0 1 0-1.48-.255L7.68 7H4.75a.75.75 0 0 0 0 1.5h2.67l-.773 4.5H3.75a.75.75 0 0 0 0 1.5h2.638l-.578 3.373a.75.75 0 0 0 1.48.254l.62-3.627h4.478l-.578 3.373a.75.75 0 0 0 1.48.254l.62-3.627h2.92a.75.75 0 0 0 0-1.5h-2.663l.774-4.5h2.889a.75.75 0 0 0 0-1.5h-2.631l.533-3.122a.75.75 0 1 0-1.478-.256L12.162 7H7.684zM11.907 8.5l-.773 4.5H6.656l.774-4.5z';
-	const USER_GROUPS =
-		'M12 13.5c-1.092 0-2.267.189-3.267.621-.997.43-1.777 1.082-2.186 1.99-.09.198-.056.374.096.545.17.192.477.344.827.344h9.06c.35 0 .656-.152.827-.344.151-.17.186-.346.096-.545-.409-.908-1.188-1.56-2.185-1.99-1-.432-2.176-.621-3.268-.621M12 6c1.48 0 2.5 1.038 2.5 2.438C14.5 10.935 12.957 12 12 12s-2.5-1.065-2.5-3.562C9.5 7.038 10.52 6 12 6';
 	const MENU_LABELS = { member: 'Users', channel: 'Channels', emoji: 'Emoji' } as const;
 
 	// svelte-ignore state_referenced_locally
@@ -33,7 +28,7 @@
 	function emojiImage(result: AutocompleteResult) {
 		if (result.item.url) return result.item.url;
 		const emoji = getStandardEmoji(result.item.id);
-		return emoji ? standardEmojiUrl(emoji, skinTone) : '';
+		return emoji ? standardEmojiUrl(emoji) : '';
 	}
 
 	function ariaLabel(type: string, result: AutocompleteResult) {
@@ -132,7 +127,7 @@
 												class="c-channel_icon c-small_channel_entity__icon"
 												data-channel-type-icon={item.isPrivate ? 'lock' : 'channel'}
 											>
-												{@render icon(item.isPrivate ? LOCK : HASH, item.isPrivate ? 'lock' : 'channel')}
+												{@render icon(item.isPrivate ? lockPath : hashPath, item.isPrivate ? 'lock' : 'channel')}
 											</span>
 											<div class="c-base_entity__text-contents">
 												<span class="c-base_entity__text">
@@ -173,7 +168,7 @@
 											class="c-base_entity c-base_entity--small c-base_entity--has-avatar"
 											data-usergroup-id={item.id}
 										>
-											<span class="margin_right_50">{@render icon(USER_GROUPS, 'user-groups')}</span>
+											<span class="margin_right_50">{@render icon(userGroupsPath, 'user-groups')}</span>
 											<div class="c-base_entity__text-contents">
 												<span class="c-base_entity__text">
 													{#snippet group()}

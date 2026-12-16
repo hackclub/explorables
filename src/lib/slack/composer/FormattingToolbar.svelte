@@ -39,13 +39,9 @@
 		if (shouldDisableButton(group[index])) classes.push('p-composer__button--disabled');
 		return classes.join(' ');
 	}
-
-	/** keeps focus in the editor when a toolbar button is pressed (TextyFormattingBar onMouseDown) */
-	const keepEditorFocus = (event: MouseEvent) => event.preventDefault();
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="p-texty_sticky_formatting_bar" onmousedown={keepEditorFocus}>
+<div class="p-texty_sticky_formatting_bar">
 	<div class="p-composer__body p-composer__body--visible p-composer__body--unstyled">
 		{#each buttons as group, groupIndex (groupIndex)}
 			{#each group as format, index (format)}

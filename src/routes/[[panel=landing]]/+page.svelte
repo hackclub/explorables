@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
 	import '#lib/styles/landing.css';
 	import { onMount, untrack } from 'svelte';
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
@@ -164,7 +165,7 @@
 				class="landing-form landing-form--start"
 			>
 				{@html inlineSvg(trailLeftSvg, 'landing-trail landing-trail--left')}
-				{#if !page.data.user}<input type="hidden" name="origin" value="/welcome" />{/if}
+				{#if !page.data.user}<input type="hidden" name="next" value="/welcome" />{/if}
 				<button type="submit" {@attach buttonSound(SOUNDS.ps5Dull)}>I'm a teen!</button>
 				<a class="landing-form-adult" href={Program.EDUCATOR_GUIDE} {@attach buttonSound(SOUNDS.ps5Dull)}>
 					I'm a teacher
@@ -212,10 +213,10 @@
 			{/if}
 		</div>
 		{#if page.data.platform}
-			<p class="landing-teacher"><a href="/explore">Just looking? Browse explorables &rarr;</a></p>
+			<p class="landing-teacher"><a href="/explore">Just looking? Browse explorables <ArrowIcon /></a></p>
 		{:else}
 			<p class="landing-teacher">
-				<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+				<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources <ArrowIcon /></a>
 			</p>
 		{/if}
 	</main>

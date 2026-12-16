@@ -1,87 +1,87 @@
-.examples {
+.below-examples {
 	background: var(--blue);
 	color: #fff;
 }
-.examples-heading {
+.below-examples-heading {
 	--outline: var(--blue);
 }
-.examples-intro,
-.examples-more {
+.below-examples-intro,
+.below-examples-more {
 	text-align: center;
 }
-.examples-more a {
+.below-examples-more a {
 	color: inherit;
 	font-weight: 700;
 	text-decoration-thickness: calc(3 * var(--w));
 	text-underline-offset: calc(5 * var(--w));
 }
 
-.examples-list {
+.below-examples-list {
 	display: flex;
 	gap: calc(24 * var(--w));
 	padding: 0;
 	list-style: none;
 }
-.examples-list li {
+.below-examples-list li {
 	width: calc(341 * var(--w));
 	flex: none;
 }
-.examples-card {
+.below-examples-card {
 	display: block;
 	color: inherit;
 	text-align: center;
 	text-decoration: none;
 }
-.examples-window {
+.below-examples-window {
 	position: relative;
 	display: block;
 	padding-top: var(--bar);
 	transition: translate 200ms ease-out;
 }
-.examples-card img {
+.below-examples-card img {
 	width: 100%;
 	height: auto;
 	border-radius: 0 0 calc(9 * var(--w)) calc(9 * var(--w));
 }
-.examples-caption {
+.below-examples-caption {
 	display: block;
 	margin: calc(21 * var(--w)) calc(-30 * var(--w)) 0;
 }
-.examples-caption > * {
+.below-examples-caption > * {
 	display: block;
 }
-.examples-caption > strong {
+.below-examples-caption > strong {
 	margin-bottom: 0.3em;
 }
 @media (hover: hover) {
-	.examples-card:hover .examples-window {
+	.below-examples-card:hover .below-examples-window {
 		translate: 0 calc(-6 * var(--w));
 	}
-	.examples-card:hover strong {
+	.below-examples-card:hover strong {
 		text-decoration: underline;
 		text-decoration-thickness: calc(2 * var(--w));
 		text-underline-offset: calc(4 * var(--w));
 	}
 }
-.examples-card:focus-visible {
+.below-examples-card:focus-visible {
 	outline: calc(3 * var(--w) + 1px) solid #fff;
 	outline-offset: calc(6 * var(--w));
 }
 
 @media (width < 1120px) {
-	.examples-heading {
+	.below-examples-heading {
 		order: -1;
 	}
-	.below .examples-list {
+	.below .below-examples-list {
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: 1.5rem 1rem;
 		width: 100%;
 	}
-	.examples-list li {
+	.below-examples-list li {
 		width: min(11rem, (100% - 1rem) / 2);
 	}
-	.examples-caption {
+	.below-examples-caption {
 		margin: 0.5rem 0 0;
 	}
 }

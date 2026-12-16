@@ -1,9 +1,16 @@
 import { getStandardEmoji, parseEmojiName } from '../../shared/emoji';
-import { getOpLength, isDeltaFormattingOnly, isOpEmoji, isOpInsert, isOpTextItem, type Op } from './mention';
+import {
+	type DeltaOp,
+	getOpLength,
+	isDeltaFormattingOnly,
+	isOpEmoji,
+	isOpInsert,
+	isOpUnsluggedText
+} from '../deltaOps';
 
-/** punctuation that ends a mention, VQo6.Nb in slack */
+/** punctuation that ends a mention */
 export const MENTION_TERMINATORS = ['.', ',', ';', ':', '?', '!', ']', ')', '*', '_', '~', '>'];
-/** VQo6.Ci: terminators plus full-width forms */
+/** mention terminators plus their full-width forms */
 export const MENTION_TERMINATORS_WIDE = MENTION_TERMINATORS.concat([
 	'。',
 	'．',
@@ -87,7 +94,7 @@ export interface TabCompleteOptions {
 		text: string,
 		isUserSolicited: boolean,
 		startIndex: number,
-		formatOp: Op
+		formatOp: DeltaOp
 	): TabCompleteMatch | null | undefined;
 	search(query: string, done: () => void): void;
 	onSelect(info: { fromKeyboard: boolean }): void;
@@ -130,7 +137,7 @@ export interface TabCompleteOptions {
 
 const noop = () => {};
 
-/** Slack's `tabcomplete` module: finds the token at the cursor, drives the menu and inserts the pick */
+/** slack's `tabcomplete` module: finds the token at the cursor, drives the menu and inserts the pick */
 export function getTabCompleteModule(QuillClass: any) {
 	const Module = QuillClass.import('core/module');
 	const Delta = QuillClass.import('delta');
@@ -554,20 +561,20 @@ export function getTabCompleteModule(QuillClass: any) {
 
 		textBetweenLastTokenAndIndex(index: number) {
 			const { ops } = this.quill.getContents(0, index);
-			let tail: Op[];
+			let tail: DeltaOp[];
 			if (this.quill.getFormat(index).slackmention) tail = ops.slice(-1);
 			else {
 				let start = ops.length;
-				while (start > 0 && isOpTextItem(ops[start - 1])) start--;
+				while (start > 0 && isOpUnsluggedText(ops[start - 1])) start--;
 				tail = ops.slice(start);
 			}
-			const searchText = tail.reduce((text: string, op: Op) => (op.insert ? text + op.insert : text), '');
+			const searchText = tail.reduce((text: string, op: DeltaOp) => (op.insert ? text + op.insert : text), '');
 			const after = this.quill.getLength() - index - 1;
 			const tailLength = tail.reduce((sum, op) => sum + getOpLength(op), 0);
 			return { searchText, searchTextIndex: this.quill.getLength() - tailLength - after - 1 };
 		}
 
-		getMatch(text: string, startIndex = 0, isUserSolicited = false, formatOp?: Op) {
+		getMatch(text: string, startIndex = 0, isUserSolicited = false, formatOp?: DeltaOp) {
 			if (!text && !this.options.canCompleteOnEmptyQuery?.()) return;
 			const match = this.options.getMatch(text, isUserSolicited, startIndex, formatOp ?? {});
 			if (match) return { text: match.match, index: match.index + startIndex };

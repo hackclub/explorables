@@ -11,7 +11,7 @@ export const MOCK_SLACK = {
 	botUser: 'UMOCKBOT'
 };
 
-/** a fake Slack Web API, OAuth page and Events API sender; `eventsUrl` gets signed events for every change */
+/** a fake Slack Web API, OAuth page and Events API sender (`eventsUrl` gets signed events for every change) */
 export async function startMockSlack(port, { eventsUrl } = {}) {
 	const origin = `http://localhost:${port}`;
 	let messages = [];

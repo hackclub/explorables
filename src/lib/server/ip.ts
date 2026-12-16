@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
+import { createCipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import { isIPv4, isIPv6 } from 'node:net';
 import { IP_ENCRYPTION_KEY } from '$app/env/private';
 
@@ -7,7 +7,7 @@ const derive = (purpose: string) => createHash('sha256').update(`explorables-${p
 const ENCRYPTION_KEY = derive('ip-encryption');
 const HASH_KEY = derive('ip-hash');
 
-/** an IPv6 address's eight groups, or null; `::` and a trailing dotted IPv4 part are expanded */
+/** an IPv6 address's eight groups with `::` and a trailing dotted IPv4 part expanded, or null */
 function ipv6Groups(address: string): number[] | null {
 	const halves = address.split('::');
 	if (halves.length > 2) return null;
@@ -23,7 +23,7 @@ function ipv6Groups(address: string): number[] | null {
 	return groups.map((group) => Number.parseInt(group, 16));
 }
 
-/** the network one viewer counts as: an IPv4 address, or an IPv6 /64 (one connection holds a whole /64); null if it isn't an address */
+/** the network one viewer counts as (an IPv4 address or the IPv6 /64 one connection holds), or null */
 export function ipNetwork(address: string): string | null {
 	const plain = address
 		.trim()
@@ -49,22 +49,10 @@ export function ipKey(address: string): string | null {
 	return network && createHmac('sha256', HASH_KEY).update(network).digest('base64url');
 }
 
-/** AES-256-GCM, as `v1:` and base64 of iv, tag and ciphertext; scripts/decrypt-ip.js reads it back */
+/** AES-256-GCM, as `v1:` and base64 of iv, tag and ciphertext (scripts/decrypt-ip.js reads it back) */
 export function encryptIp(address: string): string {
 	const iv = randomBytes(12);
 	const cipher = createCipheriv('aes-256-gcm', ENCRYPTION_KEY, iv);
 	const sealed = Buffer.concat([cipher.update(address, 'utf8'), cipher.final()]);
 	return `v1:${Buffer.concat([iv, cipher.getAuthTag(), sealed]).toString('base64')}`;
-}
-
-export function decryptIp(value: string): string | null {
-	if (!value.startsWith('v1:')) return null;
-	try {
-		const bytes = Buffer.from(value.slice(3), 'base64');
-		const decipher = createDecipheriv('aes-256-gcm', ENCRYPTION_KEY, bytes.subarray(0, 12));
-		decipher.setAuthTag(bytes.subarray(12, 28));
-		return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8');
-	} catch {
-		return null;
-	}
 }

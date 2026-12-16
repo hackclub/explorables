@@ -30,7 +30,7 @@ export const POST: RequestHandler = async ({ params, request, cookies, locals, u
 	}
 
 	const project = await getProject(params.id, null);
-	if (!project?.shippedAt || isAuthor(project, locals.account?.id)) return json({ view: null });
+	if (!project?.approvedAt || isAuthor(project, locals.account?.id)) return json({ view: null });
 	const view = await startView(project.id, visitor, locals.account?.id ?? null, getClientAddress());
 	refreshThreadSoon(project.id, url.origin, REFRESH.view);
 	return json({ view });

@@ -27,24 +27,24 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		favoritesOf(user.id),
 		activityOf(user.id)
 	]);
-	const shipped = await projectsBy(user.id, { drafts: false });
-	const featured = shipped.find((p) => p.id === user.featuredProjectId) ?? shipped[0] ?? null;
+	const approved = mine ? await projectsBy(user.id, { drafts: false }) : projects;
+	const featured = approved.find((p) => p.id === user.featuredProjectId) ?? approved[0] ?? null;
 	return {
 		user: {
 			username: user.username,
 			bio: user.bio,
 			location: user.location,
-			joinedAt: user.createdAt.toISOString(),
+			joinedAt: user.welcomedAt.toISOString(),
 			slackId: user.slackId,
-			badges: badgesFor(user.createdAt)
+			badges: badgesFor(user.welcomedAt)
 		},
 		mine,
 		pioneer: locals.isAdmin ? Boolean(user.pioneerAt) : null,
 		projects,
 		favorites,
 		featured,
-		featuredChoice: mine ? (shipped.find((p) => p.id === user.featuredProjectId)?.publicId ?? '') : '',
-		featuredOptions: mine ? shipped.map(({ publicId, title }) => ({ publicId, title })) : [],
+		featuredChoice: mine ? (approved.find((p) => p.id === user.featuredProjectId)?.publicId ?? '') : '',
+		featuredOptions: mine ? approved.map(({ publicId, title }) => ({ publicId, title })) : [],
 		activity: activity.map((a) => ({ ...a, at: a.at.toISOString() }))
 	};
 };
@@ -76,9 +76,9 @@ export const actions: Actions = {
 			redirect(303, `/users/${value}`);
 		}
 		if (field === 'featured') {
-			const shipped = value ? await projectsBy(account.id, { drafts: false }) : [];
-			const featured = shipped.find((p) => p.publicId === value);
-			if (value && !featured) return fail(400, { field, value, problem: 'Choose one of your shipped projects.' });
+			const approved = value ? await projectsBy(account.id, { drafts: false }) : [];
+			const featured = approved.find((p) => p.publicId === value);
+			if (value && !featured) return fail(400, { field, value, problem: 'Choose one of your approved projects.' });
 			await updateProfile(account.id, { featuredProjectId: featured?.id ?? null });
 			return;
 		}

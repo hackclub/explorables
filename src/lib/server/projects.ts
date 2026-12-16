@@ -3,7 +3,7 @@ import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { type ProjectValues, STARTER_TAGS } from '#lib/project-form.ts';
 import { postThread } from './comments.ts';
 import { db } from './db/index.ts';
-import { favorites, likes, projectAuthors, projects, ships } from './db/schema.ts';
+import { favorites, likes, projectAuthors, projects, type Ship, ships } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
 import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpeg } from './storage.ts';
 import { VIEW_COUNT } from './views.ts';
@@ -16,7 +16,7 @@ export type ProjectCard = {
 	thumbnailUrl: string | null;
 	authors: Author[];
 	exampleBy: string | null;
-	shipped: boolean;
+	approved: boolean;
 };
 
 type CardRow = {
@@ -26,7 +26,7 @@ type CardRow = {
 	thumbnail_key: string | null;
 	authors: Author[] | null;
 	example_by: string | null;
-	shipped: boolean;
+	approved: boolean;
 };
 
 const toCard = (row: CardRow): ProjectCard => ({
@@ -36,7 +36,7 @@ const toCard = (row: CardRow): ProjectCard => ({
 	thumbnailUrl: row.thumbnail_key ? objectUrl(row.thumbnail_key) : null,
 	authors: row.authors ?? [],
 	exampleBy: row.example_by,
-	shipped: row.shipped
+	approved: row.approved
 });
 
 export const AUTHORS = sql`(
@@ -50,7 +50,7 @@ const SCORE = sql`(
 
 async function cards(where: SQL, order: SQL, limit: number, offset = 0): Promise<ProjectCard[]> {
 	const rows = await db.execute<CardRow>(sql`
-		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.example_by, p.shipped_at is not null as shipped
+		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.example_by, p.approved_at is not null as approved
 		from projects p
 		where ${where}
 		order by ${order}
@@ -58,38 +58,38 @@ async function cards(where: SQL, order: SQL, limit: number, offset = 0): Promise
 	return rows.map(toCard);
 }
 
-const SHIPPED = sql`p.shipped_at is not null`;
+const APPROVED = sql`p.approved_at is not null`;
 
 // featured ones already have their own row
 export const newestProjects = (limit = 12) =>
-	cards(sql`${SHIPPED} and p.featured_at is null`, sql`p.shipped_at desc`, limit);
+	cards(sql`${APPROVED} and p.featured_at is null`, sql`p.approved_at desc`, limit);
 
 export const featuredProjects = (limit = 12) =>
-	cards(sql`${SHIPPED} and p.featured_at is not null`, sql`p.featured_at desc`, limit);
+	cards(sql`${APPROVED} and p.featured_at is not null`, sql`p.featured_at desc`, limit);
 
 export const topProjects = (limit = 12) =>
-	cards(SHIPPED, sql`${SCORE} desc, ${VIEW_COUNT} desc, p.shipped_at desc`, limit);
+	cards(APPROVED, sql`${SCORE} desc, ${VIEW_COUNT} desc, p.approved_at desc`, limit);
 
 export function searchProjects({ q, tag }: { q: string; tag: string }, limit: number, offset: number) {
-	const filters = [SHIPPED];
+	const filters = [APPROVED];
 	if (q) {
 		const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
 		filters.push(sql`(p.title ilike ${pattern} or p.description ilike ${pattern})`);
 	}
 	if (tag) filters.push(sql`${tag} = any(p.tags)`);
-	return cards(sql.join(filters, sql` and `), sql`p.shipped_at desc`, limit, offset);
+	return cards(sql.join(filters, sql` and `), sql`p.approved_at desc`, limit, offset);
 }
 
-/** each shipped example's page, by the address of the original */
+/** each approved example's page, by the address of the original */
 export async function examplePages(): Promise<Record<string, string>> {
 	const rows = await db.execute<{ play_url: string; public_id: string }>(
-		sql`select p.play_url, p.public_id from projects p where ${SHIPPED} and p.example_by is not null`
+		sql`select p.play_url, p.public_id from projects p where ${APPROVED} and p.example_by is not null`
 	);
 	return Object.fromEntries(rows.map((row) => [row.play_url, row.public_id]));
 }
 
 export async function countProjects({ q, tag }: { q: string; tag: string } = { q: '', tag: '' }) {
-	const filters = [SHIPPED];
+	const filters = [APPROVED];
 	if (q) {
 		const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
 		filters.push(sql`(p.title ilike ${pattern} or p.description ilike ${pattern})`);
@@ -103,21 +103,21 @@ export async function countProjects({ q, tag }: { q: string; tag: string } = { q
 
 export const draftsBy = (userId: string, limit = 2) =>
 	cards(
-		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId}) and not ${SHIPPED}`,
+		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId}) and not ${APPROVED}`,
 		sql`p.created_at desc`,
 		limit
 	);
 
 export const projectsBy = (userId: string, { drafts }: { drafts: boolean }) =>
 	cards(
-		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId})${drafts ? sql`` : sql` and ${SHIPPED}`}`,
-		sql`p.shipped_at desc nulls first, p.created_at desc`,
+		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId})${drafts ? sql`` : sql` and ${APPROVED}`}`,
+		sql`p.approved_at desc nulls first, p.created_at desc`,
 		50
 	);
 
 export const favoritesOf = (userId: string) =>
 	cards(
-		sql`${SHIPPED} and exists (select 1 from favorites f where f.project_id = p.id and f.user_id = ${userId})`,
+		sql`${APPROVED} and exists (select 1 from favorites f where f.project_id = p.id and f.user_id = ${userId})`,
 		sql`(select f.created_at from favorites f where f.project_id = p.id and f.user_id = ${userId}) desc`,
 		50
 	);
@@ -128,15 +128,15 @@ const textArray = (values: string[]) => sql`array(select jsonb_array_elements_te
 export const similarProjects = (projectId: number, tags: string[], limit = 4) =>
 	tags.length
 		? cards(
-				sql`${SHIPPED} and p.id <> ${projectId} and p.tags && ${textArray(tags)}`,
+				sql`${APPROVED} and p.id <> ${projectId} and p.tags && ${textArray(tags)}`,
 				sql`cardinality(array(select unnest(p.tags) intersect select unnest(${textArray(tags)}))) desc, ${SCORE} desc`,
 				limit
 			)
-		: cards(sql`${SHIPPED} and p.id <> ${projectId}`, sql`${SCORE} desc, p.shipped_at desc`, limit);
+		: cards(sql`${APPROVED} and p.id <> ${projectId}`, sql`${SCORE} desc, p.approved_at desc`, limit);
 
 export async function randomProjectId(): Promise<string | null> {
 	const [row] = await db.execute<{ public_id: string }>(
-		sql`select public_id from projects where shipped_at is not null order by random() limit 1`
+		sql`select public_id from projects where approved_at is not null order by random() limit 1`
 	);
 	return row?.public_id ?? null;
 }
@@ -152,16 +152,16 @@ export async function popularTags(limit = 24): Promise<{ tag: string; count: num
 		...(await db.execute<{ tag: string; count: number }>(sql`
 			select tag, count(*)::int as count
 			from projects, unnest(tags) as tag
-			where shipped_at is not null
+			where approved_at is not null
 			group by tag
 			order by count desc, tag
 			limit ${limit}`))
 	];
 }
 
-export type LatestShip = {
+type LatestShip = {
 	id: number;
-	decision: 'approved' | 'sent_back' | null;
+	decision: Ship['decision'];
 	reason: string | null;
 	minutes: number | null;
 	tokens: number | null;
@@ -182,7 +182,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		thumbnail_key: string | null;
 		embed: boolean;
 		tags: string[];
-		shipped_at: Date | null;
+		approved_at: Date | null;
 		created_by: string | null;
 		example_by: string | null;
 		featured_at: Date | null;
@@ -217,12 +217,12 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		embed: row.embed,
 		thumbnailUrl: row.thumbnail_key ? objectUrl(row.thumbnail_key) : null,
 		tags: row.tags,
-		shippedAt: row.shipped_at ? new Date(row.shipped_at) : null,
+		approvedAt: row.approved_at ? new Date(row.approved_at) : null,
 		createdBy: row.created_by,
 		exampleBy: row.example_by,
 		featured: Boolean(row.featured_at),
 		ship: row.ship,
-		reviewed: row.ship?.decision === 'approved',
+		approved: row.ship?.decision === 'approved',
 		slackChannel: row.slack_channel,
 		slackThreadTs: row.slack_thread_ts,
 		slackError: row.slack_error,
@@ -268,24 +268,21 @@ export async function createProject(userId: string, values: ProjectValues & { em
 	});
 }
 
-export async function updateProject(
-	id: number,
-	values: Partial<ProjectValues> & { shippedAt?: Date; embed?: boolean }
-) {
+export async function updateProject(id: number, values: Partial<ProjectValues> & { embed?: boolean }) {
 	await db
 		.update(projects)
 		.set({ ...values, ...addedAt(values), updatedAt: new Date() })
 		.where(eq(projects.id, id));
 }
 
-/** sends a draft (or a sent-back one) for review; false if it's already waiting or public */
+/** sends a draft (or a sent-back one) for review, false if it's already waiting or public */
 export async function shipProject(id: number, shippedBy: string) {
 	return db.transaction(async (tx) => {
-		const [project] = await tx.execute<{ shipped_at: Date | null; has_ship: boolean; decision: string | null }>(sql`
-			select p.shipped_at, exists (select 1 from ships s where s.project_id = p.id) as has_ship,
+		const [project] = await tx.execute<{ approved_at: Date | null; has_ship: boolean; decision: string | null }>(sql`
+			select p.approved_at, exists (select 1 from ships s where s.project_id = p.id) as has_ship,
 				(select s.decision from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1) as decision
 			from projects p where p.id = ${id} for update`);
-		if (!project || project.shipped_at || (project.has_ship && project.decision !== 'sent_back')) return false;
+		if (!project || project.approved_at || (project.has_ship && project.decision !== 'sent_back')) return false;
 		await tx.insert(ships).values({ projectId: id, shippedBy });
 		return true;
 	});
@@ -295,7 +292,7 @@ export type Review =
 	| { decision: 'approved'; minutes: number; tokens: number }
 	| { decision: 'sent_back'; reason: string };
 
-/** reviews the project's latest ship once, making it public if approved; false if it was already reviewed */
+/** reviews the project's latest ship once, making it public if approved (false if it was already reviewed) */
 export async function reviewShip(shipId: number, review: Review, reviewerId: string | null, origin: string) {
 	const reviewed = await db.transaction(async (tx) => {
 		const rows = await tx
@@ -319,7 +316,7 @@ export async function reviewShip(shipId: number, review: Review, reviewerId: str
 		if (rows[0] && review.decision === 'approved') {
 			await tx
 				.update(projects)
-				.set({ shippedAt: sql`coalesce(${projects.shippedAt}, now())`, updatedAt: new Date() })
+				.set({ approvedAt: sql`coalesce(${projects.approvedAt}, now())`, updatedAt: new Date() })
 				.where(eq(projects.id, rows[0].projectId));
 		}
 		return rows[0];
@@ -360,7 +357,7 @@ export async function setReaction(kind: 'like' | 'favorite', projectId: number, 
 	else await db.delete(table).where(and(eq(table.projectId, projectId), eq(table.userId, userId)));
 }
 
-export type Activity = {
+type Activity = {
 	kind: 'liked' | 'favorited' | 'shipped' | 'joined';
 	at: Date;
 	project: { publicId: string; title: string } | null;
@@ -374,13 +371,14 @@ export async function activityOf(userId: string, limit = 6): Promise<Activity[]>
 		title: string | null;
 	}>(sql`
 		(select 'liked' as kind, l.created_at as at, p.public_id, p.title from likes l join projects p on p.id = l.project_id
-			where l.user_id = ${userId} and p.shipped_at is not null)
+			where l.user_id = ${userId} and p.approved_at is not null)
 		union all
 		(select 'favorited', f.created_at, p.public_id, p.title from favorites f join projects p on p.id = f.project_id
-			where f.user_id = ${userId} and p.shipped_at is not null)
+			where f.user_id = ${userId} and p.approved_at is not null)
 		union all
-		(select 'shipped', p.shipped_at, p.public_id, p.title from project_authors pa join projects p on p.id = pa.project_id
-			where pa.user_id = ${userId} and p.shipped_at is not null)
+		(select 'shipped', coalesce((select min(s.created_at) from ships s where s.project_id = p.id), p.approved_at), p.public_id, p.title
+			from project_authors pa join projects p on p.id = pa.project_id
+			where pa.user_id = ${userId} and p.approved_at is not null)
 		union all
 		(select 'joined', u.welcomed_at, null, null from users u where u.id = ${userId})
 		order by at desc

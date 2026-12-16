@@ -37,18 +37,20 @@
 	];
 </script>
 
-<section id="hackathon" class="below-section trip" aria-labelledby="trip-heading" style:--h="1429">
+<section id="hackathon" class="below-section below-trip" aria-labelledby="trip-heading" style:--h="1429">
 	<div class="below-dashes" style:--y="227" style:--color="#000"></div>
 	<div class="below-frame">
-		<p class="at trip-wait" style:--x="0" style:--y="62" style:--width="1920">
+		<p class="at below-trip-wait" style:--x="0" style:--y="62" style:--width="1920">
 			<span>Wait...</span>
 			<span>Did someone say...</span>
 		</p>
-		<h2 id="trip-heading" class="trip-heading">
-			<span class="at trip-heading-small" style:--x="597" style:--y="359" style:--width="726">ALL-EXPENSES-PAID</span>
-			<span class="at trip-heading-big" style:--x="95" style:--y="445" style:--width="1731">HACKATHON TRIP?</span>
+		<h2 id="trip-heading" class="below-trip-heading">
+			<span class="at below-trip-heading-small" style:--x="597" style:--y="359" style:--width="726">
+				ALL-EXPENSES-PAID
+			</span>
+			<span class="at below-trip-heading-big" style:--x="95" style:--y="445" style:--width="1731">HACKATHON TRIP?</span>
 		</h2>
-		<p class="at below-copy trip-copy" style:--x="519" style:--y="716" style:--width="846">
+		<p class="at below-copy below-trip-copy" style:--x="519" style:--y="716" style:--width="846">
 			The top 50 participants* will be invited to an all-expenses-paid hackathon in <strong>San Francisco</strong> in
 			<strong>March 2027</strong>: flights, food, and lodging covered.<br /><br />
 			{page.data.platform ? 'Start building to earn your spot.' : 'Sign up to learn more.'}
@@ -61,11 +63,11 @@
 			{attribution}
 			{email}
 			{rsvp}
-			class="at trip-form"
+			class="at below-trip-form"
 			style="--x: 541; --y: 995; --width: 846"
 		/>
 		<p
-			class="at below-small trip-fine"
+			class="at below-small below-trip-fine"
 			id="trip-fine"
 			style:--x="537"
 			style:--y="1141"
@@ -75,15 +77,15 @@
 			{rsvp.error ?? '*US participants only. (But all teens worldwide can still get prizes!)'}
 		</p>
 	</div>
-	{@html inlineSvg(trailLeft, 'edge edge--left below-trail trip-trail--left')}
-	{@html inlineSvg(trailRight, 'edge edge--right below-trail trip-trail--right')}
-	<div class="trip-photos">
+	{@html inlineSvg(trailLeft, 'below-edge below-edge--left below-trail below-trip-trail--left')}
+	{@html inlineSvg(trailRight, 'below-edge below-edge--right below-trail below-trip-trail--right')}
+	<div class="below-trip-photos">
 		{#each PHOTOS as photo (photo.n)}
 			<enhanced:img
 				src={PICTURES[`/src/lib/assets/images/below/trip-photo-${photo.n}.webp`]}
 				sizes={sizes(photo.w)}
 				alt=""
-				class={photo.edge ? `edge edge--${photo.edge}` : 'trip-photo'}
+				class={photo.edge ? `below-edge below-edge--${photo.edge}` : 'below-trip-photo'}
 				style:--x={photo.x}
 				style:--y={photo.y}
 				style:--width={photo.w}

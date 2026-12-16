@@ -5,5 +5,5 @@
 
 <Head title="Log in" />
 <h1>Log in</h1>
-<p>Login cancelled.</p>
+<p>Login canceled.</p>
 <LoginButton label="Try again" returnTo="/" />

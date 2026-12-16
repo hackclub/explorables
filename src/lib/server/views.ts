@@ -3,16 +3,13 @@ import { db } from './db/index.ts';
 import { projectViews } from './db/schema.ts';
 import { encryptIp, ipKey } from './ip.ts';
 
-/**
- * a project's view count, for a query that calls the project `p`: each network (an IPv4 address or IPv6 /64) once.
- * Views from before addresses were kept count once per visitor cookie, as they did then.
- */
+/** a project's view count (for a query aliasing it `p`): each network once, older views once per visitor cookie */
 export const VIEW_COUNT = sql`(
 	select count(distinct coalesce('ip:' || v.ip_key, 'visitor:' || v.visitor_id))::int
 	from project_views v where v.project_id = p.id
 )`;
 
-/** logged-in viewers, each account once; not shown publicly, since only these can't be made up */
+/** logged-in viewers, each account once (not shown publicly, since only these can't be made up) */
 export async function verifiedViewCount(projectId: number): Promise<number> {
 	const [row] = await db.execute<{ n: number }>(
 		sql`select count(distinct user_id)::int as n from project_views where project_id = ${projectId}`
@@ -20,7 +17,7 @@ export async function verifiedViewCount(projectId: number): Promise<number> {
 	return row.n;
 }
 
-/** a view to add seconds to; it counts toward the project's views only if its network hasn't viewed it before */
+/** a view to add seconds to (it counts toward the project's views only if its network hasn't viewed it before) */
 export async function startView(
 	projectId: number,
 	visitorId: string,

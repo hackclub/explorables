@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Program } from '#lib/program.ts';
 	import Head from '#lib/components/Head.svelte';
 	import Dashes from '#lib/platform/Dashes.svelte';
 	import PageHero from '#lib/platform/PageHero.svelte';
@@ -52,11 +53,11 @@
 				happens.
 			</li>
 			<li>
-				Have about 5 minutes of engaging content for each person on your team. (Solo: 5 minutes; team of two: 10
-				minutes; team of three: 15 minutes.)
+				Have about 5 minutes of engaging content for each person on your team. (Solo: 5 minutes, team of two: 10
+				minutes, team of three: 15 minutes.)
 			</li>
 			<li>Work as your description says.</li>
-			<li>Be created after 7 Dec, 2026, or be a significant update to a project that was created before.</li>
+			<li>Be created after Dec 7, 2026, or be a significant update to a project that was created before.</li>
 			<li>
 				Be hosted somewhere that loads quickly, like GitHub Pages, Vercel, or Netlify. Hosts that take a long time to
 				wake up, like Render or Streamlit, are not accepted.
@@ -142,7 +143,7 @@
 		</table>
 		<p>
 			If you're not sure whether your idea fits, email us at
-			<a href="mailto:explorables@hackclub.com">explorables@hackclub.com</a> before you start.
+			<a href="mailto:{Program.CONTACT_EMAIL}">{Program.CONTACT_EMAIL}</a> before you start.
 		</p>
 	</section>
 </article>
@@ -151,7 +152,6 @@
 	.lede {
 		margin-top: clamp(2rem, 4vw, 3.5rem);
 	}
-	/* same column and type as the tutorial */
 	.guidelines {
 		display: grid;
 		gap: clamp(3rem, 6vw, 5rem);

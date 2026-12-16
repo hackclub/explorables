@@ -1,8 +1,8 @@
-.trip {
+.below-trip {
 	background: linear-gradient(var(--light-blue) calc(241 * var(--w)), #000 0);
 	color: #fff;
 }
-.trip-wait {
+.below-trip-wait {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -11,56 +11,56 @@
 	font-size: calc(48 * var(--w));
 	line-height: 1;
 }
-.trip-wait span + span {
+.below-trip-wait span + span {
 	margin-top: calc(10 * var(--w));
 	font-size: calc(64 * var(--w));
 }
-.trip-heading {
+.below-trip-heading {
 	margin: 0;
 	font-family: var(--font-heading);
 	font-weight: 400;
 	line-height: 1;
 	text-align: right;
 }
-.trip-heading-small {
+.below-trip-heading-small {
 	font-size: calc(80 * var(--w));
 }
-.trip-heading-big {
+.below-trip-heading-big {
 	font-size: calc(200 * var(--w));
 }
-.trip-copy {
+.below-trip-copy {
 	line-height: 1.2;
 	text-align: center;
 }
-.trip-fine {
+.below-trip-fine {
 	font-style: italic;
 	line-height: 1.2;
 	text-align: center;
 }
 
-.trip-form {
+.below-trip-form {
 	--signup-button: var(--magenta);
 	--signup-shadow: var(--blue);
 	--signup-button-width: 294;
 }
 
-.trip-trail--left {
+.below-trip-trail--left {
 	--x: -77;
 	--y: 830;
 	--width: 537;
 }
-.trip-trail--right {
+.below-trip-trail--right {
 	--x: -102;
 	--y: 855;
 	--width: 505;
 }
-.trip-photos img {
+.below-trip-photos img {
 	z-index: 1; /* over the next section's top */
 	height: auto;
 	max-width: none;
 	pointer-events: none;
 }
-.trip-photo {
+.below-trip-photo {
 	position: absolute;
 	left: calc(50% + (var(--x) - 960) * var(--w));
 	top: calc(var(--y) * var(--w));
@@ -68,38 +68,38 @@
 }
 
 @media (width < 1120px) {
-	.trip {
+	.below-trip {
 		--sky: 9.25rem;
 		background: linear-gradient(var(--light-blue) var(--sky), #000 0);
 		padding-top: 2.5rem;
 		padding-bottom: 0;
 	}
-	.trip > .below-dashes {
+	.below-trip > .below-dashes {
 		top: calc(var(--sky) - 16px);
 	}
-	.below-frame > .trip-wait {
+	.below-frame > .below-trip-wait {
 		margin-bottom: 4.5rem;
 	}
-	.trip-wait {
+	.below-trip-wait {
 		font-size: 1.5rem;
 	}
-	.trip-wait span + span {
+	.below-trip-wait span + span {
 		margin-top: 0.25rem;
 		font-size: 2rem;
 	}
-	.trip-heading {
+	.below-trip-heading {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		text-align: center;
 	}
-	.trip-heading-small {
+	.below-trip-heading-small {
 		font-size: min(7vw, 2rem);
 	}
-	.trip-heading-big {
+	.below-trip-heading-big {
 		font-size: min(11vw, 4.5rem);
 	}
-	.trip-photos {
+	.below-trip-photos {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 		gap: 0.5rem 1rem;
@@ -107,7 +107,7 @@
 		margin: 1.5rem auto 0;
 		padding: 0 1.25rem 2.5rem;
 	}
-	.trip-photos img {
+	.below-trip-photos img {
 		position: static;
 		width: 100%;
 	}

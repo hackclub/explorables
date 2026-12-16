@@ -1,66 +1,66 @@
-.what {
+.below-what {
 	background: var(--green);
 }
-.what-heading {
+.below-what-heading {
 	--outline: var(--green);
 	color: #fff;
 	text-align: right;
 }
-.what-heading span {
+.below-what-heading span {
 	color: var(--ink);
 }
-.what-definition,
-.what-short {
+.below-what-definition,
+.below-what-short {
 	--border: var(--green);
 	padding: calc(17.5 * var(--w)) calc(20 * var(--w));
 	text-align: center;
 }
 
-.what-trail--left {
+.below-what-trail--left {
 	--x: -67;
 	--y: 61;
 	--width: 413;
 }
-.what-trail--right {
+.below-what-trail--right {
 	--x: -33;
 	--y: 523;
 	--width: 355;
 }
 
-.what-leaves--left {
+.below-what-leaves--left {
 	--x: -75;
 	--y: 542;
 }
-.what-leaves--right {
+.below-what-leaves--right {
 	--x: -58;
 	--y: 162;
 }
 
-.what-imagine {
+.below-what-imagine {
 	height: calc(656 * var(--w));
 	text-align: center;
 }
-.what-imagine > * {
+.below-what-imagine > * {
 	position: absolute;
 	left: 0;
 	right: 0;
 	margin: 0;
 }
-.what-imagine-intro {
+.below-what-imagine-intro {
 	top: calc(82 * var(--w));
 }
 /* 5.5 above the 82 rhythm: the stepper's taller box lowers this line's text */
-.what-imagine-line--1 {
+.below-what-imagine-line--1 {
 	top: calc(158.5 * var(--w));
 }
-.what-imagine-line--2 {
+.below-what-imagine-line--2 {
 	top: calc(246 * var(--w));
 }
-.what-imagine-total {
+.below-what-imagine-total {
 	top: calc(592 * var(--w));
 }
 
-.what-stepper {
+.below-what-stepper {
 	position: relative;
 	z-index: 25; /* page layer stack (landing.css) */
 	isolation: isolate;
@@ -72,7 +72,7 @@
 	vertical-align: calc(-4.5 * var(--w));
 }
 /* the card's white, covering the crowd behind the number */
-.what-stepper::before {
+.below-what-stepper::before {
 	content: "";
 	position: absolute;
 	z-index: -1;
@@ -80,7 +80,7 @@
 	border-radius: calc(12 * var(--w));
 	background: #fff;
 }
-.what-stepper button {
+.below-what-stepper button {
 	position: absolute;
 	left: 50%;
 	width: calc(59 * var(--w));
@@ -91,7 +91,7 @@
 	translate: -50% 0;
 	cursor: pointer;
 }
-.what-stepper button::before {
+.below-what-stepper button::before {
 	content: "";
 	position: absolute;
 	inset: calc(10 * var(--w));
@@ -99,35 +99,35 @@
 	transition: scale 120ms ease-out;
 }
 /* 8 from the digits (6.5 and 6 inside the line box), less the buttons' 10 hit margin */
-.what-stepper-up {
+.below-what-stepper-up {
 	bottom: calc(100% + (8 - 6.5 - 10) * var(--w));
 }
-.what-stepper-up::before {
+.below-what-stepper-up::before {
 	clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.what-stepper-down {
+.below-what-stepper-down {
 	top: calc(100% + (8 - 6 - 10) * var(--w));
 }
-.what-stepper-down::before {
+.below-what-stepper-down::before {
 	clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
-.what-stepper button:hover:not(:disabled)::before {
+.below-what-stepper button:hover:not(:disabled)::before {
 	scale: 1.12;
 }
-.what-stepper button:active:not(:disabled)::before {
+.below-what-stepper button:active:not(:disabled)::before {
 	scale: 0.92;
 }
-.what-stepper button:disabled {
+.below-what-stepper button:disabled {
 	opacity: 0.3;
 	cursor: default;
 }
-.what-stepper button:focus-visible {
+.below-what-stepper button:focus-visible {
 	outline: calc(3 * var(--w) + 1px) solid var(--sky-blue);
 	outline-offset: calc(-4 * var(--w));
 	border-radius: calc(6 * var(--w));
 }
 
-.what-crowd {
+.below-what-crowd {
 	top: calc(306 * var(--w));
 	z-index: 20; /* page layer stack (landing.css) */
 	isolation: isolate;
@@ -137,7 +137,7 @@
 	width: calc(1050 * var(--w));
 	height: calc(287 * var(--w));
 }
-.what-crowd img {
+.below-what-crowd img {
 	position: absolute;
 	z-index: 1;
 	left: calc((var(--fx) - 78.5) * var(--w));
@@ -148,23 +148,23 @@
 	rotate: var(--tilt);
 	transform-origin: 50% 90%;
 }
-.what-crowd img.what-crowd-back {
+.below-what-crowd img.below-what-crowd-back {
 	z-index: 0;
 }
-.what-crowd img.what-crowd-front {
+.below-what-crowd img.below-what-crowd-front {
 	z-index: 2;
 }
 
 @media (width < 1120px) {
-	.what-heading {
+	.below-what-heading {
 		order: -1;
 		text-align: center;
 	}
-	.what-definition,
-	.what-short {
+	.below-what-definition,
+	.below-what-short {
 		padding: 0.875rem 1.125rem;
 	}
-	.what-imagine {
+	.below-what-imagine {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -173,17 +173,17 @@
 		height: auto;
 		padding: 1.25rem 1rem;
 	}
-	.what-imagine > * {
+	.below-what-imagine > * {
 		position: static;
 	}
-	.what-imagine > .browser-bar {
+	.below-what-imagine > .below-browser-bar {
 		align-self: stretch;
 		margin: -1.25rem -1rem 0;
 	}
-	.what-stepper {
+	.below-what-stepper {
 		--w: calc(1rem / 32); /* 48 units to 1.5rem */
 	}
-	.what-imagine > .what-crowd {
+	.below-what-imagine > .below-what-crowd {
 		--w: calc(min(100vw - 4.5rem, 38rem) / 1050);
 		position: relative;
 		top: auto;

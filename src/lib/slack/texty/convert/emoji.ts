@@ -1,4 +1,5 @@
 import rawEmoji from 'emoji-datasource/emoji.json?slim';
+import { parseEmojiText, SKIN_TONE_CODES } from '../../shared/emoji';
 import { looksLikeValidUnicode } from './ops';
 
 interface SlackStandardEmoji {
@@ -6,8 +7,6 @@ interface SlackStandardEmoji {
 	unicode: string;
 	skinVariations?: Record<string, { name: string; unicode: string }>;
 }
-
-const SKIN_TONE_CODES: Record<string, number> = { '1F3FB': 2, '1F3FC': 3, '1F3FD': 4, '1F3FE': 5, '1F3FF': 6 };
 
 // slack's table keeps every alias (and images without an apple glyph), unlike shared/emoji.ts
 const standardEmoji = new Map<string, SlackStandardEmoji>();
@@ -42,43 +41,13 @@ for (const raw of rawEmoji) {
 	}
 }
 
-const SKIN_TONE_SUFFIX = /::[^:]+-([2-6]-[2-6])|::[^:]+-([2-6])$/;
-const parsedEmojiCache: Record<string, ParsedEmoji> = {};
-
-export interface ParsedEmoji {
-	name: string;
-	/** a number for one tone, "2-4" for two */
-	skinTone?: number | string;
-}
-
-/** parses `:name::skin-tone-N:` emoji text */
-export function parseEmojiText(text: string): ParsedEmoji | null {
-	if (!text) return null;
-	if (parsedEmojiCache[text]) return parsedEmojiCache[text];
-	const lower = text.toLowerCase().replace(/(^:|:$)/g, '');
-	const match = lower.match(SKIN_TONE_SUFFIX);
-	const name = lower.replace(SKIN_TONE_SUFFIX, '');
-	if (!name || name.includes(':')) return null;
-	let tones = '';
-	if (match) {
-		tones = match[1] ?? match[2] ?? '';
-		for (const part of tones.split('-')) {
-			const tone = Number.parseInt(part, 10);
-			if (tone < 2 || tone > 6) return null;
-		}
-	}
-	const skinTone = tones ? (tones.includes('-') ? tones : Number.parseInt(tones, 10)) : undefined;
-	parsedEmojiCache[text] = { name, skinTone };
-	return parsedEmojiCache[text];
-}
-
 export function isStandardEmoji(text: string): boolean {
 	const parsed = parseEmojiText(text);
 	return !!parsed?.name && standardEmoji.has(parsed.name);
 }
 
-/** slack's getStandardEmoji: the name keeps the alias and skin tone that were typed */
-export function getStandardEmoji(text: string): { name: string; unicode: string } | null {
+/** slack's getStandardEmoji for emoji text: the name keeps the alias and skin tone that were typed */
+export function getTypedStandardEmoji(text: string): { name: string; unicode: string } | null {
 	const parsed = parseEmojiText(text);
 	if (!parsed?.name) return null;
 	const emoji = standardEmoji.get(parsed.name);

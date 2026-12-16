@@ -5,7 +5,7 @@ import { checkEmbeddable } from './embed-check.ts';
 import { type FullProject, getProject, isAuthor } from './projects.ts';
 import { toThumbnail } from './storage.ts';
 
-export const OWN_HOSTS = (url: URL) => [url.hostname, 'explorables.hackclub.com'];
+export const ownHosts = (url: URL) => [url.hostname, 'explorables.hackclub.com'];
 
 /** null when it can't tell */
 export const embeddable = (playUrl: string, url: URL) =>
@@ -32,12 +32,12 @@ export async function loadOwnProject(
 	return project;
 }
 
-/** once reviewed, what earned its tokens stays as it was reviewed: only admins change it */
+/** once approved, what earned its tokens stays as it was approved (only admins change it) */
 export const canEditProject = (project: FullProject, account: { id: string } | null, isAdmin: boolean) =>
-	Boolean(account && (isAdmin || (isAuthor(project, account.id) && !project.reviewed)));
+	Boolean(account && (isAdmin || (isAuthor(project, account.id) && !project.approved)));
 
 export async function loadEditableProject(publicId: string, account: { id: string }, isAdmin: boolean) {
 	const project = await loadOwnProject(publicId, account, isAdmin);
-	if (!canEditProject(project, account, isAdmin)) error(403, "It's been reviewed, so ask an organizer to change it.");
+	if (!canEditProject(project, account, isAdmin)) error(403, "It's been approved, so ask an organizer to change it.");
 	return project;
 }

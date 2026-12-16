@@ -1,9 +1,10 @@
+import { type DeltaOp, getOpLength, isOpUnsluggedText } from '../deltaOps';
 import { EMOJI_NAME_SOURCE } from './emoji';
-import { getOpLength, isOpStringInsert, isOpTextItem, makeSlackmention, type Op } from './mention';
+import { makeSlackmention } from './mention';
 import { MENTION_TERMINATORS } from './tabComplete';
 
 export interface PotentialMention {
-	type: 'member' | 'channel' | 'emoji';
+	type: 'member' | 'emoji';
 	text: string;
 	matchLength: number;
 	label: string;
@@ -31,55 +32,44 @@ const terminatorsWithoutDot = extra
 	.filter((c) => c !== '.')
 	.map((c) => `\\${c}`)
 	.join('|');
-const terminatorsWithoutUnderscore = extra
-	.filter((c) => c !== '_')
-	.map((c) => `\\${c}`)
-	.join('|');
 const MEMBER_RX = new RegExp(
 	`(?:^|\\s)(?:[\\{|\\[|\\(|<|>|\\*|_|\\/|"|\u201C|\u2018|'|:]?)([@\uFF20].*?)(?=\\s|'s|\u2018s|\u2019s|\u2026|${terminatorsWithoutDot}|$)`,
-	'g'
-);
-const MEMBER_OR_CHANNEL_RX = new RegExp(
-	`(?:^|\\s)(?:[\\{|\\[|\\(|<|>|\\*|_|\\/|"|\u201C|\u2018|'|:]?)([@\uFF20#\uFF03].*?)(?=\\s|'s|\u2018s|\u2019s|\u2026|${terminatorsWithoutUnderscore}|$)`,
 	'g'
 );
 const TRAILING_RX = new RegExp(`[\\.|\\s|${terminatorsWithoutDot}]+$`);
 const PUNCTUATION_ONLY = /^['._\-\u2018\u2019]+$/;
 
 /** slack's getPotentialMentionMatches */
-export function getPotentialMentionMatches(contents: any, { useChannelTagging = false } = {}): PotentialMention[] {
+export function getPotentialMentionMatches(contents: any): PotentialMention[] {
 	const matches: PotentialMention[] = [];
 	let offset = 0;
-	for (const op of contents.ops as Op[]) {
-		if (op.attributes?.['code-block'] || !isOpTextItem(op) || op.attributes?.code || op.attributes?.link) {
+	for (const op of contents.ops as DeltaOp[]) {
+		if (op.attributes?.['code-block'] || !isOpUnsluggedText(op) || op.attributes?.code || op.attributes?.link) {
 			offset += getOpLength(op);
 			continue;
 		}
 		const text: string = op.insert;
-		text.replace(
-			useChannelTagging ? MEMBER_OR_CHANNEL_RX : MEMBER_RX,
-			(whole: string, token: string, index: number) => {
-				let localIndex = index;
-				for (const prefix of useChannelTagging ? ['@', '\uFF20', '#', '\uFF03'] : ['@', '\uFF20']) {
-					const at = whole.indexOf(prefix);
-					if (at > 0) localIndex += at;
-				}
-				const label = token.replace(TRAILING_RX, '');
-				const labelWithoutPrefix = label.replace(useChannelTagging ? /^[@\uFF20#\uFF03]/ : /^[@\uFF20]/, '');
-				if (labelWithoutPrefix.length) {
-					matches.push({
-						type: useChannelTagging && ['#', '\uFF03'].includes(token.charAt(0)) ? 'channel' : 'member',
-						text,
-						matchLength: token.length,
-						label,
-						labelWithoutPrefix,
-						localIndex,
-						globalIndex: localIndex + offset
-					});
-				}
-				return whole;
+		text.replace(MEMBER_RX, (whole: string, token: string, index: number) => {
+			let localIndex = index;
+			for (const prefix of ['@', '\uFF20']) {
+				const at = whole.indexOf(prefix);
+				if (at > 0) localIndex += at;
 			}
-		);
+			const label = token.replace(TRAILING_RX, '');
+			const labelWithoutPrefix = label.replace(/^[@\uFF20]/, '');
+			if (labelWithoutPrefix.length) {
+				matches.push({
+					type: 'member',
+					text,
+					matchLength: token.length,
+					label,
+					labelWithoutPrefix,
+					localIndex,
+					globalIndex: localIndex + offset
+				});
+			}
+			return whole;
+		});
 		text.replace(
 			new RegExp(`(${EMOJI_NAME_SOURCE})`, 'g'),
 			(whole: string, token: string, _tone: string, index: number) => {
@@ -234,16 +224,14 @@ export interface AutoSlugOptions {
 	isAutocompleteOpen(): boolean;
 	getUserHighlightWords?(): string[];
 	promiseToSearchMembers(query: string): Promise<AutoSlugResult[]>;
-	promiseToSearchChannels(query: string): Promise<AutoSlugResult[]>;
 	promiseToSearchEmoji(query: string): Promise<AutoSlugResult[]>;
 	onMentionReplace?(info: { replacements: Replacement[]; isLastReplacement: boolean }): void;
 	inlineEmojiIsEnabled?(): boolean;
-	useChannelTagging?: boolean;
 	/** broadcast keywords to match exactly without a search, from `enableBroadcastKeywords` */
 	broadcastKeywords?: { id: string; name: string }[];
 }
 
-/** Slack's `autoslug` module: turns typed `@name `, `#channel ` and `:emoji:` into embeds */
+/** slack's `autoslug` module: turns typed `@name ` and `:emoji:` into embeds */
 export function getSlackAutoSlugModule(QuillClass: any) {
 	const Module = QuillClass.import('core/module');
 	const Delta = QuillClass.import('delta');
@@ -281,9 +269,7 @@ export function getSlackAutoSlugModule(QuillClass: any) {
 			if (contents.length() <= 1) return;
 			const immediate: Replacement[] = [];
 			const pending: PotentialMention[] = [];
-			for (const potential of getPotentialMentionMatches(contents, {
-				useChannelTagging: !!this.options.useChannelTagging
-			})) {
+			for (const potential of getPotentialMentionMatches(contents)) {
 				if (!potential.labelWithoutPrefix.length) continue;
 				if (
 					potential.type !== 'emoji' &&
@@ -334,16 +320,11 @@ export function getSlackAutoSlugModule(QuillClass: any) {
 
 		searchAndReplaceMentions(potentials: PotentialMention[]) {
 			for (const potential of potentials) {
-				if (potential.type === 'channel' && !this.options.useChannelTagging) continue;
 				this.searchesInFlight.push(potential.label);
 				const search =
 					potential.type === 'member'
 						? this.options.promiseToSearchMembers(potential.label).then((r) => r.filter((x) => !x.item.deleted))
-						: potential.type === 'emoji'
-							? this.options.promiseToSearchEmoji(potential.label).then((r) => r.filter((x) => x.isEmojiExactMatch))
-							: this.options
-									.promiseToSearchChannels(potential.label)
-									.then((r) => r.filter((x) => x.item.name === potential.labelWithoutPrefix));
+						: this.options.promiseToSearchEmoji(potential.label).then((r) => r.filter((x) => x.isEmojiExactMatch));
 				search.then(
 					(results) => this.processSearchResults(potential, results),
 					() => this.processSearchResults(potential, [])
@@ -360,24 +341,12 @@ export function getSlackAutoSlugModule(QuillClass: any) {
 			const contents = this.quill.getContents();
 			if (contents.length() <= 1) return;
 			const replacements: Replacement[] = [];
-			for (const potential of getPotentialMentionMatches(contents, {
-				useChannelTagging: !!this.options.useChannelTagging
-			})) {
+			for (const potential of getPotentialMentionMatches(contents)) {
 				if (potential.label !== searched.label || !searched.labelWithoutPrefix.length) continue;
 				if (potential.type !== 'emoji' && this.cursorInside(potential)) continue;
 				const formats = this.formatsAt(potential);
 				if (!formats) continue;
-				if (searched.type === 'channel') {
-					const channel = results[0].item;
-					replacements.push({
-						id: channel.id,
-						label: `#${channel.name}`,
-						globalIndex: potential.globalIndex,
-						length: potential.matchLength,
-						formats,
-						type: 'mention'
-					});
-				} else if (searched.type === 'emoji') {
+				if (searched.type === 'emoji') {
 					replacements.push({
 						id: results[0].item.id,
 						label: `:${results[0].item.name}:`,
@@ -395,5 +364,3 @@ export function getSlackAutoSlugModule(QuillClass: any) {
 		}
 	};
 }
-
-export { isOpStringInsert };

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
 import { db } from './db/index.ts';
-import { users } from './db/schema.ts';
+import { type Ship, users } from './db/schema.ts';
 import { AUTHORS, type Author } from './projects.ts';
 import { VIEW_COUNT } from './views.ts';
 
@@ -20,7 +20,7 @@ const LATEST_SHIP = sql`left join lateral (
 	select s.* from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1
 ) s on true`;
 // sent-back projects are drafts again
-const DRAFT = sql`p.shipped_at is null and (s.id is null or s.decision = 'sent_back')`;
+const DRAFT = sql`p.approved_at is null and (s.id is null or s.decision = 'sent_back')`;
 const READY = sql`p.play_url <> '' and p.source_url <> '' and p.thumbnail_key is not null`;
 
 export const PROJECT_TABS = {
@@ -76,7 +76,7 @@ export const projectList = (tab: ProjectTab) =>
 		views: number;
 		updated_at: string;
 		shipped_at: string | null;
-		decision: 'approved' | 'sent_back' | null;
+		decision: Ship['decision'];
 		tokens: number | null;
 	}>(sql`
 		select p.public_id, p.title, ${AUTHORS} as authors,
@@ -134,21 +134,20 @@ export function peopleList(filter: PeopleFilter, query: string) {
 		limit ${LIMIT}`);
 }
 
-const now = () => new Date();
 export const setTest = (id: string, on: boolean) =>
-	db.update(users).set({ isTest: on, updatedAt: now() }).where(eq(users.id, id));
+	db.update(users).set({ isTest: on, updatedAt: new Date() }).where(eq(users.id, id));
 
-/** credits this ref ('' for none); the ref they came with clears the override */
+/** credits this ref ('' for none), and the ref they came with clears the override */
 export const setRef = (id: string, ref: string) =>
 	db
 		.update(users)
 		.set({
 			refOverride: sql`case when ${NATURAL_REF} is not distinct from ${ref || null} then null else ${ref} end`,
-			updatedAt: now()
+			updatedAt: new Date()
 		})
 		.where(eq(users.id, id));
 export const setPioneer = (id: string, on: boolean) =>
 	db
 		.update(users)
-		.set({ pioneerAt: on ? sql`coalesce(${users.pioneerAt}, now())` : null, updatedAt: now() })
+		.set({ pioneerAt: on ? sql`coalesce(${users.pioneerAt}, now())` : null, updatedAt: new Date() })
 		.where(eq(users.id, id));

@@ -278,11 +278,11 @@
 
 <svelte:window onpointerdown={pressedAnywhere} onpointermove={sweep} onpointerup={up} onpointercancel={up} />
 
-<p class="guitar-title" class:is-hidden={showing} {@attach preloadNear}>
+<p class="below-guitar-title" class:is-hidden={showing} {@attach preloadNear}>
 	Why does pressing a guitar string make a higher note?
 </p>
 <svg
-	class="guitar-neck"
+	class="below-guitar-neck"
 	viewBox="0 100 1246 300"
 	role="group"
 	aria-label="A guitar: put fingers on the neck, and strum the body"
@@ -291,27 +291,46 @@
 	onpointerleave={() => (hover = null)}
 	oncontextmenu={(event) => event.preventDefault()}
 >
-	<rect x={BODY.x0} y={TOP - 26} width={BODY.x1 - BODY.x0} height={BOTTOM - TOP + 52} rx="12" class="guitar-body" />
-	<text x={(BODY.x0 + BRIDGE) / 2} y={(TOP + BOTTOM) / 2 + 12} class="guitar-body-label" class:is-used={used.body}>
+	<rect
+		x={BODY.x0}
+		y={TOP - 26}
+		width={BODY.x1 - BODY.x0}
+		height={BOTTOM - TOP + 52}
+		rx="12"
+		class="below-guitar-body"
+	/>
+	<text
+		x={(BODY.x0 + BRIDGE) / 2}
+		y={(TOP + BOTTOM) / 2 + 12}
+		class="below-guitar-body-label"
+		class:is-used={used.body}
+	>
 		pluck a string
 	</text>
-	<rect x={NUT - 14} y={TOP - 26} width={NECK_END - NUT + 14} height={BOTTOM - TOP + 52} rx="12" class="guitar-board" />
+	<rect
+		x={NUT - 14}
+		y={TOP - 26}
+		width={NECK_END - NUT + 14}
+		height={BOTTOM - TOP + 52}
+		rx="12"
+		class="below-guitar-board"
+	/>
 	{#each [3, 5, 7, 9] as fret (fret)}
-		<circle cx={(fretX(fret - 1) + fretX(fret)) / 2} cy={(TOP + BOTTOM) / 2} r="8" class="guitar-dot" />
+		<circle cx={(fretX(fret - 1) + fretX(fret)) / 2} cy={(TOP + BOTTOM) / 2} r="8" class="below-guitar-dot" />
 	{/each}
-	<circle cx={(fretX(11) + fretX(12)) / 2} cy={TOP + GAP * 1.5} r="8" class="guitar-dot" />
-	<circle cx={(fretX(11) + fretX(12)) / 2} cy={TOP + GAP * 3.5} r="8" class="guitar-dot" />
+	<circle cx={(fretX(11) + fretX(12)) / 2} cy={TOP + GAP * 1.5} r="8" class="below-guitar-dot" />
+	<circle cx={(fretX(11) + fretX(12)) / 2} cy={TOP + GAP * 3.5} r="8" class="below-guitar-dot" />
 	{#each { length: FRETS } as _, i (i)}
-		<line x1={fretX(i + 1)} y1={TOP - 18} x2={fretX(i + 1)} y2={BOTTOM + 18} class="guitar-fret" />
+		<line x1={fretX(i + 1)} y1={TOP - 18} x2={fretX(i + 1)} y2={BOTTOM + 18} class="below-guitar-fret" />
 	{/each}
-	<rect x={NUT - 14} y={TOP - 26} width="14" height={BOTTOM - TOP + 52} rx="4" class="guitar-end" />
-	<rect x={BRIDGE} y={TOP - 26} width="14" height={BOTTOM - TOP + 52} rx="4" class="guitar-end" />
+	<rect x={NUT - 14} y={TOP - 26} width="14" height={BOTTOM - TOP + 52} rx="4" class="below-guitar-end" />
+	<rect x={BRIDGE} y={TOP - 26} width="14" height={BOTTOM - TOP + 52} rx="4" class="below-guitar-end" />
 
 	{#each STRINGS as string, i (string.name)}
 		{@const p = plucks[i]}
 		{@const ghostX = ghost(i)}
 		<g
-			class="guitar-string"
+			class="below-guitar-string"
 			class:is-shaking={shaking(i)}
 			role="button"
 			tabindex="0"
@@ -329,35 +348,40 @@
 					x2={fretX(p.fret)}
 					y2={stringY(i)}
 					stroke-width={string.thick}
-					class="guitar-still"
+					class="below-guitar-still"
 				/>
 			{/if}
-			<path d={shape(i)} stroke-width={string.thick} class="guitar-live" />
+			<path d={shape(i)} stroke-width={string.thick} class="below-guitar-live" />
 			{#if fingers[i]}
-				<circle cx={fingerX(fingers[i])} cy={stringY(i)} r="12" class="guitar-finger" />
+				<circle cx={fingerX(fingers[i])} cy={stringY(i)} r="12" class="below-guitar-finger" />
 			{/if}
 			{#if ghostX !== null}
-				<circle cx={ghostX} cy={stringY(i)} r="12" class="guitar-finger guitar-finger--ghost" />
+				<circle cx={ghostX} cy={stringY(i)} r="12" class="below-guitar-finger below-guitar-finger--ghost" />
 			{/if}
 			{#if chordHint && E_MINOR[i] && fingers[i] !== E_MINOR[i]}
-				<circle cx={fingerX(E_MINOR[i])} cy={stringY(i)} r="12" class="guitar-finger guitar-finger--ghost" />
+				<circle
+					cx={fingerX(E_MINOR[i])}
+					cy={stringY(i)}
+					r="12"
+					class="below-guitar-finger below-guitar-finger--ghost"
+				/>
 			{/if}
 		</g>
 	{/each}
 </svg>
 
 {#if used.body && !used.neck && !showing}
-	<p class="guitar-note guitar-note--hint" style:--x={(NUT + NECK_END) / 2}>Press a string down here</p>
+	<p class="below-guitar-note below-guitar-note--hint" style:--x={(NUT + NECK_END) / 2}>Press a string down here</p>
 {/if}
 {#key showing?.id}
 	{#if showing}
-		<p class="guitar-note" style:--x={showing.x} aria-live="polite">{showing.text}</p>
+		<p class="below-guitar-note" style:--x={showing.x} aria-live="polite">{showing.text}</p>
 	{/if}
 {/key}
 
 <button
 	type="button"
-	class="guitar-sound"
+	class="below-guitar-sound"
 	aria-pressed={soundOn}
 	onclick={() => (soundOn = !soundOn)}
 	aria-label="Sound"
@@ -365,9 +389,9 @@
 	<svg viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M4 9h4l5-4v14l-5-4H4z" />
 		{#if soundOn}
-			<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" class="guitar-sound-waves" />
+			<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" class="below-guitar-sound-waves" />
 		{:else}
-			<path d="M16.5 9.5l5 5m0-5l-5 5" class="guitar-sound-waves" />
+			<path d="M16.5 9.5l5 5m0-5l-5 5" class="below-guitar-sound-waves" />
 		{/if}
 	</svg>
 </button>

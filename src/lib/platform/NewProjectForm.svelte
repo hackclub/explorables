@@ -25,7 +25,7 @@
 		};
 	}}
 >
-	<div class="field">
+	<div class="platform-field">
 		<label for={id}>Title</label>
 		<input
 			{id}
@@ -37,12 +37,12 @@
 			aria-invalid={error ? 'true' : undefined}
 			aria-describedby={error ? `${id}-error` : `${id}-hint`}
 		/>
-		{#if error}<span class="field-error" id="{id}-error" role="alert">{error}</span>
-		{:else}<span class="field-hint" id="{id}-hint">You can change it later.</span>{/if}
+		{#if error}<span class="platform-field-error" id="{id}-error" role="alert">{error}</span>
+		{:else}<span class="platform-field-hint" id="{id}-hint">You can change it later.</span>{/if}
 	</div>
-	<div class={['actions', { 'new-project-actions': cancel }]}>
+	<div class={['platform-actions', { 'new-project-actions': cancel }]}>
 		{#if cancel}<button type="button" class="platform-text-button" onclick={cancel}>Cancel</button>{/if}
-		<button class="button button--small" disabled={busy}>Create</button>
+		<button class="platform-button platform-button--small" disabled={busy}>Create</button>
 	</div>
 </form>
 

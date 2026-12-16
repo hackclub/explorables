@@ -62,7 +62,7 @@ export const sessions = pgTable(
 	(t) => [uniqueIndex('sessions_token_hash').on(t.tokenHash)]
 );
 
-// everyone who gave us their email: by RSVP, by logging in, or both. an account once they finish /welcome
+// everyone who gave us their email by RSVP or login (an account once they finish /welcome)
 export const users = pgTable(
 	'users',
 	{
@@ -70,7 +70,7 @@ export const users = pgTable(
 		// null until they log in with Hack Club Auth
 		hcaSub: text('hca_sub'),
 		slackId: text('slack_id'),
-		// trimmed and lowercased; Hack Club Auth's at each login
+		// trimmed and lowercased, Hack Club Auth's at each login
 		email: text('email'),
 		emailVerifiedAt: timestamptz('email_verified_at'),
 		firstName: text('first_name'),
@@ -86,7 +86,7 @@ export const users = pgTable(
 		// left out of stats and Airtable
 		isTest: boolean('is_test').notNull().default(false),
 
-		// from the RSVP form; the Hour of AI link is studio.code.org/projects/<lab>/<id>, not one of our projects
+		// from the RSVP form (the Hour of AI link is studio.code.org/projects/<lab>/<id>, not one of our projects)
 		hourOfAiUrl: text('hour_of_ai_url'),
 		hourOfAiLab: text('hour_of_ai_lab'),
 		hourOfAiId: text('hour_of_ai_id'),
@@ -119,16 +119,16 @@ export const users = pgTable(
 		postalCode: text('postal_code'),
 		country: text('country'),
 		phone: text('phone'),
-		// the attribution cookie's ref at first login; the earlier of this and rsvp_ref is credited
+		// the attribution cookie's ref at first login (the earlier of this and rsvp_ref is credited)
 		ref: text('ref'),
-		// set by an admin; beats both, and '' means no ref
+		// set by an admin, beats both, and '' means no ref
 		refOverride: text('ref_override'),
 		utmSource: text('utm_source'),
 		utmMedium: text('utm_medium'),
 		utmCampaign: text('utm_campaign'),
 		utmTerm: text('utm_term'),
 		utmContent: text('utm_content'),
-		/** a Slack user token with chat:write, encrypted (see slack.ts); comments post with it */
+		/** a Slack user token with chat:write that comments post with, encrypted (see slack.ts) */
 		slackToken: text('slack_token'),
 		/** an admin let them ship before shipping opens to everyone */
 		pioneerAt: timestamptz('pioneer_at'),
@@ -141,7 +141,7 @@ export const users = pgTable(
 	(t) => [
 		uniqueIndex('users_hca_sub').on(t.hcaSub),
 		uniqueIndex('users_lower_username').on(sql`lower(${t.username})`),
-		// one never-logged-in row per email; logged-in rows can share an email
+		// one never-logged-in row per email (logged-in rows can share one)
 		uniqueIndex('users_unclaimed_email').on(sql`lower(${t.email})`).where(sql`${t.hcaSub} is null`),
 		index('users_lower_email').on(sql`lower(${t.email})`)
 	]
@@ -158,24 +158,25 @@ export const projects = pgTable(
 		playUrl: text('play_url').notNull().default(''),
 		sourceUrl: text('source_url').notNull().default(''),
 		thumbnailKey: text('thumbnail_key'),
-		// when each was first filled in; clearing it later keeps the date
+		// when each was first filled in (clearing it later keeps the date)
 		playUrlAddedAt: timestamptz('play_url_added_at'),
 		sourceUrlAddedAt: timestamptz('source_url_added_at'),
 		thumbnailAddedAt: timestamptz('thumbnail_added_at'),
 		descriptionAddedAt: timestamptz('description_added_at'),
 		embed: boolean('embed').notNull().default(true),
 		tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
-		shippedAt: timestamptz('shipped_at'),
-		/** made it, so can remove teammates; passes on if they leave */
+		// public since a ship of it was approved
+		approvedAt: timestamptz('approved_at'),
+		/** made it, so can remove teammates (passes on if they leave) */
 		createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-		/** the secret in the team's invite link; null once reset until the page asks again */
+		/** the secret in the team's invite link, null once reset until the page asks again */
 		inviteCode: text('invite_code'),
-		/** made elsewhere and shown as an example, credited to this name; set by hand */
+		/** made elsewhere and shown as an example, credited to this name (set by hand) */
 		exampleBy: text('example_by'),
 
 		featuredAt: timestamptz('featured_at'),
 
-		// the comments thread, posted when it ships
+		// the comments thread, posted when it's approved
 		slackChannel: text('slack_channel'),
 		slackThreadTs: text('slack_thread_ts'),
 		/** why posting the thread failed, until an admin posts it again */
@@ -188,7 +189,7 @@ export const projects = pgTable(
 		uniqueIndex('projects_public_id').on(t.publicId),
 		uniqueIndex('projects_invite_code').on(t.inviteCode),
 		uniqueIndex('projects_slack_thread').on(t.slackChannel, t.slackThreadTs),
-		index('projects_shipped_at').on(t.shippedAt),
+		index('projects_approved_at').on(t.approvedAt),
 		index('projects_tags').using('gin', t.tags)
 	]
 );
@@ -225,7 +226,7 @@ const reaction = (name: string) =>
 export const likes = reaction('likes');
 export const favorites = reaction('favorites');
 
-// one row per page visit; seconds grows while the project stays on screen
+// one row per page visit (seconds grows while the project stays on screen)
 export const projectViews = pgTable(
 	'project_views',
 	{
@@ -235,7 +236,7 @@ export const projectViews = pgTable(
 			.references(() => projects.id, { onDelete: 'cascade' }),
 		userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
 		visitorId: text('visitor_id').notNull(),
-		/** a keyed hash of the viewer's network (an IPv4 address or an IPv6 /64), so each counts once; null before ip counting */
+		/** a keyed hash of the viewer's network (an IPv4 address or IPv6 /64), null on older views */
 		ipKey: text('ip_key'),
 		/** the viewer's address, encrypted (src/lib/server/ip.ts) so it can be read back to weed out proxies */
 		ip: text('ip'),
@@ -273,7 +274,7 @@ export const slackUsers = pgTable('slack_users', {
 	updatedAt: timestamptz('updated_at').notNull().defaultNow()
 });
 
-// each time a project is shipped; the review of that ship lives on its row
+// each time a project is shipped, with the review of that ship
 export const ships = pgTable(
 	'ships',
 	{
@@ -318,8 +319,7 @@ export const prizeClaims = pgTable(
 );
 
 export type Session = typeof sessions.$inferSelect;
-export type WorkshopSignup = typeof workshopSignups.$inferSelect;
-export type Login = typeof users.$inferSelect;
-export type User = Login & { username: string; welcomedAt: Date };
+export type Person = typeof users.$inferSelect;
+export type User = Person & { username: string; welcomedAt: Date };
 export type Project = typeof projects.$inferSelect;
 export type Ship = typeof ships.$inferSelect;

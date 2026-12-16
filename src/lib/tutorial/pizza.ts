@@ -1,6 +1,6 @@
 import type { Note } from './annotate.ts';
 
-// the tutorial's explorable, step by step; each page is what index.html holds after that step
+// index.html after each step of the tutorial's explorable
 
 const indent = (code: string, by = '    ') =>
 	code
@@ -30,19 +30,19 @@ export const BOILERPLATE_NOTES: Note[] = [
 	},
 	{
 		label: '<!DOCTYPE html>',
-		text: 'Marks this file as a modern HTML page. It always goes on the first line, and you won’t need to change it.',
+		text: "Marks this file as a modern HTML page. It always goes on the first line, and you won't need to change it.",
 		marks: ['<!DOCTYPE html>']
 	},
 	{
 		label: '<head>',
 		closing: '</head>',
-		text: 'Contains information about the page that isn’t shown on it, like the title.',
+		text: "Contains information about the page that isn't shown on it, like the title.",
 		marks: ['<head>', '</head>']
 	},
 	{
 		label: '<title>',
 		closing: '</title>',
-		text: 'Sets the name shown on the browser tab. Try changing “Pizza math”, then save and refresh to see the tab change.',
+		text: 'Sets the name shown on the browser tab. Try changing "Pizza math", then save and refresh to see the tab change.',
 		marks: ['<title>', '</title>']
 	},
 	{
@@ -54,7 +54,7 @@ export const BOILERPLATE_NOTES: Note[] = [
 	{
 		label: '<p>',
 		closing: '</p>',
-		text: 'A paragraph of text. Try changing “I love pizza!” to something else.',
+		text: 'A paragraph of text. Try changing "I love pizza!" to something else.',
 		marks: ['<p>', '</p>']
 	}
 ];
@@ -107,7 +107,7 @@ export const READOUT_NOTES: Note[] = [
 	{
 		label: '<span>',
 		closing: '</span>',
-		text: 'Specifies a section of the text. It’s just a container, and doesn’t change how the text looks.',
+		text: "Specifies a section of the text. It's just a container, and doesn't change how the text looks.",
 		marks: ['<span', '</span>', '<span', '</span>']
 	},
 	{
@@ -168,12 +168,12 @@ export const SCRIPT_NOTES: Note[] = [
 	},
 	{
 		label: 'const',
-		text: 'Creates a variable that can’t be changed. Since this is a reference to an element on the page, we won’t need to change it, and we can use this variable to refer to the element.',
+		text: "Creates a variable that can't be changed. Since this is a reference to an element on the page, we won't need to change it, and we can use this variable to refer to the element.",
 		marks: ['const', 'const', 'const']
 	},
 	{
 		label: 'const radius',
-		text: 'Creates a variable for the radius, which is half the slider’s value. It’s made again every time the slider moves.',
+		text: "Creates a variable for the radius, which is half the slider's value. It's made again every time the slider moves.",
 		marks: ['const radius']
 	},
 	{
@@ -182,13 +182,13 @@ export const SCRIPT_NOTES: Note[] = [
 		marks: ['document.getElementById', 'document.getElementById', 'document.getElementById']
 	},
 	{
-		label: 'addEventListener("input", …)',
-		text: 'Runs the code between { and } every time the slider’s value changes. "input" is the event that happens while the slider is dragged.',
+		label: 'addEventListener("input", ...)',
+		text: 'Runs the code between { and } every time the slider\'s value changes. "input" is the event that happens while the slider is dragged.',
 		marks: ['addEventListener("input"']
 	},
 	{
 		label: 'slider.value',
-		text: 'The slider’s current value, like 10 or 16.',
+		text: "The slider's current value, like 10 or 16.",
 		marks: ['slider.value', 'slider.value']
 	},
 	{
@@ -230,7 +230,7 @@ export const PIZZAS_NOTES: Note[] = [
 	},
 	{
 		label: 'id="bigPizza"',
-		text: 'Lets us refer to this pizza in the JavaScript later. Only this pizza needs one, because it’s the one the slider resizes.',
+		text: "Lets us refer to this pizza in the JavaScript later. Only this pizza needs one, because it's the one the slider resizes.",
 		marks: ['id="bigPizza"']
 	}
 ];
@@ -259,7 +259,7 @@ export const STYLE_NOTES: Note[] = [
 		marks: ['<style>', '</style>']
 	},
 	{
-		label: '.pizza { … }',
+		label: '.pizza { ... }',
 		text: 'Selects every element with class="pizza". The rules between { and } apply to all of them.',
 		marks: ['.pizza {']
 	},
@@ -289,7 +289,7 @@ export const SQUARES = page(`${BODY}\n${PIZZAS}\n\n${SCRIPT}`, SQUARE_STYLE);
 export const ROUND_NOTES: Note[] = [
 	{
 		label: 'border-radius',
-		text: 'Rounds the box’s corners. At 50%, the square becomes a circle. Try 20% to see a rounded square.',
+		text: "Rounds the box's corners. At 50%, the square becomes a circle. Try 20% to see a rounded square.",
 		marks: [ROUND_LINE]
 	}
 ];
@@ -298,7 +298,7 @@ export const ROUNDED = page(`${BODY}\n${PIZZAS}\n\n${SCRIPT}`, style(true));
 export const PIZZA_SIZE_NOTES: Note[] = [
 	{
 		label: '.style',
-		text: 'Sets the element’s CSS from JavaScript.',
+		text: "Sets the element's CSS from JavaScript.",
 		marks: ['.style', '.style']
 	},
 	{
@@ -330,7 +330,7 @@ export const BARS_NOTES: Note[] = [
 	},
 	{
 		label: 'style="width: 157px"',
-		text: 'The area of two 10-inch pizzas: about 157 square inches. This bar doesn’t change.',
+		text: "The area of two 10-inch pizzas: about 157 square inches. This bar doesn't change.",
 		marks: ['style="width: 157px"']
 	},
 	{
@@ -354,18 +354,18 @@ export const BAR_STYLE_NOTES: Note[] = [
 export const BARS_CONST_NOTES: Note[] = [
 	{
 		label: '2 * Math.PI * 5 * 5',
-		text: 'The area of two 10-inch pizzas, which have a 5-inch radius. It doesn’t change, so it’s calculated once, outside the event listener.',
+		text: "The area of two 10-inch pizzas, which have a 5-inch radius. It doesn't change, so it's calculated once, outside the event listener.",
 		marks: ['2 * Math.PI * 5 * 5']
 	}
 ];
 export const BARS_UPDATE_NOTES: Note[] = [
 	{
 		label: 'oneArea + "px"',
-		text: 'Sets the bar’s width to the pizza’s area, at 1 pixel per square inch.',
+		text: "Sets the bar's width to the pizza's area, at 1 pixel per square inch.",
 		marks: ['oneArea + "px"']
 	},
 	{
-		label: 'if (…) { … }',
+		label: 'if (...) { ... }',
 		text: 'Runs the code in the first { } only if the condition in ( ) is true.',
 		marks: ['if']
 	},
@@ -375,7 +375,7 @@ export const BARS_UPDATE_NOTES: Note[] = [
 		marks: ['>']
 	},
 	{
-		label: 'else { … }',
+		label: 'else { ... }',
 		text: 'Runs the code in these { } if the condition is false.',
 		marks: ['else']
 	}

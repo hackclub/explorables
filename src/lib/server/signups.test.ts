@@ -6,7 +6,7 @@ import { recordLogin } from './accounts.ts';
 import { setTest } from './admin.ts';
 import { db } from './db/index.ts';
 import { users } from './db/schema.ts';
-import { createSignup, DuplicateEmail, signupForLogin } from './signups.ts';
+import { createSignup, DuplicateEmail } from './signups.ts';
 
 const extra = { attribution: {}, ip: null, userAgent: null };
 const formOf = (fields: Record<string, string>) => {
@@ -54,7 +54,6 @@ describe('signups', () => {
 		const linked = await findSignup(signup.id);
 		expect([linked.hcaSub, linked.ref]).toEqual(['hca-1', 'hourofai']);
 		expect(linked.emailVerifiedAt).toBeInstanceOf(Date);
-		expect((await signupForLogin({ sub: 'hca-1' }))?.id).toBe(signup.id);
 
 		expect((await recordLogin({ sub: 'hca-1', slackId: null, email: 'new@example.com', givenName: 'Ada' })).id).toBe(
 			signup.id

@@ -53,11 +53,11 @@ try {
 		const jpeg = await sharp(image).flatten({ background: '#fff' }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
 		await putObject(key.replace(/\.webp$/, '.jpg'), jpeg, 'image/jpeg');
 		// a minute apart so they keep the list's order
-		const shippedAt = new Date(Date.now() - i * 60_000);
+		const approvedAt = new Date(Date.now() - i * 60_000);
 		await sql`
-			insert into projects (public_id, title, description, play_url, thumbnail_key, embed, tags, example_by, shipped_at, featured_at)
+			insert into projects (public_id, title, description, play_url, thumbnail_key, embed, tags, example_by, approved_at, featured_at)
 			values (${id}, ${example.title}, ${example.description}, ${example.playUrl}, ${key},
-				${example.embed ?? true}, ${example.tags}, ${example.by}, ${shippedAt}, ${example.featured ? shippedAt : null})`;
+				${example.embed ?? true}, ${example.tags}, ${example.by}, ${approvedAt}, ${example.featured ? approvedAt : null})`;
 		console.log(`examples: added ${example.title} as /projects/${id}`);
 	}
 } finally {

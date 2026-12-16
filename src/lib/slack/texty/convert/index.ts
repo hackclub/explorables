@@ -1,12 +1,10 @@
 import type { Block } from '../../shared/types';
+import type { DeltaOp } from '../deltaOps';
 import { type ConvertDeltaToBlocksOptions, convertDeltaToBlocks } from './deltaToBlocks';
 import { cleanMessageText, convertContentsToString } from './messageText';
-import { Delta, type DeltaOp, type QuillDelta } from './ops';
+import { Delta, type QuillDelta } from './ops';
 
-export { type ConvertBlocksToDeltaOptions, convertBlocksToDelta, getDeltaForMessageObject } from './blocksToDelta';
-export { type ConvertDeltaToBlocksOptions, convertDeltaToBlocks, createRichTextChunkElements } from './deltaToBlocks';
-export { cleanMessageText, convertContentsToString } from './messageText';
-export { Delta, type DeltaOp, type QuillDelta, trimDelta } from './ops';
+export { convertBlocksToDelta } from './blocksToDelta';
 
 /** `{ text, blocks }` for chat.postMessage, blocks built like Slack's send path (headers and dividers as their own blocks) */
 export function getMessagePayload(

@@ -28,7 +28,7 @@
 			s.note === notes.length ? { ...s, note: MARKED } : s
 		)
 	);
-	// one note is always open; clicking another dotted part switches to it
+	// one note is always open (clicking another dotted part switches to it)
 	let active = $state(0);
 	// the notes opened so far, so the ones left keep their bright underline
 	const seen = new SvelteSet([0]);
@@ -40,7 +40,7 @@
 	let copied = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	async function copy() {
-		// the clipboard can refuse (an insecure page, a denied permission); then there's nothing to confirm
+		// the clipboard can refuse (an insecure page or denied permission)
 		if (
 			!(await navigator.clipboard?.writeText(code).then(
 				() => true,

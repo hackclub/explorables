@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { floatingWord } from '#lib/floating-word.ts';
 
-	// each letter's tilt (deg) and drop (em); other words reuse Explore's
+	// each letter's tilt (deg) and drop (em), Explore's reused for other words
 	const SHAPES: Record<string, [number, number][]> = {
 		'Explore!': [
 			[-4.14, 0.026],
@@ -62,7 +62,14 @@
 	});
 </script>
 
-<svelte:element this={tag} {id} class="page-title" style:--stroke={color} style:max-width={width} aria-label={text}>
+<svelte:element
+	this={tag}
+	{id}
+	class="platform-page-title"
+	style:--stroke={color}
+	style:max-width={width}
+	aria-label={text}
+>
 	{#each words as letters, w (w)}
 		<!-- no whitespace between the letter spans -->
 		<!-- prettier-ignore -->

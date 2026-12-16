@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
 	import Head from '#lib/components/Head.svelte';
 	import { QUESTIONS } from '#lib/faq.ts';
 	import PageHero from '#lib/platform/PageHero.svelte';
@@ -18,15 +19,15 @@
 	<p>Everything you need to know about the Explorables Challenge!</p>
 </PageHero>
 
-<div class="page-width resources">
+<div class="platform-page-width resources">
 	<section aria-labelledby="docs-heading">
-		<h2 id="docs-heading" class="row-title">Docs</h2>
+		<h2 id="docs-heading" class="platform-row-title">Docs</h2>
 		<ul class="docs">
-			{#each DOCS as doc (doc.href)}<li><a href={doc.href}>{doc.title} &rarr;</a></li>{/each}
+			{#each DOCS as doc (doc.href)}<li><a href={doc.href}>{doc.title} <ArrowIcon /></a></li>{/each}
 		</ul>
 	</section>
 	<section aria-labelledby="questions-heading">
-		<h2 id="questions-heading" class="row-title">Questions</h2>
+		<h2 id="questions-heading" class="platform-row-title">Questions</h2>
 		<ul class="questions">
 			{#each QUESTIONS as item (item.question)}
 				<li>

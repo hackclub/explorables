@@ -1,16 +1,8 @@
-import { linkifyOps, type TextOp } from '../linkify';
+import type { DeltaOp } from '../deltaOps';
+import { linkifyOps } from '../linkify';
+import type { Texty } from '../texty';
 
-/** the Texty members the clipboard uses, named after Slack's TextyClass */
-export interface ClipboardTexty {
-	lastSelection: { index: number; length: number };
-	setLastSelection(range?: { index: number; length: number }): void;
-	insertContentsAtCursor(
-		contents: { contents: TextOp[] },
-		focus?: boolean,
-		source?: string,
-		options?: { matchBlockFormat?: boolean }
-	): unknown;
-}
+type ClipboardTexty = Pick<Texty, 'lastSelection' | 'setLastSelection' | 'insertContentsAtCursor'>;
 
 export interface PlainClipboardOptions {
 	texty?: ClipboardTexty;
@@ -34,7 +26,7 @@ const keptHtmlFormats = [
 ];
 
 /** keeps only the formats the composer supports, capping list indent at 4 */
-export function cleanStyleFromHtmlOps(ops: TextOp[]): TextOp[] {
+export function cleanStyleFromHtmlOps(ops: DeltaOp[]): DeltaOp[] {
 	return ops.map((op) => {
 		if (!op.attributes) return op;
 		const kept = Object.fromEntries(Object.entries(op.attributes).filter(([key]) => keptHtmlFormats.includes(key)));
@@ -148,7 +140,7 @@ export function getPlainClipboardModule(Quill: any) {
 		}
 
 		/** slack/texty first, then html (when wysiwyg and not in a code block), then linkified plain text */
-		getPastedOps(data: DataTransfer): TextOp[] | null {
+		getPastedOps(data: DataTransfer): DeltaOp[] | null {
 			const texty = data.getData('slack/texty');
 			if (texty) {
 				try {
@@ -165,11 +157,11 @@ export function getPlainClipboardModule(Quill: any) {
 			}
 			const text = (data.getData('text/plain') || data.getData('Text')).replace(/\r\n?/g, '\n');
 			if (!text) return null;
-			const ops: TextOp[] = [{ insert: text }];
+			const ops: DeltaOp[] = [{ insert: text }];
 			return inCode ? ops : linkifyOps(ops);
 		}
 
-		insertPastedOps(ops: TextOp[]) {
+		insertPastedOps(ops: DeltaOp[]) {
 			const range = this.quill.getSelection(true);
 			const texty = this.options.texty;
 			if (texty) {
@@ -186,7 +178,7 @@ export function getPlainClipboardModule(Quill: any) {
 	};
 }
 
-function trimOps(ops: TextOp[]): TextOp[] {
+function trimOps(ops: DeltaOp[]): DeltaOp[] {
 	const result = ops.map((op) => ({ ...op }));
 	while (result.length && typeof result[0].insert === 'string' && !result[0].attributes && !result[0].insert.trim())
 		result.shift();

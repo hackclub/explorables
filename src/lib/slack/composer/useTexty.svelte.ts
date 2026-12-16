@@ -18,8 +18,6 @@ import { Texty } from '../texty/texty';
 import Quill from '../vendor/quill.js';
 import { getActiveFormats, shouldInsertNewline } from './formatting';
 
-export type TextyInstance = Texty;
-
 function getTextyQuill() {
 	return initTextyQuill(Quill, {
 		keyboard: getSlackKeyboardModule(Quill),
@@ -47,6 +45,7 @@ export interface UseTextyProps {
 	/** offer @here, @channel and @everyone in autocomplete */
 	broadcastKeywords?: boolean;
 	onEnter: () => void;
+	onLinkShortcut: () => void;
 }
 
 /** mounts Texty into `container` and tracks focus, active formats and emptiness (call during component setup) */
@@ -83,10 +82,7 @@ export function useTexty(props: UseTextyProps) {
 					nestedListDepth: 5,
 					modules: {
 						clipboard: {},
-						keyboard: {
-							shouldInsertNewline: (modifiers: Record<string, boolean>) =>
-								shouldInsertNewline({ ...modifiers, isCursorInPreBlock: texty?.isCursorInPreBlock() })
-						},
+						keyboard: { shouldInsertNewline },
 						tabcomplete: ac.tabCompleteOptions as any,
 						slackmention: true,
 						slackhorizontalrule: true,
@@ -105,6 +101,7 @@ export function useTexty(props: UseTextyProps) {
 						props.onEnter();
 						return false;
 					},
+					showLinkForm: () => props.onLinkShortcut(),
 					onFocus: () => (isFocused = true),
 					onBlur: () => (isFocused = false),
 					onTextChange: () => {

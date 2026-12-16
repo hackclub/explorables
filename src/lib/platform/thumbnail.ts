@@ -1,6 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 
-// shows the picked image; the server re-encodes it
+// shows the picked image (the server re-encodes it)
 export function previewThumbnail(onPreview: (url: string | null) => void): Attachment<HTMLInputElement> {
 	return (input) => {
 		let preview: string | null = null;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
 	import { page } from '$app/state';
 	import '#lib/styles/landing.css';
 	import '#lib/styles/educator-workshop.css';
@@ -72,7 +73,9 @@
 			</span>
 			<span class="workshop-line">on making explorables.</span>
 		</h1>
-		<p class="workshop-teens"><a href={homeHref}>Check out the main Explorables Challenge for teens &rarr;</a></p>
+		<p class="workshop-teens">
+			<a href={homeHref}>Check out the main Explorables Challenge for teens <ArrowIcon /></a>
+		</p>
 		<div class="workshop-copy">
 			<p>
 				Sign up to receive materials for a workshop that you can run in one or two class periods. No coding background
@@ -139,8 +142,8 @@
 		{/if}
 
 		<p class="workshop-links">
-			<a href={Program.EDUCATOR_GUIDE}>Learn more in our educator guide &rarr;</a>
-			<a href={homeHref}>Teen? Check out Explorables Challenge &rarr;</a>
+			<a href={Program.EDUCATOR_GUIDE}>Learn more in our educator guide <ArrowIcon /></a>
+			<a href={homeHref}>Teen? Check out Explorables Challenge <ArrowIcon /></a>
 		</p>
 	</main>
 

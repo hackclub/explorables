@@ -54,7 +54,7 @@
 				{#if missingEmail.length}No email: {missingEmail.join(', ')}.{/if}
 			{/if}
 		</p>
-		<button class="button button--small">Sync now</button>
-		<button class="button button--small" name="dry" value="1">Dry run</button>
+		<button class="platform-button platform-button--small">Sync now</button>
+		<button class="platform-button platform-button--small" name="dry" value="1">Dry run</button>
 	</form>
 {/if}

@@ -12,8 +12,7 @@
 			<span class="preview-dots"><i></i><i></i><i></i></span>
 			<span class="preview-tab">{title}</span>
 		</div>
-		<!-- the reader's page, live: scripts run, but sandboxed away from this site, and served with its own
-		     CSP, since a srcdoc page would have to follow this one's (which doesn't let its inline script run) -->
+		<!-- served with its own csp, since a srcdoc page would inherit this page's and block its inline script -->
 		<iframe src="/tutorial/preview/{page}" sandbox="allow-scripts" title="Preview: {caption}" style:height></iframe>
 	</div>
 	<figcaption>{caption}</figcaption>

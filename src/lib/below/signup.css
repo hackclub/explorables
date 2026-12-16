@@ -1,9 +1,9 @@
 /* sections set --signup-button, --signup-shadow and --signup-button-width (design pixels) */
-.signup-form {
+.below-signup-form {
 	display: flex;
 	gap: calc(12 * var(--w));
 }
-.signup-form :is(input, button, .signup-form-adult) {
+.below-signup-form :is(input, button, .below-signup-form-adult) {
 	--lift: 0px;
 	--ring: 0 0 0 transparent;
 	box-sizing: border-box;
@@ -23,57 +23,57 @@
 		box-shadow var(--spring-duration) var(--spring);
 }
 @media (hover: hover) {
-	.signup-form :is(input, button, .signup-form-adult):hover {
+	.below-signup-form :is(input, button, .below-signup-form-adult):hover {
 		--lift: max(calc(3 * var(--w)), 2px);
 	}
 }
-.signup-form input {
+.below-signup-form input {
 	width: calc(532 * var(--w));
 	padding: 0 calc(25 * var(--w));
 	background: #fff;
 	color: #000;
 }
-.signup-form input::placeholder {
+.below-signup-form input::placeholder {
 	color: #000;
 	opacity: 0.45;
 }
-.signup-form input:focus {
+.below-signup-form input:focus {
 	outline: none;
 	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) var(--signup-shadow);
 }
-.signup-form button {
+.below-signup-form button {
 	width: calc(var(--signup-button-width) * var(--w));
 	background: var(--signup-button);
 	color: #fff;
 	cursor: pointer;
 }
-.signup-form--start :is(button, .signup-form-adult) {
+.below-signup-form--start :is(button, .below-signup-form-adult) {
 	width: calc((544 + var(--signup-button-width)) * var(--w));
 }
-.signup-form--split {
+.below-signup-form--split {
 	flex-direction: column;
 	gap: calc(24 * var(--w));
 }
-.signup-form-adult {
+.below-signup-form-adult {
 	display: grid;
 	place-items: center;
 	background: #fff;
 	color: var(--signup-button);
 	text-decoration: none;
 }
-.signup-form :is(button, .signup-form-adult):active {
+.below-signup-form :is(button, .below-signup-form-adult):active {
 	--lift: calc(-4 * var(--w));
 	transition-duration: 40ms;
 	transition-timing-function: ease-out;
 }
-.signup-form :is(button, .signup-form-adult):focus-visible {
+.below-signup-form :is(button, .below-signup-form-adult):focus-visible {
 	outline: none;
 	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) #fff;
 }
-.signup-form .signup-form-adult:focus-visible {
+.below-signup-form .below-signup-form-adult:focus-visible {
 	--ring: inset 0 0 0 calc(4 * var(--w) + 1px) var(--signup-button);
 }
-.signup-form-done {
+.below-signup-form-done {
 	display: grid;
 	place-items: center;
 	width: calc((544 + var(--signup-button-width)) * var(--w));
@@ -89,21 +89,21 @@
 	animation: landing-form-done-pop var(--spring-duration) var(--spring) both;
 }
 @media (prefers-reduced-motion: reduce) {
-	.signup-form-done {
+	.below-signup-form-done {
 		animation: none;
 	}
-	.signup-form :is(input, button, .signup-form-adult) {
+	.below-signup-form :is(input, button, .below-signup-form-adult) {
 		transition-duration: 100ms;
 		transition-timing-function: ease-out;
 	}
 }
 
 @media (width < 1120px) {
-	.below .signup-form {
+	.below .below-signup-form {
 		width: min(100%, 26rem);
 		gap: 0.625rem;
 	}
-	.signup-form :is(input, button, .signup-form-adult) {
+	.below-signup-form :is(input, button, .below-signup-form-adult) {
 		height: 2.75rem;
 		border-radius: 0.625rem;
 		font-size: 1.0625rem;
@@ -111,7 +111,7 @@
 			var(--ring),
 			calc(5px + var(--lift)) calc(5px + var(--lift)) 0 var(--signup-shadow);
 	}
-	.signup-form input {
+	.below-signup-form input {
 		flex: 1;
 		min-width: 0;
 		width: auto;
@@ -121,22 +121,22 @@
 		padding-block: calc((2.75rem - 1.3em) / 2);
 		line-height: 1.3;
 	}
-	.signup-form button {
+	.below-signup-form button {
 		flex: none;
 		width: auto;
 		padding: 0 1.25rem;
 	}
-	.signup-form--start button {
+	.below-signup-form--start button {
 		flex: 1;
 	}
-	.signup-form--split {
+	.below-signup-form--split {
 		gap: 0.875rem;
 	}
-	.signup-form--split :is(button, .signup-form-adult) {
+	.below-signup-form--split :is(button, .below-signup-form-adult) {
 		flex: none;
 		width: 100%;
 	}
-	.signup-form-done {
+	.below-signup-form-done {
 		flex: 1;
 		width: auto;
 		height: 2.75rem;

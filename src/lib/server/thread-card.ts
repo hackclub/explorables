@@ -40,12 +40,12 @@ export async function loadCard(projectId: number) {
 			(select count(*)::int from likes l where l.project_id = p.id) as likes,
 			(select count(*)::int from favorites f where f.project_id = p.id) as favorites,
 			${VIEW_COUNT} as views
-		from projects p where p.id = ${projectId} and p.shipped_at is not null`);
+		from projects p where p.id = ${projectId} and p.approved_at is not null`);
 	return card ?? null;
 }
 
 /** the thread's top message, a card that `refreshThread` keeps current */
-export function cardMessage(card: Card, requestOrigin: string, { image = true } = {}) {
+function cardMessage(card: Card, requestOrigin: string, { image = true } = {}) {
 	const origin = SITE_ORIGIN ?? requestOrigin;
 	const by =
 		card.example_by === null
@@ -102,7 +102,7 @@ export async function sendCard<T>(method: string, args: Record<string, string>, 
 }
 
 /** rewrites the thread's card with the project as it is now */
-export async function refreshThread(projectId: number, origin: string) {
+async function refreshThread(projectId: number, origin: string) {
 	if (!commentsConfigured()) return false;
 	const card = await loadCard(projectId);
 	if (!card?.slack_channel || !card.slack_thread_ts) return false;

@@ -11,16 +11,16 @@
 <Head title="My projects" />
 
 <PageHero title="My projects" color="var(--magenta)">
-	<div class="sky-lead"><NewProjectButton class="button" label="New project" /></div>
+	<div class="platform-sky-lead"><NewProjectButton class="platform-button" label="New project" /></div>
 </PageHero>
 
-<div class="page-width mine">
+<div class="platform-page-width mine">
 	{#if data.projects.length}
-		<ul class="grid">
+		<ul class="platform-grid">
 			{#each data.projects as project (project.id)}<li><ProjectCard {project} /></li>{/each}
 		</ul>
 	{:else}
-		<p class="row-empty">Nothing yet.</p>
+		<p class="platform-row-empty">Nothing yet.</p>
 	{/if}
 </div>
 
@@ -28,7 +28,7 @@
 	.mine {
 		padding: 3rem 0 4rem;
 	}
-	.mine .row-empty {
+	.mine .platform-row-empty {
 		text-align: center;
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
 	import './below.css';
 	import './explore.css';
 	import { page } from '$app/state';
@@ -16,17 +17,17 @@
 
 <section
 	id="what-will-you-explore"
-	class="below-section explore"
+	class="below-section below-explore"
 	aria-labelledby="explore-heading"
 	style:--h={1104 + drop}
 >
 	<div class="below-frame">
-		<h2 id="explore-heading" class="explore-heading">
+		<h2 id="explore-heading" class="below-explore-heading">
 			<span class="at" style:--x="539" style:--y="264.3" style:--width="502">What will you</span>
 			<!-- no whitespace between the letter spans -->
 			<!-- prettier-ignore -->
-			<span class="explore-word floating-word" {@attach floatingWord()}>{#each LETTERS as letter, i (i)}<span>{letter}</span>{/each}</span><span
-				class="at explore-q"
+			<span class="below-explore-word floating-word" {@attach floatingWord()}>{#each LETTERS as letter, i (i)}<span>{letter}</span>{/each}</span><span
+				class="at below-explore-q"
 				style:--x="1355"
 				style:--y="264.3"
 				style:--width="40"
@@ -34,8 +35,8 @@
 				?
 			</span>
 		</h2>
-		<div class="below-dashes explore-underline" style:--y="345.3" style:--color="var(--sky-blue)"></div>
-		<div class="at below-copy explore-copy" style:--x="425" style:--y="396.3" style:--width="1070">
+		<div class="below-dashes below-explore-underline" style:--y="345.3" style:--color="var(--sky-blue)"></div>
+		<div class="at below-copy below-explore-copy" style:--x="425" style:--y="396.3" style:--width="1070">
 			<p>Explain why bread goes stale, or why Saturn has rings, or why your lunch line is so long. We don't judge.</p>
 			{#if page.data.platform}
 				<p>Make one and earn prizes, starting now.</p>
@@ -52,11 +53,11 @@
 			{attribution}
 			{email}
 			{rsvp}
-			class="at explore-form"
+			class="at below-explore-form"
 			style="--x: 585; --y: 607.3; --width: 750"
 		/>
 		<p
-			class="at below-small explore-fine"
+			class="at below-small below-explore-fine"
 			id="explore-fine"
 			style:--x="0"
 			style:--y={727.3 + drop}
@@ -65,11 +66,11 @@
 		>
 			{rsvp.error ?? 'For all teens aged 13-18, worldwide.'}
 		</p>
-		<p class="at below-small explore-teacher" style:--x="0" style:--y={763.3 + drop} style:--width="1920">
+		<p class="at below-small below-explore-teacher" style:--x="0" style:--y={763.3 + drop} style:--width="1920">
 			{#if page.data.platform}
-				<a href="/explore">Just looking? Browse explorables &rarr;</a>
+				<a href="/explore">Just looking? Browse explorables <ArrowIcon /></a>
 			{:else}
-				<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources &rarr;</a>
+				<a href={Program.EDUCATOR_GUIDE}>Teacher? See our edu resources <ArrowIcon /></a>
 			{/if}
 		</p>
 	</div>

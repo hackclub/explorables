@@ -111,7 +111,7 @@
 		color: inherit;
 		cursor: pointer;
 	}
-	/* type and class beat the general .field input rule, which would add a second border */
+	/* type and class beat the general .platform-field input rule, which would add a second border */
 	.tag-box input[type='text'] {
 		flex: 1;
 		width: auto;

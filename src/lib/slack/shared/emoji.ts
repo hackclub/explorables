@@ -17,7 +17,16 @@ export interface StandardEmoji {
 	skinVariations?: Record<number, { unicode: string; image: string }>;
 }
 
-const SKIN_TONE_CODES: Record<string, number> = { '1F3FB': 2, '1F3FC': 3, '1F3FD': 4, '1F3FE': 5, '1F3FF': 6 };
+/** slack skin tone numbers keyed by the modifier code point */
+export const SKIN_TONE_CODES: Record<string, number> = { '1F3FB': 2, '1F3FC': 3, '1F3FD': 4, '1F3FE': 5, '1F3FF': 6 };
+
+export const SKIN_TONE_LABELS: Record<number, string> = {
+	2: 'light',
+	3: 'medium-light',
+	4: 'medium',
+	5: 'medium-dark',
+	6: 'dark'
+};
 
 const byName = new Map<string, StandardEmoji>();
 const byUnicode = new Map<string, { emoji: StandardEmoji; skinTone?: number }>();
@@ -65,10 +74,6 @@ export function unicodeOf(native: string): string {
 	return [...native].map((c) => c.codePointAt(0)!.toString(16)).join('-');
 }
 
-export function nativeOf(unicode: string): string {
-	return String.fromCodePoint(...unicode.split('-').map((hex) => Number.parseInt(hex, 16)));
-}
-
 export function standardEmojiUrl(
 	emoji: StandardEmoji,
 	skinTone?: number,
@@ -83,6 +88,29 @@ export function standardEmojiUrl(
 export function parseEmojiName(name: string): { name: string; skinTone?: number } {
 	const match = /^(.*?)::skin-tone-([2-6])$/.exec(name);
 	return match ? { name: match[1], skinTone: Number(match[2]) } : { name };
+}
+
+const SKIN_TONE_SUFFIX = /::[^:]+-([2-6]-[2-6])|::[^:]+-([2-6])$/;
+const parsedEmojiCache: Record<string, ParsedEmoji> = {};
+
+export interface ParsedEmoji {
+	name: string;
+	/** a number for one tone, "2-4" for two */
+	skinTone?: number | string;
+}
+
+/** slack's parseEmojiText: lowercases `:name::skin-tone-N:` or `name::skin-tone-N-M`, null when it isn't one emoji */
+export function parseEmojiText(text: string): ParsedEmoji | null {
+	if (!text) return null;
+	if (parsedEmojiCache[text]) return parsedEmojiCache[text];
+	const lower = text.toLowerCase().replace(/(^:|:$)/g, '');
+	const match = lower.match(SKIN_TONE_SUFFIX);
+	const name = lower.replace(SKIN_TONE_SUFFIX, '');
+	if (!name || name.includes(':')) return null;
+	const tones = match ? (match[1] ?? match[2]) : undefined;
+	const skinTone = tones ? (tones.includes('-') ? tones : Number.parseInt(tones, 10)) : undefined;
+	parsedEmojiCache[text] = { name, skinTone };
+	return parsedEmojiCache[text];
 }
 
 export function searchStandardEmoji(query: string, limit = 50): StandardEmoji[] {

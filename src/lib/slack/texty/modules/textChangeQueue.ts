@@ -1,4 +1,4 @@
-import { isOpDelete, isOpRetain, isOpTextItem } from '../deltaOps';
+import { isDeltaFormattingOnly, isOpDelete, isOpRetain, isOpTextItem } from '../deltaOps';
 
 /** what each module's `buildTextChangeDelta` receives besides the current contents */
 export interface TextChangeContext {
@@ -19,11 +19,6 @@ export interface TextChangeModule {
 export interface TextChangeQueueOptions {
 	useWysiwyg?: boolean;
 	getTextChangeModules(): TextChangeModule[];
-	teamId?: string;
-}
-
-function isDeltaFormattingOnly(delta: any): boolean {
-	return !!delta?.length() && delta.ops.every(isOpRetain);
 }
 
 function isDeltaDeletion(delta: any): boolean {

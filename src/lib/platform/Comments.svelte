@@ -131,7 +131,9 @@
 </script>
 
 {#snippet postButton({ send, disabled }: { send: () => void; disabled: boolean })}
-	<button type="button" class="button button--small" disabled={disabled || busy} onclick={send}>Post</button>
+	<button type="button" class="platform-button platform-button--small" disabled={disabled || busy} onclick={send}>
+		Post
+	</button>
 {/snippet}
 
 <section class="explorables-comments" aria-labelledby="comments-heading">
@@ -189,7 +191,12 @@
 								>
 									{#snippet sendButton({ send, disabled })}
 										<button type="button" class="comment-action" onclick={() => (editing = null)}>Cancel</button>
-										<button type="button" class="button button--small" disabled={disabled || busy} onclick={send}>
+										<button
+											type="button"
+											class="platform-button platform-button--small"
+											disabled={disabled || busy}
+											onclick={send}
+										>
 											Save
 										</button>
 									{/snippet}
@@ -204,12 +211,14 @@
 		{/if}
 
 		{#if !me}
-			<a class="button button--small" href="/{page.data.user ? 'welcome' : 'login'}?next={back}">Log in to comment</a>
+			<a class="platform-button platform-button--small" href="/{page.data.user ? 'welcome' : 'login'}?next={back}">
+				Log in to comment
+			</a>
 		{:else if !connected}
 			{#if slack.canConnect}
 				<form method="post" action="/slack/connect">
 					<input type="hidden" name="next" value="{page.url.pathname}#comments-heading" />
-					<button class="button button--small">Connect Slack to comment</button>
+					<button class="platform-button platform-button--small">Connect Slack to comment</button>
 				</form>
 			{/if}
 		{:else}
@@ -249,7 +258,7 @@
 		gap: 0.75rem;
 	}
 	/* centered on the name and the first line of text */
-	.comment > :global(.avatar) {
+	.comment > :global(.platform-avatar) {
 		margin-top: calc((1.75rem + 1.125rem * 1.4 - 2.5rem) / 2);
 	}
 	.comment-main {
@@ -350,7 +359,7 @@
 		:global(.comment-composer :is(.c-wysiwyg_container__toolbar_buttons, .c-wysiwyg_container__suffix)) {
 		padding: 0;
 	}
-	.explorables-comments :global(.comment-composer .c-wysiwyg_container__suffix .button) {
+	.explorables-comments :global(.comment-composer .c-wysiwyg_container__suffix .platform-button) {
 		padding: 0.5rem 0.9rem;
 		font-size: 1rem;
 	}
@@ -402,7 +411,7 @@
 		align-items: center;
 		gap: 0.75rem;
 	}
-	.explorables-comments :global(.c-dialog__footer_buttons .button) {
+	.explorables-comments :global(.c-dialog__footer_buttons .platform-button) {
 		margin: 0;
 	}
 	.explorables-comments :global(.c-dialog__go:disabled) {

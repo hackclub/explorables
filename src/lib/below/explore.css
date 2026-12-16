@@ -1,8 +1,8 @@
-.explore {
+.below-explore {
 	background: var(--light-blue);
 }
 /* the clouds' box starts 274 above, so the section needn't clip the floating word */
-.explore::before {
+.below-explore::before {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -10,7 +10,7 @@
 	opacity: 0.58;
 }
 
-.explore-heading {
+.below-explore-heading {
 	margin: 0;
 	color: var(--blue);
 	font-family: var(--font-heading);
@@ -19,7 +19,7 @@
 	line-height: 1;
 	white-space: nowrap;
 }
-.explore-word {
+.below-explore-word {
 	position: absolute;
 	z-index: 10; /* floating words' layer (landing.css) */
 	left: calc(1201 * var(--w));
@@ -33,52 +33,52 @@
 	text-align: center;
 	translate: -50% -50%;
 }
-.explore-word > span {
+.below-explore-word > span {
 	position: absolute;
 	height: 1em;
 }
-.explore-word > span:nth-child(1) {
+.below-explore-word > span:nth-child(1) {
 	left: 0em;
 	top: -0.1491em;
 	width: 0.575em;
 	rotate: -11.13deg;
 }
-.explore-word > span:nth-child(2) {
+.below-explore-word > span:nth-child(2) {
 	left: 0.6165em;
 	top: -0.0534em;
 	width: 0.5417em;
 	rotate: -2.81deg;
 }
-.explore-word > span:nth-child(3) {
+.below-explore-word > span:nth-child(3) {
 	left: 1.1972em;
 	top: -0.0015em;
 	width: 0.625em;
 	rotate: 4.53deg;
 }
-.explore-word > span:nth-child(4) {
+.below-explore-word > span:nth-child(4) {
 	left: 1.8455em;
 	top: -0.1212em;
 	width: 0.2917em;
 	rotate: -1.32deg;
 }
-.explore-word > span:nth-child(5) {
+.below-explore-word > span:nth-child(5) {
 	left: 2.1506em;
 	top: 0em;
 	width: 0.6em;
 }
-.explore-word > span:nth-child(6) {
+.below-explore-word > span:nth-child(6) {
 	left: 2.7806em;
 	top: -0.1171em;
 	width: 0.4em;
 	rotate: 3.21deg;
 }
-.explore-word > span:nth-child(7) {
+.below-explore-word > span:nth-child(7) {
 	left: 3.2em;
 	top: -0.0437em;
 	width: 0.575em;
 	rotate: -4.33deg;
 }
-.explore .explore-underline {
+.below-explore .below-explore-underline {
 	left: calc(1054 * var(--w));
 	right: auto;
 	width: calc(310 * var(--w));
@@ -92,44 +92,44 @@
 	);
 }
 
-.explore-copy {
+.below-explore-copy {
 	line-height: 1.2;
 	text-align: center;
 }
 
-.explore-form {
+.below-explore-form {
 	--signup-button: var(--blue);
 	--signup-shadow: var(--navy);
 	--signup-button-width: 206;
 }
 
-.explore-fine,
-.explore-teacher {
+.below-explore-fine,
+.below-explore-teacher {
 	line-height: 1.2;
 	text-align: center;
 }
-.explore-teacher a {
+.below-explore-teacher a {
 	color: var(--magenta);
 	text-underline-position: from-font;
 }
 
 @media (width < 1120px) {
-	.explore::before {
+	.below-explore::before {
 		background-position: center top;
 		background-size: cover;
 	}
-	.explore-heading {
+	.below-explore-heading {
 		font-size: var(--h2);
 		line-height: 1.25;
 		text-align: center;
 		white-space: normal;
 		text-wrap: wrap; /* not balanced, so "explore?" gets its own line */
 	}
-	.explore-heading > span {
+	.below-explore-heading > span {
 		position: static;
 		width: auto;
 	}
-	.explore-heading > .explore-word {
+	.below-explore-heading > .below-explore-word {
 		position: relative;
 		left: auto;
 		top: auto;
@@ -139,17 +139,17 @@
 		vertical-align: -0.08em;
 		translate: none;
 	}
-	.explore .explore-underline {
+	.below-explore .below-explore-underline {
 		display: none;
 	}
 	/* sized and spaced like the hero's fine print */
-	.explore :is(.explore-fine, .explore-teacher) {
+	.below-explore :is(.below-explore-fine, .below-explore-teacher) {
 		font-size: 0.875rem;
 	}
-	.explore .explore-fine {
+	.below-explore .below-explore-fine {
 		margin-top: -1rem;
 	}
-	.explore .explore-teacher {
+	.below-explore .below-explore-teacher {
 		margin-top: -1.25rem; /* cancels the column gap to stay with the fine print */
 	}
 }

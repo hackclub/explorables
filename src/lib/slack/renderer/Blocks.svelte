@@ -4,13 +4,12 @@
 	import TextObject from './TextObject.svelte';
 
 	/** a message's blocks, as slack's `.p-block_kit_renderer`; unsupported block types draw nothing */
-	let { blocks, editedTs }: { blocks: SlackMessage['blocks']; editedTs?: string } = $props();
+	let { blocks }: { blocks: SlackMessage['blocks'] } = $props();
 
 	const SUPPORTED = new Set(['rich_text', 'header', 'divider', 'section', 'context']);
 	const headingTags = ['h1', 'h2', 'h3', 'h4'] as const;
 
 	const shown = $derived((blocks ?? []).filter((b): b is Block => SUPPORTED.has(b.type)));
-	const lastRichText = $derived(shown.map((b) => b.type).lastIndexOf('rich_text'));
 </script>
 
 <div class="p-block_kit_renderer">
@@ -21,7 +20,7 @@
 			data-block-type={block.type}
 		>
 			{#if block.type === 'rich_text'}
-				<RichText {block} editedTs={i === lastRichText ? editedTs : undefined} />
+				<RichText {block} />
 			{:else if block.type === 'header'}
 				{@const level = block.level}
 				<div class="p-header_block">

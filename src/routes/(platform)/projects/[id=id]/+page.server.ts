@@ -7,7 +7,7 @@ import {
 	embeddable,
 	loadEditableProject,
 	loadOwnProject,
-	OWN_HOSTS,
+	ownHosts,
 	readThumbnail
 } from '#lib/server/project-actions.ts';
 import {
@@ -35,19 +35,19 @@ const canShip = (locals: App.Locals) => canShipAs(locals.account, locals.isAdmin
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
 	const mine = Boolean(project && isAuthor(project, locals.account?.id));
-	if (!project || (!project.shippedAt && !mine && !locals.isAdmin)) error(404, 'No explorable here.');
+	if (!project || (!project.approvedAt && !mine && !locals.isAdmin)) error(404, 'No explorable here.');
 	const canEdit = canEditProject(project, locals.account, locals.isAdmin);
-	const code = mine && !project.shippedAt ? await inviteCodeFor(project.id) : null;
+	const code = mine && !project.approvedAt ? await inviteCodeFor(project.id) : null;
 	return {
 		project: {
 			...project,
-			shippedAt: project.shippedAt?.toISOString() ?? null,
+			approvedAt: project.approvedAt?.toISOString() ?? null,
 			createdAt: undefined,
 			slackChannel: undefined,
 			slackError: locals.isAdmin ? project.slackError : null
 		},
-		// logged-in viewers only, for judging the public count; admins only
-		verifiedViews: locals.isAdmin && project.shippedAt ? await verifiedViewCount(project.id) : null,
+		// each logged-in viewer once, for admins to judge the public count
+		verifiedViews: locals.isAdmin && project.approvedAt ? await verifiedViewCount(project.id) : null,
 		mine,
 		canEdit,
 		canShip: canShip(locals),
@@ -59,7 +59,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 					madeIt: project.createdBy === locals.account?.id || locals.isAdmin
 				}
 			: null,
-		similar: project.shippedAt ? await similarProjects(project.id, project.tags) : [],
+		similar: project.approvedAt ? await similarProjects(project.id, project.tags) : [],
 		comments: project.slackThreadTs ? await listComments(project.id, locals.account?.slackId ?? null) : null,
 		slack: {
 			canConnect: connectConfigured(),
@@ -71,7 +71,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 async function react(kind: 'like' | 'favorite', { request, locals, url, params }: Parameters<Actions[string]>[0]) {
 	const account = requireAccount(locals, url);
 	const project = await getProject(params.id, account.id);
-	if (!project?.shippedAt) error(404, 'No explorable here.');
+	if (!project?.approvedAt) error(404, 'No explorable here.');
 	const form = await request.formData();
 	await setReaction(kind, project.id, account.id, form.get('on') === 'true');
 	refreshThreadSoon(project.id, url.origin, REFRESH.now);
@@ -85,9 +85,10 @@ export const actions: Actions = {
 		const project = await loadEditableProject(params.id, account, locals.isAdmin);
 		const form = await request.formData();
 		const field = String(form.get('field') ?? '');
+		// shipped projects keep what reviewers look at
+		const shipped = Boolean(project.approvedAt || (project.ship && project.ship.decision !== 'sent_back'));
 		if (field === 'thumbnail' && form.has('remove')) {
-			if (project.shippedAt)
-				return fail(400, { field, value: '', problem: 'Keep a thumbnail on your shipped explorable.' });
+			if (shipped) return fail(400, { field, value: '', problem: 'Keep a thumbnail on your shipped explorable.' });
 			await clearThumbnail(project.id);
 			return;
 		}
@@ -101,11 +102,11 @@ export const actions: Actions = {
 		if (!Object.hasOwn(PROJECT_MAX, field)) error(400, 'Unknown project field.');
 		const key = field as keyof ProjectInput;
 		const value = readProjectForm(form)[key];
-		if (project.shippedAt && !value && (key === 'play_url' || key === 'source_url')) {
+		if (shipped && !value && (key === 'play_url' || key === 'source_url')) {
 			return fail(400, { field, value, problem: 'Keep a link on your shipped explorable.' });
 		}
 		const input = { title: project.title, description: '', play_url: '', source_url: '', tags: '', [key]: value };
-		const { values, errors } = validateProject(input, OWN_HOSTS(url));
+		const { values, errors } = validateProject(input, ownHosts(url));
 		const problem = errors[key];
 		if (problem) return fail(400, { field, value, problem });
 
@@ -192,7 +193,7 @@ export const actions: Actions = {
 	postThread: async ({ locals, params, url }) => {
 		if (!locals.isAdmin) error(403, 'Admins only.');
 		const project = await getProject(params.id, null);
-		if (!project?.shippedAt) error(404, 'No explorable here.');
+		if (!project?.approvedAt) error(404, 'No explorable here.');
 		if (!commentsConfigured()) return { slack: "Slack isn't set up." };
 		await postThread(project.id, url.origin);
 		const after = await getProject(params.id, null);

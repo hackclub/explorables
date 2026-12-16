@@ -9,7 +9,7 @@
 	let failed = $state(false);
 </script>
 
-<span class="avatar" style:--size={size} style:background={color} aria-hidden="true">
+<span class="platform-avatar" style:--size={size} style:background={color} aria-hidden="true">
 	{username.slice(0, 1).toUpperCase()}
 	{#if slackId && !failed}
 		<img src="https://cachet.hackclub.com/users/{slackId}/r" alt="" loading="lazy" onerror={() => (failed = true)} />
@@ -17,7 +17,7 @@
 </span>
 
 <style>
-	.avatar {
+	.platform-avatar {
 		position: relative;
 		overflow: hidden;
 		display: inline-grid;
@@ -32,7 +32,7 @@
 		font-size: calc(var(--size) * 0.45);
 		line-height: 1;
 	}
-	.avatar img {
+	.platform-avatar img {
 		position: absolute;
 		inset: 0;
 		width: 100%;

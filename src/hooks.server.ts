@@ -100,7 +100,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const slackId = event.locals.user?.slackId?.toUpperCase();
 	event.locals.isAdmin = Boolean(slackId && ADMIN_SLACK_IDS.has(slackId));
 	event.locals.platform = PLATFORM || event.locals.isAdmin;
-	// pages check this in their layout; form actions and endpoints run without it
+	// pages check this in their layout, while form actions and endpoints run without it
 	if (!event.locals.platform && event.route.id?.startsWith('/(platform)') && request.method !== 'GET') {
 		return new Response('Not Found', { status: 404 });
 	}

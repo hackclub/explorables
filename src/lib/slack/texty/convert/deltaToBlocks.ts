@@ -1,15 +1,11 @@
+import { parseEmojiText } from '../../shared/emoji';
 import type { Block, RichTextElement, RichTextInline, TextStyle } from '../../shared/types';
-import { getEmojiNameFromUnicodeString, getStandardEmoji, isStandardEmoji, parseEmojiText } from './emoji';
 import {
-	clampHeaderLevel,
-	Delta,
 	type DeltaOp,
 	deltaForEachWithLineData,
 	getEmojiOpInsertText,
-	getMentionBroadcastKeywords,
 	getMentionOpIdText,
 	getMentionOpLabelText,
-	hasTrailingNewline,
 	isOpBlockQuoteItem,
 	isOpChannelMention,
 	isOpCode,
@@ -22,7 +18,14 @@ import {
 	isOpMention,
 	isOpStringInsert,
 	isOpTruncatedLink,
-	isOpUnverifiedMention,
+	isOpUnverifiedMention
+} from '../deltaOps';
+import { getEmojiNameFromUnicodeString, getTypedStandardEmoji, isStandardEmoji } from './emoji';
+import {
+	clampHeaderLevel,
+	Delta,
+	getMentionBroadcastKeywords,
+	hasTrailingNewline,
 	looksLikeValidUnicode,
 	type QuillDelta,
 	trimDelta
@@ -69,7 +72,7 @@ interface ChunkOptions {
 	restartNumberingOnListStyleChange?: boolean;
 }
 
-/** Slack's convertDeltaToBlocks: the composer's delta to Block Kit, undefined when empty */
+/** slack's convertDeltaToBlocks: the composer's delta to Block Kit, undefined when empty */
 export function convertDeltaToBlocks({
 	delta,
 	options = {}
@@ -415,7 +418,7 @@ function processDeltaAsHeader(delta: QuillDelta): Element[] {
 	return headers;
 }
 
-/** Slack's createRichTextChunkElements: one line or run of ops to inline elements */
+/** slack's createRichTextChunkElements: one line or run of ops to inline elements */
 export function createRichTextChunkElements(
 	delta: QuillDelta,
 	options: Pick<ChunkOptions, 'stripTrailingWhitespace' | 'preformattedStyle' | 'expandTruncatedLinks'> = {
@@ -558,7 +561,7 @@ function createEmojiChunkFromOp(op: DeltaOp, preformattedStyle: boolean): Chunk 
 	const text = getEmojiOpInsertText(op);
 	const chunk: Chunk = { type: 'emoji', name: '' };
 	if (isStandardEmoji(text)) {
-		const { name = '', unicode = '' } = getStandardEmoji(text) ?? {};
+		const { name = '', unicode = '' } = getTypedStandardEmoji(text) ?? {};
 		chunk.name = name.split('::')[0];
 		chunk.unicode = unicode;
 	} else {

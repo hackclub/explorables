@@ -168,7 +168,7 @@ const soon = <T>(promise: Promise<T>) =>
 const channelInfo = new Map<string, Promise<string | null>>();
 const CHANNEL_ID = /^[CG][A-Z0-9]{2,20}$/;
 
-// public channels only; private ones stay unnamed
+// names public channels only
 async function channelNames(ids: Set<string>): Promise<Record<string, string>> {
 	if (!ids.size || !commentsConfigured()) return {};
 	// comments decide which ids show up here, so only real-looking ones get looked up, and the cache can't grow forever
@@ -295,8 +295,7 @@ export async function searchPeople(channel: string, query: string) {
 	];
 }
 
-export const notifyComments = (projectId: number) =>
-	db.execute(sql`select pg_notify('comments', ${String(projectId)})`);
+const notifyComments = (projectId: number) => db.execute(sql`select pg_notify('comments', ${String(projectId)})`);
 
 async function saveMessage(projectId: number, message: SlackMessage, { notify = true } = {}) {
 	if (!message.user) return;
@@ -393,7 +392,7 @@ export async function resyncComments(project: Thread) {
 	await notifyComments(project.id);
 }
 
-export type CommentPayload = { text: string; blocks: unknown[] };
+type CommentPayload = { text: string; blocks: unknown[] };
 
 /** a composer payload Slack can take, or null */
 export function readPayload(value: unknown): CommentPayload | null {

@@ -162,7 +162,7 @@ describe('comments', () => {
 		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
 		await shipDraft(browser, path);
 		const [project] = await allProjects();
-		expect(project.shippedAt).not.toBeNull();
+		expect(project.approvedAt).not.toBeNull();
 		expect([project.slackThreadTs, project.slackError]).toEqual([null, 'chat.postMessage: http_503']);
 		expect((await browser.get(`/projects/${project.publicId}`)).all('.explorables-comments')).toHaveLength(0);
 
@@ -178,9 +178,9 @@ describe('comments', () => {
 		const project = await threaded();
 		const path = `/projects/${project.publicId}/comments`;
 		const visitor = new Browser();
-		expect((await visitor.get(`/projects/${project.publicId}`)).texts('.explorables-comments .button')).toEqual([
-			'Log in to comment'
-		]);
+		expect(
+			(await visitor.get(`/projects/${project.publicId}`)).texts('.explorables-comments .platform-button')
+		).toEqual(['Log in to comment']);
 		expect((await visitor.postJson(path, { text: 'hi', blocks: rich('hi') })).status).toBe(401);
 
 		const ada = await explorer('ada', 'UADA');

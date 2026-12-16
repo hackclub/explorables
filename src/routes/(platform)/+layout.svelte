@@ -7,8 +7,8 @@
 
 	const PRESS_SOUNDS: Record<string, (typeof SOUNDS)[keyof typeof SOUNDS] | Toggle> = {
 		'.inline-edit-cancel': { ...GUITAR_TOGGLE, isOn: () => true },
-		'.button, input[type="file"]': SOUNDS.ps5Dull,
-		'a[href], .chip, .row-arrow, .platform-new, .inline-create-link, .platform-text-button, .welcome-alternative':
+		'.platform-button, input[type="file"]': SOUNDS.ps5Dull,
+		'a[href], .platform-chip, .platform-row-arrow, .platform-new, .platform-inline-create-link, .platform-text-button, .welcome-alternative':
 			SOUNDS.mxMaster3,
 		summary: { ...GUITAR_TOGGLE, isOn: (el) => Boolean(el.closest('details')?.open) },
 		'[aria-pressed]:not(.c-wysiwyg_container *)': {
@@ -34,7 +34,7 @@
 	.footer-rule {
 		padding-bottom: var(--dash-gap);
 	}
-	:global(.platform:has(.flush-footer, main > .sky:last-child)) .footer-rule {
+	:global(.platform:has(.flush-footer, main > .platform-sky:last-child)) .footer-rule {
 		display: none;
 	}
 </style>

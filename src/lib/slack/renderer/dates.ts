@@ -27,7 +27,7 @@ export interface DateOptions {
 }
 
 /** a slack ts or unix seconds as a Date */
-export function tsToDate(ts: string | number): Date {
+function tsToDate(ts: string | number): Date {
 	return new Date(Number(ts) * 1000);
 }
 
@@ -48,7 +48,7 @@ function calendarDayDiff(date: Date, now: Date): number {
 }
 
 /** "Today", "Yesterday" or "Tomorrow", else undefined */
-export function relativeDay(date: Date, { now = new Date(), uncapitalized = false } = {}): string | undefined {
+function relativeDay(date: Date, { now = new Date(), uncapitalized = false } = {}): string | undefined {
 	const word = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[calendarDayDiff(date, now)];
 	if (!word) return undefined;
 	return uncapitalized ? word.toLowerCase() : word;
@@ -66,7 +66,7 @@ interface CalendarDateOptions {
 }
 
 /** slack's toCalendarDate: "MMMM Do, YYYY" and its shorter variants */
-export function calendarDate(
+function calendarDate(
 	date: Date,
 	{ shortenMonth = false, shortenDay = false, excludeYear = false }: CalendarDateOptions = {}
 ): string {
@@ -76,7 +76,7 @@ export function calendarDate(
 }
 
 /** slack's toTime: "2:05 PM", "2:05:09 PM", "14:05" */
-export function formatTime(
+function formatTime(
 	date: Date,
 	{ time24 = false, seconds = false, meridiem }: { time24?: boolean; seconds?: boolean; meridiem?: boolean } = {}
 ): string {
@@ -89,7 +89,7 @@ export function formatTime(
 }
 
 /** slack's toTimeAgo: "< 1 minute ago", "5 hours ago", "in 2 days" */
-export function timeAgo(date: Date, now = new Date()): string {
+function timeAgo(date: Date, now = new Date()): string {
 	const diff = (now.getTime() - date.getTime()) / 1000;
 	const future = diff < 0;
 	const seconds = Math.abs(diff);
@@ -178,20 +178,4 @@ export function formatSlackDate(
 		}
 	});
 	return unknown ? fallbackText : result;
-}
-
-/** slack's toCalendarDateOrNamedDay: "Today", "Nov 30th", "Oct 29th, 2025" */
-export function calendarDateOrNamedDay(date: Date, { shortenMonth = false, now = new Date() } = {}): string {
-	return (
-		relativeDay(date, { now }) ??
-		calendarDate(date, { shortenMonth, excludeYear: date.getFullYear() === now.getFullYear() })
-	);
-}
-
-/** a message timestamp's tooltip: "Today at 2:05:09 PM", "Nov 30th at 2:05:09 PM" */
-export function fullTimestamp(
-	date: Date,
-	{ time24 = false, seconds = true, now = new Date() }: DateOptions & { seconds?: boolean } = {}
-): string {
-	return `${calendarDateOrNamedDay(date, { shortenMonth: true, now })} at ${formatTime(date, { time24, seconds })}`;
 }

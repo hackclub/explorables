@@ -25,7 +25,7 @@
 		</p>
 		{#if !user}
 			<form method="post" action="/auth/hackclub">
-				<input type="hidden" name="origin" value="/welcome" />
+				<input type="hidden" name="next" value="/welcome" />
 				<button>Log in</button>
 			</form>
 		{:else if !me}

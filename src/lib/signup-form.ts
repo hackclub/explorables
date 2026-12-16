@@ -28,7 +28,7 @@ type Address = Record<AddressField, string | null>;
 
 /** where a prize goes: the address plus who it's for (any name they like) and a phone for the carrier */
 export const SHIPPING_FIELDS = ['ship_name', ...ADDRESS_FIELDS, 'phone'] as const;
-export type ShippingField = (typeof SHIPPING_FIELDS)[number];
+type ShippingField = (typeof SHIPPING_FIELDS)[number];
 export type Shipping = Record<ShippingField, string | null>;
 export type ShippingErrors = Partial<Record<ShippingField, string>>;
 export const EMPTY_SHIPPING = Object.fromEntries(SHIPPING_FIELDS.map((field) => [field, null])) as Shipping;
@@ -55,7 +55,7 @@ export function validateShipping(shipping: Shipping): ShippingErrors {
 	return errors;
 }
 
-/** an OIDC address claim in our fields; a second line of street_address becomes line 2 */
+/** an OIDC address claim in our fields (a second line of street_address becomes line 2) */
 export function fromOidcAddress(claim: unknown): Address | null {
 	if (!claim || typeof claim !== 'object') return null;
 	const text = (key: string) => {
@@ -85,7 +85,7 @@ export type SignupInput = {
 	email: string;
 	project_link: string;
 	age_confirmed: boolean;
-} & Record<AddressField, string | null>;
+} & Address;
 
 export type SignupValues = SignupInput & {
 	project_url: string | null;
@@ -97,10 +97,9 @@ const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? 
 const presence = (value: string) => value.trim() || null;
 
 export function readSignupForm(form: FormData): SignupInput {
-	const address = Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, presence(text(form.get(field)))])) as Record<
-		AddressField,
-		string | null
-	>;
+	const address = Object.fromEntries(
+		ADDRESS_FIELDS.map((field) => [field, presence(text(form.get(field)))])
+	) as Address;
 	return {
 		first_name: presence(text(form.get('first_name'))),
 		email: text(form.get('email')).trim().toLowerCase(),

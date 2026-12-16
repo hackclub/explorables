@@ -72,7 +72,7 @@ export function frameable(headers: { xFrameOptions?: string; csp?: string }, ori
 
 const header = (value: string | string[] | undefined) => (Array.isArray(value) ? value.join(', ') : value);
 
-/** fetches only the headers of a public https page; null when it can't tell */
+/** fetches only the headers of a public https page (null when it can't tell) */
 export function checkEmbeddable(url: string, origin: URL, redirects = 3): Promise<boolean | null> {
 	const target = URL.parse(url);
 	if (target?.protocol !== 'https:' || target.port || target.username) return Promise.resolve(null);

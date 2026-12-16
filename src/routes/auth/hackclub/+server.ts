@@ -8,7 +8,7 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async ({ request, url, cookies }) => {
 	if (!hcaConfigured()) error(404, "Logging in isn't set up yet.");
 	const form = await request.formData();
-	const next = safeNextPath(form.get('origin'), url.origin) ?? '/';
+	const next = safeNextPath(form.get('next'), url.origin) ?? '/';
 
 	const { url: authorizeUrl, pending } = await startLogin(`${url.origin}/auth/callback`, next).catch((problem) => {
 		console.error('starting a Hack Club Auth login failed', problem);

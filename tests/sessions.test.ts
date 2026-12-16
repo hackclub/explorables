@@ -6,7 +6,7 @@ describe('logging in', () => {
 	test('logging in returns to the page it started from, and logging out ends it', async () => {
 		await createUser('ada');
 		const browser = new Browser();
-		expect((await browser.logIn({ origin: '/admin' })).location).toBe('/admin');
+		expect((await browser.logIn({ next: '/admin' })).location).toBe('/admin');
 		// the landing page has no account links
 		expect((await browser.get('/signup')).texts('button')).toContain('Log out');
 
@@ -15,7 +15,7 @@ describe('logging in', () => {
 	});
 
 	test('logging in without an account goes through welcome first', async () => {
-		expect((await new Browser().logIn({ origin: '/explore' })).location).toBe('/welcome?next=%2Fexplore');
+		expect((await new Browser().logIn({ next: '/explore' })).location).toBe('/welcome?next=%2Fexplore');
 	});
 
 	test("won't send you off-site after login", async () => {
@@ -26,14 +26,14 @@ describe('logging in', () => {
 			'/\t/evil.example',
 			'/.//evil.example'
 		]) {
-			expect((await new Browser().logIn({ origin })).location, origin).toBe('/welcome?next=%2F');
+			expect((await new Browser().logIn({ next: origin })).location, origin).toBe('/welcome?next=%2F');
 		}
 	});
 
 	test('/login shows the button, or goes straight on when logged in', async () => {
 		const browser = new Browser();
 		const page = await browser.get('/login?next=/admin');
-		expect(page.all("form[action='/auth/hackclub'] input[name=origin][value='/admin']")).toHaveLength(1);
+		expect(page.all("form[action='/auth/hackclub'] input[name=next][value='/admin']")).toHaveLength(1);
 		await browser.logIn();
 		expect((await browser.get('/login?next=/admin')).location).toBe('/admin');
 	});
@@ -41,7 +41,7 @@ describe('logging in', () => {
 	test('/login ignores a next path that redirect() would read as off-site', async () => {
 		const browser = new Browser();
 		const page = await browser.get('/login?next=/%09/evil.example');
-		expect(page.all("form[action='/auth/hackclub'] input[name=origin][value='/']")).toHaveLength(1);
+		expect(page.all("form[action='/auth/hackclub'] input[name=next][value='/']")).toHaveLength(1);
 		await browser.logIn();
 		expect((await browser.get('/login?next=/%09/evil.example')).location).toBe('/');
 		expect((await browser.get('/login?next=/.//evil.example')).location).toBe('/');
@@ -51,7 +51,7 @@ describe('logging in', () => {
 		const browser = new Browser();
 		let page = await browser.get('/auth/failure?message=access_denied');
 		expect(page.status).toBe(200);
-		expect(page.texts('p')).toContain('Login cancelled.');
+		expect(page.texts('p')).toContain('Login canceled.');
 
 		page = await browser.get('/auth/failure?message=invalid_credentials');
 		expect(page.status).toBe(400);

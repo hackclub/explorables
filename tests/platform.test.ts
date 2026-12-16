@@ -171,9 +171,9 @@ describe('accounts', () => {
 		const ada = await explorer();
 		const ben = await explorer('ben');
 		const { id } = await findUser('ada');
-		const older = await createProject(id, { title: 'Old one', shippedAt: new Date('2026-12-01') });
-		await createProject(id, { title: 'New one', shippedAt: new Date('2026-12-02') });
-		const draft = await createProject(id, { title: 'Still a draft', shippedAt: null });
+		const older = await createProject(id, { title: 'Old one', approvedAt: new Date('2026-12-01') });
+		await createProject(id, { title: 'New one', approvedAt: new Date('2026-12-02') });
+		const draft = await createProject(id, { title: 'Still a draft', approvedAt: null });
 		const payload = { field: 'featured', featured: older.publicId };
 		expect((await ben.post('/users/ada?/edit', payload)).status).toBe(403);
 		expect((await ada.post('/users/ada?/edit', { ...payload, featured: draft.publicId })).status).toBe(400);
@@ -247,7 +247,7 @@ describe('projects', () => {
 		await admin.logInAsAdmin();
 		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: ' ' })).status).toBe(400);
 		await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'The play link is broken.' });
-		expect((await findProject(project.id)).shippedAt).toBeNull();
+		expect((await findProject(project.id)).approvedAt).toBeNull();
 		const back = await browser.get(path);
 		expect(back.texts('.ship-sent-back')).toEqual(['Sent back: The play link is broken.']);
 		expect(back.texts('.draft button[command=show-modal]')).toEqual(['Ship again']);
@@ -258,10 +258,10 @@ describe('projects', () => {
 		expect((await admin.post(`${path}?/review`, { decision: 'approved', minutes: 'x', tokens: '3' })).status).toBe(400);
 		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '90', tokens: '3' });
 		expect((await findShips(project.id)).at(-1)).toMatchObject({ decision: 'approved', minutes: 90, tokens: 3 });
-		expect((await findProject(project.id)).shippedAt).not.toBeNull();
+		expect((await findProject(project.id)).approvedAt).not.toBeNull();
 		expect((await new Browser().get(path)).status).toBe(200);
 		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'Again.' })).status).toBe(404);
-		expect((await browser.get(path)).texts('.reviewed-note')).toHaveLength(1);
+		expect((await browser.get(path)).texts('.approved-note')).toHaveLength(1);
 	});
 
 	test('each draft step keeps the date it was first added', async () => {
@@ -315,11 +315,11 @@ describe('projects', () => {
 		await dropWelcomeDraft('organizer');
 		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
 		const [project] = await allProjects();
-		expect(project.shippedAt).not.toBeNull();
+		expect(project.approvedAt).not.toBeNull();
 		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.webp$/);
 
 		const explore = await new Browser().get('/explore');
-		expect(explore.texts('.card-title')).toContain('Why is toast brown?');
+		expect(explore.texts('.platform-card-title')).toContain('Why is toast brown?');
 		const thumbnail = await new Browser().get(`/uploads/${project.thumbnailKey}`);
 		expect(thumbnail.headers.get('content-type')).toBe('image/webp');
 		expect((await admin.post(`${path}?/edit`, { field: 'play_url', play_url: '' })).status).toBe(400);
@@ -328,7 +328,7 @@ describe('projects', () => {
 
 	test('a new project needs only a title, and shipping needs the links', async () => {
 		const browser = await explorer();
-		expect((await browser.post('/projects/new', { title: '  ' })).texts('.field-error')).toEqual([
+		expect((await browser.post('/projects/new', { title: '  ' })).texts('.platform-field-error')).toEqual([
 			'Give your explorable a title.'
 		]);
 		const path = (await browser.post('/projects/new', { title: 'Why do cats purr?' })).location ?? '';
@@ -416,7 +416,7 @@ describe('projects', () => {
 		const path = `/projects/${project.publicId}`;
 		const page = await browser.get(path);
 		expect(page.all('form[action="?/edit"]')).toHaveLength(0);
-		expect(page.texts('.reviewed-note')).toHaveLength(1);
+		expect(page.texts('.approved-note')).toHaveLength(1);
 		for (const [field, value] of Object.entries(FIELDS)) {
 			expect((await browser.post(`${path}?/edit`, { field, [field]: value })).status, field).toBe(403);
 		}
@@ -447,7 +447,7 @@ describe('projects', () => {
 		await browser.post(`/projects/${project.publicId}?/like`, { on: 'false' });
 		page = await browser.get(`/projects/${project.publicId}`);
 		expect(page.all('.stat[aria-pressed=true]')).toHaveLength(1);
-		expect((await browser.get('/users/ada')).texts('#favorites + .row-body .card-title')).toEqual([
+		expect((await browser.get('/users/ada')).texts('#favorites + .platform-row-body .platform-card-title')).toEqual([
 			'Why is the sky blue?'
 		]);
 
@@ -496,11 +496,11 @@ describe('projects', () => {
 		const owner = await createUser('heidi');
 		await createProject(owner.id, { title: 'Bread goes stale', tags: ['chemistry'] });
 		await createProject(owner.id, { title: 'Saturn has rings', tags: ['physics'] });
-		await createProject(owner.id, { title: 'Unshipped', tags: ['physics'], shippedAt: null });
+		await createProject(owner.id, { title: 'Unshipped', tags: ['physics'], approvedAt: null });
 		const browser = new Browser();
-		expect((await browser.get('/explore?q=bread')).texts('.card-title')).toEqual(['Bread goes stale']);
-		expect((await browser.get('/explore?tag=physics')).texts('.card-title')).toEqual(['Saturn has rings']);
-		expect((await browser.get('/explore?all')).texts('.card-title')).toHaveLength(2);
+		expect((await browser.get('/explore?q=bread')).texts('.platform-card-title')).toEqual(['Bread goes stale']);
+		expect((await browser.get('/explore?tag=physics')).texts('.platform-card-title')).toEqual(['Saturn has rings']);
+		expect((await browser.get('/explore?all')).texts('.platform-card-title')).toHaveLength(2);
 		expect((await browser.get('/explore')).texts('#tags-heading + .tag-cloud a')).toHaveLength(2);
 	});
 });
@@ -588,7 +588,7 @@ describe('teams', () => {
 		expect((await cy.get(fresh)).texts('.join-problem')).toEqual(['It already shipped.']);
 		await cy.post(fresh, {});
 		expect((await allProjects()).length).toBe(1);
-		expect((await cy.get('/projects')).texts('.card-title')).toEqual([]);
+		expect((await cy.get('/projects')).texts('.platform-card-title')).toEqual([]);
 	});
 });
 
@@ -639,8 +639,8 @@ describe('home', () => {
 		expect(page.texts('.platform-nav a')).toEqual(['Explore', 'My projects', 'Prizes', 'Information']);
 		expect(page.texts('.platform-nav [aria-current=page]')).toEqual(['My projects']);
 		expect((await browser.get('/users/ada')).all('#projects a[href="/projects"]')).toHaveLength(1);
-		expect(page.texts('.card-title')).toEqual(['Why is toast brown?']);
-		expect(page.texts('.card-draft')).toEqual(['Draft']);
+		expect(page.texts('.platform-card-title')).toEqual(['Why is toast brown?']);
+		expect(page.texts('.platform-card-draft')).toEqual(['Draft']);
 	});
 });
 
@@ -652,7 +652,7 @@ describe('embedding', () => {
 		expect((await new Browser().get(`/projects/${embedded.publicId}`)).all('.theater iframe')).toHaveLength(1);
 		const page = await new Browser().get(`/projects/${linked.publicId}`);
 		expect(page.all('.theater iframe')).toHaveLength(0);
-		expect(page.texts('.link-out a')).toEqual(['Play on ada.github.io \u2197']);
+		expect(page.texts('.link-out a')).toEqual(['Play on ada.github.io']);
 	});
 
 	test('only admins can check embedding again', async () => {

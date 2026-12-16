@@ -81,21 +81,15 @@ function toggleBlockFormatOnLine(quill: any, line: Line, isAdding: boolean, form
 /** applies a block format to the selection, toggling per line */
 function applyBlockFormatToSelection(quill: any, format: BlockFormat) {
 	const selection = quill.getSelection();
-	if (!selection) return { didHandle: false };
+	if (!selection) return;
 	const lines = getLinesForRange(quill, selection);
 	const isAdding = !lines.every(blockFormatIdentifiers[format]);
 	for (const line of lines) toggleBlockFormatOnLine(quill, line, isAdding, format);
-	return { didHandle: true, addedFormatting: isAdding };
 }
 
-const lineFormats: Record<string, { key: string; value: unknown }> = {
-	h1: { key: 'header', value: 1 },
-	h2: { key: 'header', value: 2 },
-	h3: { key: 'header', value: 3 },
-	paragraph: { key: 'paragraph', value: true }
-};
+const headerLevels: Record<string, number> = { h1: 1, h2: 2, h3: 3 };
 
-/** applies a toolbar format to the current selection (headers allow inline formatting) */
+/** applies a toolbar or shortcut format to the selection (headers allow inline formatting) */
 export function applyFormattingToSelection(quill: any, format: string, { index, length }: Range) {
 	const current: Record<string, unknown> = { ...quill.getFormat(index, length) };
 	delete current.indent;
@@ -103,7 +97,7 @@ export function applyFormattingToSelection(quill: any, format: string, { index, 
 
 	if (format === 'paragraph') {
 		quill.format('header', null);
-		return { didHandle: true };
+		return;
 	}
 	if (format === 'slackhorizontalrule') {
 		const [line, offset] = quill.getLine(index + length);
@@ -116,18 +110,18 @@ export function applyFormattingToSelection(quill: any, format: string, { index, 
 		if (insertAt >= quill.getLength()) delta.insert('\n');
 		quill.updateContents(delta, 'user');
 		quill.setSelection(insertAt + 1, 0);
-		return { didHandle: true };
+		return;
 	}
 	if (format in blockFormatIdentifiers) return applyBlockFormatToSelection(quill, format as BlockFormat);
-	const lineFormat = lineFormats[format];
-	if (lineFormat) {
+	const level = headerLevels[format];
+	if (level) {
 		const [currentKey] = Object.keys(current);
-		isAdding = currentKey !== lineFormat.key || current.header !== lineFormat.value;
-		quill.formatLine(index, length, { [lineFormat.key]: isAdding && lineFormat.value });
-		return { didHandle: true };
+		isAdding = currentKey !== 'header' || current.header !== level;
+		quill.formatLine(index, length, { header: isAdding && level });
+		return;
 	}
 	if (length > 0) {
-		if (quill.getFormat(index, length)['code-block']) return { didHandle: false };
+		if (quill.getFormat(index, length)['code-block']) return;
 		const ops = quill.getContents(index, length).ops as { insert: unknown }[];
 		let offset = index;
 		for (const op of ops) {
@@ -137,9 +131,8 @@ export function applyFormattingToSelection(quill: any, format: string, { index, 
 			}
 			offset += opLength;
 		}
-		return { didHandle: true };
+		return;
 	}
-	if (quill.getFormat(quill.getSelection() ?? undefined)['code-block']) return { didHandle: false };
+	if (quill.getFormat(quill.getSelection() ?? undefined)['code-block']) return;
 	quill.format(format, isAdding, 'user');
-	return { didHandle: true };
 }

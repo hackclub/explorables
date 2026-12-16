@@ -22,7 +22,7 @@
 		<p class="join-problem" role="status">{data.problem}</p>
 	{:else}
 		<form method="post">
-			<div class="actions"><button class="button">Join the team</button></div>
+			<div class="platform-actions"><button class="platform-button">Join the team</button></div>
 		</form>
 	{/if}
 </FormPage>

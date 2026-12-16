@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	return {
 		prize,
 		tokens: await tokensOf(account.id),
-		shipping: await shippingOf(account, locals.user)
+		shipping: shippingOf(account, locals.user)
 	};
 };
 

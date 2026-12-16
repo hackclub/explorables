@@ -29,18 +29,19 @@
 	];
 </script>
 
-<section id="hack-club" class="below-section who" aria-labelledby="who-heading" style:--h="2536">
-	{@html inlineSvg(trailLeft, 'edge edge--left below-trail who-trail--left')}
-	{@html inlineSvg(trailRight, 'edge edge--right below-trail who-trail--right')}
+<section id="hack-club" class="below-section below-who" aria-labelledby="who-heading" style:--h="2536">
+	{@html inlineSvg(trailLeft, 'below-edge below-edge--left below-trail below-who-trail--left')}
+	{@html inlineSvg(trailRight, 'below-edge below-edge--right below-trail below-who-trail--right')}
 	<div class="below-frame">
-		<h2 id="who-heading" class="at below-heading who-heading" style:--x="503" style:--y="390" style:--width="921">
-			Who's <a href="https://hackclub.com" target="_blank" rel="noopener" class="who-hc">Hack Club</a>?
+		<h2 id="who-heading" class="at below-heading below-who-heading" style:--x="503" style:--y="390" style:--width="921">
+			Who's <a href="https://hackclub.com" target="_blank" rel="noopener" class="below-who-hc">Hack Club</a>?
 		</h2>
-		<div class="at below-copy who-copy" style:--x="380" style:--y="528" style:--width="1166">
+		<div class="at below-copy below-who-copy" style:--x="380" style:--y="528" style:--width="1166">
 			<p>
-				<a href="https://hackclub.com" target="_blank" rel="noopener" class="who-hc"><strong>Hack Club</strong></a> is a 501(c)(3)
-				nonprofit that provides in-person experiences and physical rewards to encourage more students to build and publish
-				engineering projects.
+				<a href="https://hackclub.com" target="_blank" rel="noopener" class="below-who-hc">
+					<strong>Hack Club</strong>
+				</a> is a 501(c)(3) nonprofit that provides in-person experiences and physical rewards to encourage more students
+				to build and publish engineering projects.
 			</p>
 			<p>
 				We're a network of 100,000+ high schoolers in 119 countries, and a global community of teenage makers who learn
@@ -49,22 +50,23 @@
 			</p>
 			<p>Everyone's welcome, and nobody needs experience to start.</p>
 		</div>
-		<p class="at below-small who-more" style:--x="380" style:--y="990" style:--width="1166">
+		<p class="at below-small below-who-more" style:--x="380" style:--y="990" style:--width="1166">
 			Curious about <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>? Learn more about our
 			<a href="https://hackclub.com/philosophy/" target="_blank" rel="noopener">philosophy</a>,
 			<a href="https://hackclub.com/philanthropy/" target="_blank" rel="noopener">donors</a>, or
 			<a href="https://hackclub.com/programs" target="_blank" rel="noopener">other programs</a>.
 		</p>
 
-		<h3 class="at who-subheading" style:--x="388" style:--y="1215" style:--width="1151">
+		<h3 class="at below-who-subheading" style:--x="388" style:--y="1215" style:--width="1151">
 			Trusted by hundreds of schools and students
 		</h3>
-		<p class="at below-copy who-copy" style:--x="380" style:--y="1287" style:--width="1166">
+		<p class="at below-copy below-who-copy" style:--x="380" style:--y="1287" style:--width="1166">
 			Previously, we ran
-			<a class="who-link" href="https://stardance.hackclub.com" target="_blank" rel="noopener">Hack Club Stardance</a>,
-			our flagship summer online challenge. Here's what happened.
+			<a class="below-who-link" href="https://stardance.hackclub.com" target="_blank" rel="noopener">
+				Hack Club Stardance
+			</a>, our flagship summer online challenge. Here's what happened.
 		</p>
-		<ul class="at who-stats" style:--x="388" style:--y="1419" style:--width="1144">
+		<ul class="at below-who-stats" style:--x="388" style:--y="1419" style:--width="1144">
 			{#each STATS as stat (stat.number)}
 				<li>
 					<strong>{stat.number}</strong>
@@ -73,12 +75,14 @@
 			{/each}
 		</ul>
 
-		<h3 class="at who-subheading" style:--x="503" style:--y="1876" style:--width="921">Supported by our partners</h3>
-		<p class="at below-copy who-copy" style:--x="380" style:--y="1965" style:--width="1166">
+		<h3 class="at below-who-subheading" style:--x="503" style:--y="1876" style:--width="921">
+			Supported by our partners
+		</h3>
+		<p class="at below-copy below-who-copy" style:--x="380" style:--y="1965" style:--width="1166">
 			The Hack Club Explorables Challenge is run in partnership with Hour of AI, the global movement introducing
 			millions of students to AI and computer science.
 		</p>
-		<div class="at who-partners" style:--x="344" style:--y="2130" style:--width="1232"><PartnerLogos lazy /></div>
+		<div class="at below-who-partners" style:--x="344" style:--y="2130" style:--width="1232"><PartnerLogos lazy /></div>
 	</div>
 	<!-- after the frame, so they're over it -->
 	{#each STICKERS as sticker (sticker.id)}
@@ -87,7 +91,7 @@
 			scope="landing"
 			src={sticker.src}
 			sizes="(max-width: 1119px) 1px, (min-width: 1920px) {Math.ceil(sticker.w)}px, {(sticker.w / 19.2).toFixed(2)}vw"
-			class="who-sticker who-sticker--{sticker.side} who-sticker--{sticker.id}"
+			class="below-who-sticker below-who-sticker--{sticker.side} below-who-sticker--{sticker.id}"
 			holo={sticker.holo}
 		/>
 	{/each}

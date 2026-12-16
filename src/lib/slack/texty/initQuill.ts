@@ -8,7 +8,6 @@ import { getSlackStrikeFormat } from './formats/slackStrike';
 import { getSlackUnlinkedFormat } from './formats/slackUnlinked';
 import { getCleanEmbedsInCodeModule } from './modules/cleanEmbedsInCode';
 import { getCleanEmptyInputModule } from './modules/cleanEmptyInput';
-import { getEmbedRulesModule } from './modules/embedRules';
 import { getTextChangeQueueModule } from './modules/textChangeQueue';
 import { getTextSanitizationModule } from './modules/textSanitization';
 
@@ -21,7 +20,6 @@ export function initTextyQuill(Quill: any, modules: Record<string, unknown> = {}
 		'modules/cleanembedsincode': getCleanEmbedsInCodeModule(Quill),
 		'modules/cleanemptyinput': getCleanEmptyInputModule(Quill),
 		'modules/textchangequeue': getTextChangeQueueModule(Quill),
-		'modules/embedrules': getEmbedRulesModule(Quill),
 		'modules/textsanitization': getTextSanitizationModule(Quill)
 	};
 	for (const [name, module] of Object.entries(modules)) moduleImports[`modules/${name}`] = module;

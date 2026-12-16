@@ -36,7 +36,7 @@ function shuffled<T>(list: readonly T[]): T[] {
 }
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	if (!locals.user) redirect(303, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+	if (!locals.user) redirect(303, `/login?next=${encodeURIComponent(`${url.pathname}${url.search}`)}`);
 	if (locals.account) redirect(303, nextPath(url) ?? '/explore');
 	const invite = await inviteFor(url);
 	return {

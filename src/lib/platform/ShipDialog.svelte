@@ -11,9 +11,19 @@
 
 	const id = $props.id();
 	let dialog: HTMLDialogElement | undefined = $state();
+	// invoker commands need safari 26.2
+	const invokers = typeof HTMLButtonElement !== 'undefined' && 'command' in HTMLButtonElement.prototype;
 </script>
 
-<button type="button" class="button button--small" command="show-modal" commandfor="ship-{id}">{label}</button>
+<button
+	type="button"
+	class="platform-button platform-button--small"
+	command="show-modal"
+	commandfor="ship-{id}"
+	onclick={() => invokers || dialog?.showModal()}
+>
+	{label}
+</button>
 
 <dialog bind:this={dialog} id="ship-{id}" class="ship-dialog" aria-labelledby="ship-{id}-heading" closedby="any">
 	<h2 id="ship-{id}-heading">Ship it?</h2>
@@ -36,10 +46,16 @@
 				await update();
 			}}
 	>
-		<button type="button" class="button button--small button--quiet" command="close" commandfor="ship-{id}">
+		<button
+			type="button"
+			class="platform-button platform-button--small platform-button--quiet"
+			command="close"
+			commandfor="ship-{id}"
+			onclick={() => invokers || dialog?.close()}
+		>
 			Not yet
 		</button>
-		<button class="button button--small">Ship it!</button>
+		<button class="platform-button platform-button--small">Ship it!</button>
 	</form>
 </dialog>
 

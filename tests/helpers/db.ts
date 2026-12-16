@@ -23,11 +23,11 @@ type RsvpFixture = Partial<{
 	addressLine1: string | null;
 	country: string | null;
 	ref: string | null;
-	excludedFromStats: boolean;
+	isTest: boolean;
 	createdAt: Date;
 }>;
 
-// an RSVP, as the users row it now is
+// a users row from the RSVP form that never logged in
 export async function createSignup(overrides: RsvpFixture = {}) {
 	const o = { ...RSVP, ...overrides };
 	const at = o.createdAt ?? new Date();
@@ -44,7 +44,7 @@ export async function createSignup(overrides: RsvpFixture = {}) {
 			rsvpAddressLine1: o.addressLine1 ?? null,
 			rsvpCountry: o.country ?? null,
 			rsvpRef: o.ref ?? null,
-			isTest: o.excludedFromStats ?? false,
+			isTest: o.isTest ?? false,
 			rsvpAt: at,
 			createdAt: at
 		})
@@ -81,7 +81,7 @@ export async function createProject(authorId: string, overrides?: Partial<typeof
 			publicId: newPublicId(),
 			title: 'Why is the sky blue?',
 			playUrl: 'https://ada.github.io/sky/',
-			shippedAt: new Date(),
+			approvedAt: new Date(),
 			...overrides
 		})
 		.returning();

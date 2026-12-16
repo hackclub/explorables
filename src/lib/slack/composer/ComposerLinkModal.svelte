@@ -1,19 +1,18 @@
 <script lang="ts">
-	import Quill from '../vendor/quill.js';
+	import { isLinkUrlValid, normalizeLinkUrl, removeLink, saveLink } from '../texty/linkEdit';
+	import type { Texty } from '../texty/texty';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
-	import { type LinkFormState, normalizeUrl } from './linkForm';
-	import type { TextyInstance } from './useTexty.svelte';
+	import type { LinkFormState } from './linkForm';
 
-	const Delta = Quill.import('delta');
-
-	let { texty, form, onClose }: { texty: TextyInstance; form: LinkFormState; onClose: () => void } = $props();
+	let { texty, form, onClose }: { texty: Texty; form: LinkFormState; onClose: () => void } = $props();
 
 	// svelte-ignore state_referenced_locally
 	const { initialText, initialUrl, textIsEditable, range } = form;
 	let text = $state(!textIsEditable || initialText !== initialUrl ? initialText : '');
 	let url = $state(initialUrl ?? '');
-	const isDirty = $derived(text !== initialText || url !== (initialUrl ?? ''));
+	const link = $derived(normalizeLinkUrl(url));
+	const canSave = $derived((text !== initialText || url !== (initialUrl ?? '')) && isLinkUrlValid(link));
 	// svelte-ignore state_referenced_locally
 	const quill = texty.quill;
 
@@ -22,37 +21,17 @@
 		texty.focus();
 	}
 
+	const isBlank = (value: string) => !value || /^\s+$/.test(value);
+
 	function submit() {
-		const link = normalizeUrl(url);
+		if (!canSave) return;
 		if (!link) {
-			if (text && !/^\s+$/.test(text) && text !== (textIsEditable && initialText === initialUrl ? '' : initialText)) {
-				const delta = new Delta().retain(range.index).delete(range.length).insert(text, { unlink: true });
-				quill.updateContents(delta, 'user');
-				quill.setSelection(range.index + text.length, 0);
-			} else {
-				quill.formatText(range.index, range.length, { link: false, unlink: true }, 'user');
-				quill.setSelection(range.index + range.length, 0);
-			}
+			const textChanged = text !== (textIsEditable && initialText === initialUrl ? '' : initialText);
+			removeLink(quill, range, !isBlank(text) && textChanged ? text : undefined);
 			return close();
 		}
-		const displayText = !text || /^\s+$/.test(text) ? link : text;
-		const delta = new Delta().retain(range.index);
-		let cursor = range.index + displayText.length;
-		if (displayText !== initialText || range.length === 0) {
-			const kept = { ...quill.getFormat(range) };
-			delete kept.slackmention;
-			delete kept.link;
-			if (range.length) delta.delete(range.length);
-			delta.insert(displayText, { ...kept, link, unlink: false });
-		} else {
-			delta.retain(range.length, { link, slackmention: false, unlink: false });
-		}
-		if (range.length === 0) {
-			delta.insert(' ');
-			cursor += 1;
-		}
-		quill.updateContents(delta, 'user');
-		quill.setSelection(cursor, 0);
+		const displayText = isBlank(text) ? link : text;
+		saveLink(quill, range, { didTextChange: displayText !== initialText, text: displayText, url: link });
 		close();
 	}
 
@@ -86,7 +65,7 @@
 				<form
 					onsubmit={(event) => {
 						event.preventDefault();
-						if (isDirty) submit();
+						submit();
 					}}
 				>
 					<label
@@ -140,7 +119,7 @@
 			<div class="c-dialog__footer c-dialog__footer--has_buttons" data-qa="dialog_footer">
 				<div class="c-dialog__footer_buttons" data-qa="dialog_footer_buttons">
 					<button
-						class="button button--small button--quiet c-dialog__cancel"
+						class="platform-button platform-button--small platform-button--quiet c-dialog__cancel"
 						data-qa="dialog_cancel"
 						type="button"
 						onclick={close}
@@ -148,9 +127,9 @@
 						Cancel
 					</button>
 					<button
-						class="button button--small c-dialog__go"
+						class="platform-button platform-button--small c-dialog__go"
 						data-qa="dialog_go"
-						disabled={!isDirty}
+						disabled={!canSave}
 						type="button"
 						onclick={submit}
 					>

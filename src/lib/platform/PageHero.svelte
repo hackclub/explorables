@@ -13,18 +13,18 @@
 	}: { title: string; color: string; titleWidth?: string; children?: Snippet; band?: Snippet } = $props();
 </script>
 
-<div class="sky">
+<div class="platform-sky">
 	<PlatformHeader />
-	<div class="sky-body">
+	<div class="platform-sky-body">
 		<PageTitle text={title} {color} width={titleWidth} />
 		{@render children?.()}
 	</div>
 	{#if band}<Dashes {color} />{/if}
 </div>
-{#if !band}<div class="under-sky"><Dashes color="var(--light-blue)" /></div>{/if}
+{#if !band}<div class="platform-under-sky"><Dashes color="var(--light-blue)" /></div>{/if}
 {#if band}
-	<div class="band" style:--band={color}>
-		<div class="page-width">{@render band()}</div>
+	<div class="platform-band" style:--band={color}>
+		<div class="platform-page-width">{@render band()}</div>
 	</div>
 	<Dashes {color} />
 {/if}

@@ -1,8 +1,7 @@
 import QuillDefault from '../vendor/quill.js';
-import { type DeltaOp, getOpAtIndex, getTextFromOps, isOpEmbed, isOpLink, isOpListItem, isOpMention } from './deltaOps';
+import { type DeltaOp, getOpAtIndex, isOpEmbed, isOpLink, isOpListItem, isOpMention } from './deltaOps';
 import { type CustomEmojiUrlResolver, setCustomEmojiUrlResolver } from './formats/slackEmoji';
 import { initTextyQuill } from './initQuill';
-import type { EmbedRulesOptions } from './modules/embedRules';
 import { stripFormattingFromDelta } from './stripFormattingFromDelta';
 
 type ModuleOptions = Record<string, any>;
@@ -27,12 +26,10 @@ export interface TextyOptions {
 	/** limits indent to 1..depth-1 */
 	nestedListDepth?: number;
 	scrollingContainerSelector?: string;
-	embedRules?: EmbedRulesOptions;
 	modules?: {
 		clipboard?: ModuleOptions | boolean;
 		keyboard?: ModuleOptions;
 		tabcomplete?: ModuleOptions | boolean;
-		textsubstitutions?: ModuleOptions | boolean;
 		slackmention?: ModuleOptions | boolean;
 		slackhorizontalrule?: ModuleOptions | boolean;
 		/** turns pasted urls into slugs; needs the slackslug module registered */
@@ -41,8 +38,6 @@ export interface TextyOptions {
 		cleanembedsincode?: ModuleOptions | boolean;
 		cleanemptyinput?: ModuleOptions | boolean;
 	};
-	getTeamId?: () => string;
-	getChannelId?: () => string | undefined;
 	getCustomEmojiUrl?: CustomEmojiUrlResolver;
 	onEnter?: (event: unknown) => unknown;
 	onBackspace?: () => unknown;
@@ -50,34 +45,26 @@ export interface TextyOptions {
 	onTab?: (event: unknown) => unknown;
 	onTextChange?: (source: Source, becameNonEmpty: boolean, isInComposition: boolean) => void;
 	onSelectionChange?: (range: Range | null) => void;
-	onScrollOptimize?: () => void;
 	onCompositionEnd?: () => void;
 	onResize?: () => void;
 	onFocus?: (event?: FocusEvent) => void;
 	onBlur?: (event?: FocusEvent) => void;
 	onLinkClick?: (target: HTMLElement, link: string, contents: any, range: Range) => void;
-	showLinkForm?: (...args: any[]) => unknown;
+	showLinkForm?: () => void;
 	allowsCompleteOnEmptyStateFocus?: () => boolean | undefined;
-	// passed through to the emoji, keyboard, clipboard and autoslug modules
 	isJumbomojiEnabled?: boolean | (() => boolean);
 	inlineEmojiIsEnabled?: () => boolean;
 	convertEmoticonsIsEnabled?: () => boolean;
-	getEmojiNames?: () => unknown;
-	getLocale?: () => string | undefined;
 	replaceNativeEmoji?: boolean;
 	/** which `:name:` the emoji module converts (default: standard emoji only) */
 	isEmojiName?: (name: string) => boolean;
 	getUserHighlightWords?: () => unknown;
-	scrollToEndAfterPaste?: boolean;
 	forceAutoslugginEnabled?: boolean;
-	enableBroadcastKeywords?: boolean;
-	includeAllBroadcastKeywords?: boolean;
+	broadcastKeywords?: { id: string; name: string }[];
 	isAutocompleteOpen?: () => boolean;
 	promiseToSearchMembers?: (...args: any[]) => Promise<unknown>;
-	promiseToSearchChannels?: (...args: any[]) => Promise<unknown>;
 	promiseToSearchEmoji?: (...args: any[]) => Promise<unknown>;
 	onMentionReplace?: (...args: any[]) => unknown;
-	useChannelTagging?: boolean;
 	role?: string;
 	tabIndex?: string | number;
 	ariaLabel?: string;
@@ -124,18 +111,13 @@ function buildAutoSlugOptions(texty: Texty, options: TextyOptions) {
 	return (
 		(!!options.forceAutoslugginEnabled || !options.singleLineInput) &&
 		!!options.modules?.tabcomplete && {
-			getTeamId: options.getTeamId || noop,
-			getChannelId: options.getChannelId || noop,
-			enableBroadcastKeywords: options.enableBroadcastKeywords,
+			broadcastKeywords: options.broadcastKeywords,
 			isAutocompleteOpen: options.isAutocompleteOpen,
-			includeAllBroadcastKeywords: options.includeAllBroadcastKeywords,
 			getUserHighlightWords: options.getUserHighlightWords,
 			promiseToSearchMembers: options.promiseToSearchMembers,
-			promiseToSearchChannels: options.promiseToSearchChannels,
 			promiseToSearchEmoji: options.promiseToSearchEmoji,
 			onMentionReplace: options.onMentionReplace || noop,
 			useWysiwyg: texty.useWysiwyg,
-			useChannelTagging: options.useChannelTagging,
 			inlineEmojiIsEnabled: options.inlineEmojiIsEnabled
 		}
 	);
@@ -236,7 +218,7 @@ function destroyQuill(quill: any) {
 	root.remove();
 }
 
-/** Slack's composer editor ("Texty"): a Quill instance with Slack's formats, modules and option plumbing */
+/** slack's composer editor ("Texty"): a Quill instance with slack's formats, modules and option plumbing */
 export class Texty {
 	isInComposition = false;
 	lastSelection: Range = { index: 0, length: 0 };
@@ -248,7 +230,6 @@ export class Texty {
 	nextTextChangeCallbackSource: Source | null = null;
 	useWysiwyg: boolean;
 	options: TextyOptions;
-	embedRules?: EmbedRulesOptions;
 
 	/** `initQuill` registers formats and modules and returns Quill; defaults to the core-only `initTextyQuill(Quill)` */
 	constructor(
@@ -269,7 +250,6 @@ export class Texty {
 		this.onResize = debounce(this.onResize.bind(this), 50);
 		this.onCompositionStart = this.onCompositionStart.bind(this);
 		this.onCompositionEnd = this.onCompositionEnd.bind(this);
-		this.onScrollOptimize = this.onScrollOptimize.bind(this);
 		this.onBeforeInput = this.onBeforeInput.bind(this);
 		this.element = element;
 		this.useWysiwyg = !!opts.useWysiwyg;
@@ -287,7 +267,6 @@ export class Texty {
 			formats.push('header');
 		}
 		if (this.useWysiwyg) {
-			this.embedRules = opts.embedRules;
 			formats.push(
 				'bold',
 				'italic',
@@ -308,8 +287,6 @@ export class Texty {
 				);
 			}
 		}
-		const teamId = opts.getTeamId ? opts.getTeamId() : '';
-		const textsubstitutions = opts.modules?.textsubstitutions;
 		this.quill = new this.Quill(element, {
 			formats,
 			scrollingContainer: opts.scrollingContainerSelector,
@@ -321,9 +298,6 @@ export class Texty {
 							getUserHighlightWords: opts.getUserHighlightWords,
 							useWysiwyg: this.useWysiwyg,
 							texty: this,
-							teamId,
-							useChannelTagging: opts.useChannelTagging,
-							scrollToEndAfterPaste: opts.scrollToEndAfterPaste ?? false,
 							...(typeof opts.modules.clipboard === 'object' ? opts.modules.clipboard : {})
 						}
 					: {},
@@ -336,7 +310,6 @@ export class Texty {
 					texty: this,
 					singleLineInput: opts.singleLineInput,
 					inlineEmojiIsEnabled: opts.inlineEmojiIsEnabled,
-					teamId,
 					useWysiwyg: this.useWysiwyg,
 					showLinkForm: opts.showLinkForm,
 					supportsPortableContent: opts.supportsPortableContent
@@ -346,24 +319,13 @@ export class Texty {
 					tooltipShow: noop,
 					tooltipHide: noop,
 					useWysiwyg: this.useWysiwyg,
-					teamId,
 					...(typeof opts.modules.tabcomplete === 'object' ? opts.modules.tabcomplete : {})
-				},
-				textsubstitutions: !!textsubstitutions && {
-					useWysiwyg: this.useWysiwyg,
-					isInComposition: () => this.isInComposition,
-					...(typeof textsubstitutions === 'object' ? textsubstitutions : {}),
-					getSmartSymbolsEnabled:
-						(typeof textsubstitutions === 'object' && textsubstitutions.getSmartSymbolsEnabled) || (() => false),
-					experimentComposerTypeTimeSmartQuotesGroupOn: false
 				},
 				slackmention: !!opts.modules?.slackmention && {},
 				slackemoji: {
 					isJumbomojiEnabled: opts.isJumbomojiEnabled,
 					inlineEmojiIsEnabled: opts.inlineEmojiIsEnabled,
 					convertEmoticonsIsEnabled: opts.convertEmoticonsIsEnabled,
-					getEmojiNames: opts.getEmojiNames,
-					getLocale: opts.getLocale,
 					replaceNativeEmoji: opts.replaceNativeEmoji,
 					...(opts.isEmojiName && { isEmojiName: opts.isEmojiName }),
 					updateJumbomojiClass: (emojiOnly: boolean) => this.element.classList.toggle('texty_emoji_only', !!emojiOnly),
@@ -371,16 +333,14 @@ export class Texty {
 						const tabcomplete = this.quill.getModule('tabcomplete');
 						return !tabcomplete || !tabcomplete.isShowing();
 					},
-					teamId,
 					useWysiwyg: this.useWysiwyg
 				},
-				slacklink: this.useWysiwyg ? { linkifyOnSpace: true, teamId, isGoLinksEnabled: false } : null,
+				slacklink: this.useWysiwyg ? { linkifyOnSpace: true, isGoLinksEnabled: false } : null,
 				slackmarkdown: this.useWysiwyg
 					? {
 							convertHeaders: formats.includes('header'),
 							maxHeaderLevel: 3,
 							convertHorizontalRule: formats.includes('slackhorizontalrule'),
-							teamId,
 							supportsPortableContent: opts.supportsPortableContent
 						}
 					: null,
@@ -388,14 +348,12 @@ export class Texty {
 				slackslug: opts.modules?.slackslug,
 				textchangequeue: {
 					useWysiwyg: this.useWysiwyg,
-					getTextChangeModules: () => this.getTextChangeModules(),
-					teamId
+					getTextChangeModules: () => this.getTextChangeModules()
 				},
 				textsanitization: { ...opts.modules?.textsanitization, stripNewlines: opts.singleLineInput },
 				autoslug: buildAutoSlugOptions(this, opts),
 				cleanembedsincode: opts.modules?.cleanembedsincode,
-				cleanemptyinput: opts.modules?.cleanemptyinput,
-				...(this.embedRules && { embedrules: { ...this.embedRules, getTeamId: opts.getTeamId } })
+				cleanemptyinput: opts.modules?.cleanemptyinput
 			})
 		});
 		const quill = this.quill;
@@ -422,7 +380,6 @@ export class Texty {
 				opts.onTextChange(callbackSource, becameNonEmpty, this.isInComposition);
 			}
 		});
-		quill.on(this.Quill.events.SCROLL_OPTIMIZE, this.onScrollOptimize);
 		const isCombobox = opts.role === 'combobox';
 		const rootAttributes: Record<string, unknown> = {
 			id: opts.id,
@@ -430,7 +387,6 @@ export class Texty {
 			role: opts.role || 'textbox',
 			tabindex: opts.tabIndex,
 			'data-qa': 'texty_input',
-			'data-team-id': teamId,
 			'aria-label': opts.ariaLabel,
 			'aria-labelledby': opts.ariaLabelledBy,
 			'aria-describedby': opts.ariaDescribedBy,
@@ -458,8 +414,6 @@ export class Texty {
 			buildAutoSlugOptions(this, this.options) && 'autoslug',
 			enabled.slackemoji && 'slackemoji',
 			this.useWysiwyg && 'slackmarkdown',
-			enabled.embedrules && 'embedrules',
-			enabled.textsubstitutions && 'textsubstitutions',
 			enabled.cleanembedsincode && 'cleanembedsincode',
 			enabled.cleanemptyinput && 'cleanemptyinput'
 		];
@@ -476,7 +430,6 @@ export class Texty {
 		this.quill.root.removeEventListener('compositionend', this.onCompositionEnd);
 		this.quill.root.removeEventListener('beforeinput', this.onBeforeInput);
 		window.removeEventListener('resize', this.onResize);
-		this.quill.off(this.Quill.events.SCROLL_OPTIMIZE, this.onScrollOptimize);
 		destroyQuill(this.quill);
 	}
 
@@ -487,10 +440,6 @@ export class Texty {
 	onCompositionEnd() {
 		this.isInComposition = false;
 		this.options.onCompositionEnd?.();
-	}
-
-	onScrollOptimize() {
-		this.options.onScrollOptimize?.();
 	}
 
 	onResize() {
@@ -593,10 +542,6 @@ export class Texty {
 		if (this.isEnabled()) this.quill.focus({ preventScroll: true });
 	}
 
-	selectAll() {
-		this.setSelection(0, this.getLength());
-	}
-
 	blur() {
 		this.quill.blur();
 	}
@@ -614,33 +559,12 @@ export class Texty {
 		return this.quill?.getContents() || new (this.Quill.import('delta'))();
 	}
 
-	convertSlackHTMLToDelta(html: string): any {
-		return this.quill?.clipboard.convert(html);
-	}
-
 	setContents(contents: TextyContents | null | undefined, { source = 'api' }: { source?: Source } = {}) {
 		const Delta = this.Quill.import('delta');
 		this.nextTextChangeCallbackSource = source;
 		this.quill.setContents(new Delta(contents?.contents), source);
 		if (this.hasFocus()) this.quill.setSelection(this.quill.getLength(), 0);
 		this.quill.getModule('autoslug')?.clearSearchCache?.();
-	}
-
-	prependContents(contents: TextyContents) {
-		const Delta = this.Quill.import('delta');
-		const merged = new Delta(contents.contents).concat(new Delta(this.quill.getContents()));
-		this.setContents({ contents: merged.ops });
-	}
-
-	maybeTriggerSlashCommandsAutocomplete() {
-		this.quill.focus({ preventScroll: true });
-		if (!this.quill.getSelection()) return;
-		if (!this.isEmpty() || this.getBlockFormat()) return;
-		this.quill.updateContents(new (this.Quill.import('delta'))().insert('/'), 'user');
-		setTimeout(() => {
-			this.quill.setSelection(1, 0, 'user');
-			this.setSelectionAtEnd();
-		}, 0);
 	}
 
 	maybeTriggerMentionAutocomplete() {
@@ -668,50 +592,6 @@ export class Texty {
 		this.quill.updateContents(change, 'user');
 		this.quill.setSelection(range.index + (this.quill.getLength() - 1 - lengthBefore), 0, 'user');
 		this.quill.getModule('tabcomplete')?.maybeCompleteAtCursor('user');
-	}
-
-	triggerSlashAutocompleteAtCursor() {
-		this.quill.focus({ preventScroll: true });
-		const range = this.quill.getSelection();
-		if (!range || this.getBlockFormat()) return;
-		const tabcomplete = this.quill.getModule('tabcomplete');
-		const previousChar = this.quill.getText(range.index - 1, 1);
-		if (previousChar === '/' || previousChar === '／') {
-			if (range.length) this.quill.deleteText(range.index, range.length, 'user');
-			tabcomplete?.maybeCompleteAtCursor('user');
-			return;
-		}
-		this.setLastSelection(range);
-		const trigger = previousChar && !/\s/.test(previousChar) ? ' /' : '/';
-		this.insertContentsAtCursor({
-			contents: new (this.Quill.import('delta'))().insert(trigger, this.getFormats() || {}).ops
-		});
-		tabcomplete?.maybeCompleteAtCursor('user');
-	}
-
-	getTextForRange(index: number, length: number): string {
-		return this.quill.getText(index, length);
-	}
-
-	getContentsForRange(index: number, length: number): any {
-		return this.quill.getContents(index, length);
-	}
-
-	getLineAtCursor(): any {
-		const contents = this.quill.getContents();
-		const selection = this.getSelection();
-		if (!contents || !selection) return null;
-		const cursor = selection.index || 0;
-		let found: any;
-		let lineStart = 0;
-		contents.eachLine((line: any) => {
-			if (found) return;
-			const text = getTextFromOps(line?.ops, { replaceLinks: true, replaceCode: true, embedReplacement: 'a' });
-			const lineEnd = lineStart + (text ? text.length : 0) + 1;
-			if (cursor >= lineStart && cursor < lineEnd) found = line;
-			lineStart = lineEnd;
-		});
-		return found;
 	}
 
 	getText(): string {
@@ -777,53 +657,12 @@ export class Texty {
 		this.setContents({ contents: [{ insert: '\n' }] }, { source: is_silent ? 'silent' : 'api' });
 	}
 
-	refreshJumbomoji() {
-		this.quill.getModule('slackemoji')?.toggleJumbomoji?.(this.quill.getContents());
-	}
-
-	refreshContents(contents: TextyContents) {
-		this.quill.setContents(contents.contents, 'silent');
-	}
-
-	getPlaceholder(): string {
-		return this.placeholder ? this.placeholder.innerHTML : '';
-	}
-
 	setPlaceholder(html?: string) {
 		if (!this.placeholder) {
 			this.placeholder = this.quill.addContainer('ql-placeholder');
 			hideElFromScreenReaders(this.placeholder);
 		}
 		if (this.placeholder) this.placeholder.innerHTML = html || '';
-	}
-
-	private setRootAttribute(name: string, value: string | null | undefined | false) {
-		if (value) this.quill.root.setAttribute(name, value);
-		else this.quill.root.removeAttribute(name);
-	}
-
-	setAriaLabel(label?: string) {
-		this.setRootAttribute('aria-label', label);
-	}
-
-	setAriaLabelledBy(id?: string) {
-		this.setRootAttribute('aria-labelledby', id);
-	}
-
-	setAriaDescribedBy(id?: string) {
-		this.setRootAttribute('aria-describedby', id);
-	}
-
-	setAriaInvalid(invalid?: boolean) {
-		this.setRootAttribute('aria-invalid', invalid ? String(invalid) : null);
-	}
-
-	setAriaExpanded(expanded: boolean) {
-		this.quill.root.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-	}
-
-	setActiveDescendant(id?: string) {
-		this.setRootAttribute('aria-activedescendant', id);
 	}
 
 	/** the live selection while focused, else the last one */
@@ -835,59 +674,12 @@ export class Texty {
 		return this.quill.getBounds(index, length);
 	}
 
-	getContainer(): HTMLElement {
-		return this.quill.container;
-	}
-
 	getFormat(range?: Range | number) {
 		return range ? this.quill.getFormat(range) : this.quill.getFormat(this.lastSelection);
 	}
 
-	setSelection(index: number, length = 0): boolean {
-		if (!this.isEnabled()) return false;
-		const max = this.quill.getLength() - 1;
-		const at = clamp(index, 0, max);
-		try {
-			this.quill.setSelection(at, clamp(length, 0, max - at));
-			return true;
-		} catch {
-			return false;
-		}
-	}
-
-	setSelectionAtEnd() {
-		if (!this.setSelection(this.getLength(), 0)) return;
-		const editor = this.element.querySelector('.ql-editor');
-		if (editor) editor.scrollLeft = 10000;
-	}
-
 	isEmpty(): boolean {
 		return this.quill.getLength() <= 1;
-	}
-
-	getLength(): number {
-		return this.quill.getLength() - 1;
-	}
-
-	isCursorInPreBlock(): boolean {
-		const range = this.quill.getSelection();
-		if (!range) return false;
-		if (this.useWysiwyg) return !!this.quill.getFormat(range)?.['code-block'];
-		return isTextInPreBlock(this.quill.getText(0, range.index + range.length));
-	}
-
-	isIndexInCode(index: number): boolean {
-		const text = this.quill.getText(0, index);
-		if (isTextInPreBlock(text)) return true;
-		const ticks = text.replace(/`{3}([\s\S]*?)`{3}?/g, '').match(/`/g);
-		return !!ticks && ticks.length % 2 === 1;
-	}
-
-	deleteSelection() {
-		const range = this.quill.getSelection();
-		if (!range?.length) return;
-		this.quill.deleteText(range.index, range.length);
-		this.quill.setSelection(range.index);
 	}
 
 	deleteText(index: number, length: number) {
@@ -917,9 +709,4 @@ export class Texty {
 		this.placeholder.style.transform = 'translateZ(0)';
 		this.placeholder.style.transform = '';
 	}
-}
-
-function isTextInPreBlock(text: string): boolean {
-	const fences = text?.match(/```/g);
-	return !!fences && fences.length % 2 === 1;
 }

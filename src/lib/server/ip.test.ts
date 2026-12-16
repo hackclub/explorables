@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
-import { decryptIp, encryptIp, ipKey, ipNetwork } from './ip.ts';
+import { encryptIp, ipKey, ipNetwork } from './ip.ts';
 
 describe('view addresses', () => {
 	test('a viewer is an IPv4 address or an IPv6 /64', () => {
@@ -27,8 +28,8 @@ describe('view addresses', () => {
 		const sealed = encryptIp('2001:db8:1:2::9');
 		expect(sealed).not.toContain('2001');
 		expect(encryptIp('2001:db8:1:2::9')).not.toBe(sealed);
-		expect(decryptIp(sealed)).toBe('2001:db8:1:2::9');
-		expect(decryptIp(`${sealed.slice(0, -4)}AAAA`)).toBeNull();
-		expect(decryptIp('nonsense')).toBeNull();
+		const tampered = `${sealed.slice(0, -4)}AAAA`;
+		const read = execFileSync('node', ['scripts/decrypt-ip.js', sealed, tampered, 'nonsense'], { encoding: 'utf8' });
+		expect(read.trim().split('\n')).toEqual(['2001:db8:1:2::9', `(can't read) ${tampered}`, "(can't read) nonsense"]);
 	});
 });

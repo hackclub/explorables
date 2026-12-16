@@ -3,7 +3,7 @@ import { db } from './db/index.ts';
 import { prizeClaims, projectAuthors, projects, ships, users } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
 
-/** deletes the platform account and the projects only it wrote; the login stays, so /welcome runs again */
+/** deletes the person and the projects only they wrote (the session stays, so /welcome runs again) */
 export async function resetAccount(userId: string) {
 	await db.transaction(async (tx) => {
 		await tx.execute(sql`
@@ -21,7 +21,7 @@ export async function grantTokens(userId: string, tokens: number) {
 			.values({
 				publicId: newPublicId(),
 				title: `Dev tokens (${tokens})`,
-				shippedAt: new Date()
+				approvedAt: new Date()
 			})
 			.returning({ id: projects.id });
 		await tx.insert(projectAuthors).values({ projectId: project.id, userId });

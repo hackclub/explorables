@@ -63,11 +63,11 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	PLATFORM: {
-		description: "Set to 'open' at launch; until then only admins see Explore, projects, profiles and prizes.",
+		description: "Set to 'open' at launch (until then only admins see Explore, projects, profiles and prizes).",
 		schema: (value) => value?.trim() === 'open'
 	},
 	SHIPPING: {
-		description: "Set to 'open' to let everyone ship; until then only pioneers and admins can.",
+		description: "Set to 'open' to let everyone ship (until then only pioneers and admins can).",
 		schema: (value) => value?.trim() === 'open'
 	},
 	EMBED_CHECK: {
@@ -76,12 +76,12 @@ export const variables = defineEnvVars({
 	},
 	EXTRA_HOSTS: {
 		description:
-			'Hostnames to answer for besides *.hackclub.com and *.k.hackclub.dev, comma separated (like a preview).',
+			'Hostnames to answer for besides *.hackclub.com and *.k.hackclub.dev, comma or space separated (like a preview).',
 		schema: list
 	},
 	IP_ENCRYPTION_KEY: {
 		description:
-			'Encrypts the addresses kept with project views, and keys the hash that counts each one once. At least 32 random characters (openssl rand -base64 32); changing it makes saved addresses unreadable and recounts views from scratch.',
+			'Encrypts the addresses kept with project views, and keys the hash that counts each one once. At least 32 random characters (openssl rand -base64 32). Changing it makes saved addresses unreadable and recounts views from scratch.',
 		schema: (value) => {
 			const key = value?.trim() ?? '';
 			if (key.length < 32)

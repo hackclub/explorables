@@ -96,7 +96,6 @@
 				<span class="inline-edit-icon">{@html inlineSvg(empty ? plus : pencil, 'inline-edit-svg')}</span>
 				<span class={{ 'visually-hidden': beside }}>{trigger}</span>
 			</summary>
-			<!-- Keep the form available without JavaScript. -->
 			{#key version}
 				<form
 					method="post"
@@ -122,7 +121,7 @@
 					}}
 				>
 					<input type="hidden" name="field" value={field} />
-					<div class="field">
+					<div class="platform-field">
 						<label for={id} class={{ 'visually-hidden': inline }}>{label}</label>
 						{#if control}
 							{@render control(id, submitted ?? value, errorId)}
@@ -167,13 +166,13 @@
 								aria-describedby={errorId}
 							/>
 						{/if}
-						{#if problem}<span class="field-error" id={errorId} role="alert">{problem}</span>{/if}
+						{#if problem}<span class="platform-field-error" id={errorId} role="alert">{problem}</span>{/if}
 					</div>
-					<div class="actions">
+					<div class="platform-actions">
 						<button class="platform-text-button inline-edit-cancel" type="button" disabled={busy} onclick={close}>
 							Cancel
 						</button>
-						<button class="button button--small" disabled={busy}>Save</button>
+						<button class="platform-button platform-button--small" disabled={busy}>Save</button>
 					</div>
 				</form>
 			{/key}
@@ -288,10 +287,10 @@
 		font-size: 1rem;
 		line-height: 1.5;
 	}
-	form .field {
+	form .platform-field {
 		margin: 0;
 	}
-	form .actions {
+	form .platform-actions {
 		justify-content: flex-end;
 		gap: 0.75rem;
 		margin-top: 0.75rem;
@@ -306,12 +305,12 @@
 		line-height: inherit;
 	}
 	/* never wider than the text beside its pencil, so it wraps the same when the actions drop below on phones */
-	.inline-edit--inline .field {
+	.inline-edit--inline .platform-field {
 		flex: 1 1 12rem;
 		min-width: 0;
 		max-width: calc(100% - var(--pencil) - 0.5rem);
 	}
-	.field .inline-edit-inplace {
+	.platform-field .inline-edit-inplace {
 		box-sizing: content-box;
 		width: 100%;
 		min-height: 0;
@@ -322,11 +321,11 @@
 		resize: none;
 		text-wrap: balance;
 	}
-	.inline-edit--inline :is(.actions, .field-error) {
+	.inline-edit--inline :is(.platform-actions, .platform-field-error) {
 		font: 1rem / 1.5 var(--font-body);
 	}
 	/* the actions may be taller than the line, so they overhang it instead of growing it */
-	.inline-edit--inline .actions {
+	.inline-edit--inline .platform-actions {
 		margin: -0.5rem 0 -0.5rem 0.75rem;
 	}
 </style>

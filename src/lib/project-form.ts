@@ -18,13 +18,7 @@ export const STARTER_TAGS = [
 ];
 type ProjectField = keyof typeof PROJECT_MAX;
 type ProjectErrors = Partial<Record<ProjectField, string>>;
-export type ProjectInput = {
-	title: string;
-	description: string;
-	play_url: string;
-	source_url: string;
-	tags: string;
-};
+export type ProjectInput = Record<ProjectField, string>;
 export type ProjectValues = {
 	title: string;
 	description: string;
@@ -68,7 +62,7 @@ export function validateProject(
 	const add = (field: ProjectField, message: string) => {
 		errors[field] ??= message;
 	};
-	for (const [field, max] of Object.entries(PROJECT_MAX) as [keyof typeof PROJECT_MAX, number][]) {
+	for (const [field, max] of Object.entries(PROJECT_MAX) as [ProjectField, number][]) {
 		if (input[field].length > max) add(field, `Too long (max ${max} characters).`);
 	}
 	if (!input.title) add('title', 'Give your explorable a title.');

@@ -6,7 +6,7 @@
 
 {#if page.data.hcaConfigured}
 	<form class="login" method="post" action="/auth/hackclub">
-		<input type="hidden" name="origin" value={returnTo} />
+		<input type="hidden" name="next" value={returnTo} />
 		<button type="submit">{label}</button>
 	</form>
 {:else}

@@ -25,25 +25,25 @@
 	};
 </script>
 
-<footer class="footer">
-	<div class="footer-inner">
-		<div class="footer-side">
-			<div class="footer-lockup">
-				<img src={logo} alt={Program.NAME} width="486" height="149" class="footer-logo" loading="lazy" />
-				<div class="footer-partners">
+<footer class="below-footer">
+	<div class="below-footer-inner">
+		<div class="below-footer-side">
+			<div class="below-footer-lockup">
+				<img src={logo} alt={Program.NAME} width="486" height="149" class="below-footer-logo" loading="lazy" />
+				<div class="below-footer-partners">
 					<p>in partnership with</p>
 					<PartnerLogos inverted lazy />
 				</div>
 			</div>
 			<nav aria-label="Hack Club">
-				<ul class="footer-links">
+				<ul class="below-footer-links">
 					{#each LINKS as [label, href] (href)}
 						<li><a {href} target="_blank" rel="noopener">{label}</a></li>
 					{/each}
 				</ul>
 			</nav>
 		</div>
-		<div class="footer-about">
+		<div class="below-footer-about">
 			<p>
 				<a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a> is a 501(c)(3) nonprofit and network
 				of 100k+ technical high schoolers. We believe you learn best by building, so we're creating community and
@@ -60,10 +60,10 @@
 				<a href={ABOUT.ces} target="_blank" rel="noopener">on stage with AMD CEO Lisa Su at CES</a>.
 			</p>
 			<p>
-				Made with <span class="footer-heart" role="img" aria-label="love">&#9829;&#xFE0E;</span> by teenagers, for
+				Made with <span class="below-footer-heart" role="img" aria-label="love">&#9829;&#xFE0E;</span> by teenagers, for
 				teenagers at <a href="https://hackclub.com" target="_blank" rel="noopener">Hack Club</a>
 			</p>
-			<ul class="footer-small-print">
+			<ul class="below-footer-small-print">
 				{#if about}<li><a href="/about">About the challenge</a></li>{/if}
 				{#each SMALL_PRINT as [label, href] (href)}
 					<li><a {href} target="_blank" rel="noopener">{label}</a></li>

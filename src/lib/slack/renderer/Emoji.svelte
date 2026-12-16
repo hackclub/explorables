@@ -1,14 +1,12 @@
 <script lang="ts">
-	import { getStandardEmoji, getStandardEmojiByUnicode, parseEmojiName, standardEmojiUrl } from '../shared/emoji';
+	import {
+		getStandardEmoji,
+		getStandardEmojiByUnicode,
+		parseEmojiName,
+		SKIN_TONE_LABELS,
+		standardEmojiUrl
+	} from '../shared/emoji';
 	import { getDirectory } from '../shared/directory.svelte';
-
-	const SKIN_TONES: Record<number, string> = {
-		2: 'light',
-		3: 'medium-light',
-		4: 'medium',
-		5: 'medium-dark',
-		6: 'dark'
-	};
 
 	/** an emoji by `:name:` (with `::skin-tone-N`), unicode, or custom name; unknown names stay as text */
 	let {
@@ -31,7 +29,7 @@
 	const srcset = $derived(standard && `${standardEmojiUrl(standard, tone, size, true)} 2x`);
 	const colons = $derived(`:${parsed.name}:${tone ? `:skin-tone-${tone}:` : ''}`);
 	const label = $derived(
-		`${parsed.name.replace(/_|-/g, ' ')} emoji${tone && SKIN_TONES[tone] ? ` with ${SKIN_TONES[tone]} skin tone` : ''}`
+		`${parsed.name.replace(/_|-/g, ' ')} emoji${tone && SKIN_TONE_LABELS[tone] ? ` with ${SKIN_TONE_LABELS[tone]} skin tone` : ''}`
 	);
 </script>
 

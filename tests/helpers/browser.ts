@@ -22,7 +22,7 @@ export class Page {
 		const location = this.headers.get('location');
 		if (!location) return null;
 		const target = new URL(location, this.url);
-		return target.origin === this.url.origin ? target.pathname + target.search : target.href;
+		return target.origin === this.url.origin ? `${target.pathname}${target.search}` : target.href;
 	}
 
 	get document(): Document {
@@ -116,7 +116,7 @@ export class Browser {
 		return this.get(page.location);
 	}
 
-	// returns /auth/callback's response, a redirect to `origin`
+	// returns /auth/callback's response, a redirect to `next`
 	async logIn({
 		email = 'ada@example.com',
 		sub = `hca-${email}`,
@@ -124,7 +124,7 @@ export class Browser {
 		slackId,
 		address,
 		claims = {},
-		origin = '/'
+		next = '/'
 	}: {
 		email?: string;
 		sub?: string;
@@ -134,9 +134,9 @@ export class Browser {
 		address?: Record<string, string>;
 		/** more ID token claims, like family_name or birthdate */
 		claims?: Record<string, string>;
-		origin?: string;
+		next?: string;
 	} = {}): Promise<Page> {
-		const start = await this.post('/auth/hackclub', { origin });
+		const start = await this.post('/auth/hackclub', { next });
 		const authorize = new URL(start.headers.get('location') ?? '');
 		authorize.searchParams.set('login_as', email);
 		authorize.searchParams.set('sub', sub);

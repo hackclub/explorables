@@ -1,3 +1,5 @@
+import { type DeltaOp, isOpLink } from './deltaOps';
+
 /** slack's link detection, simplified and free of Quill */
 
 export interface LinkMatch {
@@ -13,13 +15,6 @@ export interface DetectLinksOptions {
 	ignoreEmailMatches?: boolean;
 	ignoreLinksWithoutHttp?: boolean;
 	ignoreUnbalancedParentheses?: boolean;
-}
-
-export interface TextOp {
-	insert?: unknown;
-	attributes?: Record<string, unknown>;
-	retain?: number;
-	delete?: number;
 }
 
 const commonTlds = [
@@ -149,12 +144,8 @@ export function detectEmails(input: string): LinkMatch[] {
 	return matches;
 }
 
-export function getTelUrlForPhoneNumber(number: string): string {
+function getTelUrlForPhoneNumber(number: string): string {
 	return `tel:${number.startsWith('+') ? '+' : ''}${number.replace(/\D/g, '')}`;
-}
-
-export function isPhoneNumberLabelOfTelUrl(label: string, url: string): boolean {
-	return /^\+?[\d\s().-]+$/.test(label) && /\d/.test(label) && url === getTelUrlForPhoneNumber(label);
 }
 
 export function detectPhoneNumbers(input: string): LinkMatch[] {
@@ -189,7 +180,7 @@ function mergeMatches(first: LinkMatch[], second: LinkMatch[]): LinkMatch[] {
 	);
 }
 
-/** Slack's `detectLinks`: urls, then emails and phone numbers that don't overlap them, sorted by offset */
+/** slack's `detectLinks`: urls, then emails and phone numbers that don't overlap them, sorted by offset */
 export function detectLinks({
 	input,
 	ignorePhoneMatches,
@@ -207,24 +198,11 @@ export function detectLinks({
 	return matches.sort((a, b) => a.offset - b.offset);
 }
 
-export function isOpLink(op: TextOp | undefined): op is TextOp & { insert: string; attributes: { link: string } } {
-	return !!op && typeof op.insert === 'string' && typeof op.attributes?.link === 'string' && !!op.attributes.link;
-}
-
-/** a link whose text is its own address, with or without the http(s) scheme */
-export function isOpAutolink(op: TextOp | undefined): boolean {
-	if (!isOpLink(op)) return false;
-	const { link } = op.attributes;
-	if (op.insert === link) return true;
-	const match = link.match(/^(https?:\/\/)(.+)/);
-	return !!match && `${match[1]}${op.insert}` === link;
-}
-
 function attributesEqual(a?: Record<string, unknown>, b?: Record<string, unknown>): boolean {
 	return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 }
 
-function pushText(ops: TextOp[], insert: string, attributes?: Record<string, unknown>) {
+function pushText(ops: DeltaOp[], insert: string, attributes?: Record<string, unknown>) {
 	if (!insert) return;
 	const attrs = attributes && Object.keys(attributes).length ? attributes : undefined;
 	const last = ops[ops.length - 1];
@@ -232,9 +210,9 @@ function pushText(ops: TextOp[], insert: string, attributes?: Record<string, unk
 	else ops.push(attrs ? { insert, attributes: attrs } : { insert });
 }
 
-/** Slack's `linkifyDeltaText` on plain ops: adds `link` to detected urls in unlinked text outside code blocks */
-export function linkifyOps(ops: TextOp[], { ignoreExistingLinks = false } = {}): TextOp[] {
-	const result: TextOp[] = [];
+/** slack's `linkifyDeltaText` on plain ops: adds `link` to detected urls in unlinked text outside code blocks */
+export function linkifyOps(ops: DeltaOp[], { ignoreExistingLinks = false } = {}): DeltaOp[] {
+	const result: DeltaOp[] = [];
 	for (const op of ops) {
 		if (
 			typeof op.insert !== 'string' ||

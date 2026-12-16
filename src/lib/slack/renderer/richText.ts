@@ -1,15 +1,47 @@
-// slack's rich text pre-pass: jumbomoji, link merging, code caps, spaces, edited label, list nesting
+// slack's rich text pre-pass: jumbomoji, link merging, code caps, spaces, list nesting
 
-import type { RichTextElement, RichTextInline, TextStyle } from '../shared/types';
+import type {
+	RichTextElement,
+	RichTextEmoji,
+	RichTextHeader,
+	RichTextInline,
+	RichTextLink,
+	RichTextList,
+	RichTextPreformatted,
+	RichTextQuote,
+	RichTextText,
+	TextStyle
+} from '../shared/types';
 import { safeCount } from './safe';
 
 export type NodeStyle = TextStyle & { noLeftCap?: boolean; noRightCap?: boolean };
+type Restyled<T> = T extends { style?: TextStyle } ? Omit<T, 'style'> & { style?: NodeStyle } : T;
+type TextNode = Restyled<RichTextText> & { rawLineBreaks?: boolean };
 export type InlineNode =
-	| (RichTextInline & { style?: NodeStyle; isJumbomoji?: boolean; rawLineBreaks?: boolean; elements?: InlineNode[] })
-	| { type: '_edited_label'; editedTs: string; omitWhitespace: boolean };
-export interface BlockNode {
+	| Restyled<Exclude<RichTextInline, RichTextText | RichTextLink | RichTextEmoji>>
+	| TextNode
+	| (Restyled<RichTextLink> & { elements?: TextNode[] })
+	| (Restyled<RichTextEmoji> & { isJumbomoji?: boolean });
+
+type BorderCaps = { noBorderTopCap?: boolean; noBorderBottomCap?: boolean };
+type WithInlines<T> = Omit<T, 'elements'> & { elements: InlineNode[] };
+/** a list item can hold the lists nested under it */
+export type ListNode = Omit<RichTextList, 'elements'> &
+	BorderCaps & { elements: { type: 'rich_text_section'; elements: (InlineNode | ListNode)[] }[] };
+/** what prepareRichText returns: the block's elements with nested lists and quote groups */
+export type BlockNode =
+	| Exclude<RichTextElement, { elements: unknown }>
+	| { type: 'rich_text_section'; elements: InlineNode[] }
+	| ListNode
+	| (WithInlines<RichTextQuote> & BorderCaps)
+	| WithInlines<RichTextPreformatted>
+	| WithInlines<RichTextHeader>
+	| { type: '_quote_group'; elements: BlockNode[] };
+
+// the loose shape the passes below work on
+interface WorkNode {
 	type: string;
-	elements?: (InlineNode | BlockNode)[];
+	elements?: AnyNode[];
 	style?: 'bullet' | 'ordered';
 	indent?: number;
 	offset?: number;
@@ -19,8 +51,9 @@ export interface BlockNode {
 	noBorderTopCap?: boolean;
 	noBorderBottomCap?: boolean;
 }
-type AnyNode = InlineNode | BlockNode;
+type AnyNode = InlineNode | WorkNode;
 
+const NBSP = '\u00a0';
 const clone = <T>(value: T): T => structuredClone(value);
 const isList = (e?: AnyNode): boolean => e?.type === 'rich_text_list';
 const isQuote = (e?: AnyNode) => e?.type === 'rich_text_quote';
@@ -29,11 +62,11 @@ const isEmoji = (e?: AnyNode) => e?.type === 'emoji';
 const nonSpaceLength = (e: AnyNode) => (e.type === 'text' ? (e as { text: string }).text.trim().length : 0);
 
 /** applies `fn` to each top-level element, and to each item of a list */
-function mapChunks(elements: BlockNode[], fn: (e: BlockNode) => BlockNode): BlockNode[] {
-	return elements.map((e) => (isList(e) ? { ...e, elements: (e.elements as BlockNode[]).map(fn) } : fn(e)));
+function mapChunks(elements: WorkNode[], fn: (e: WorkNode) => WorkNode): WorkNode[] {
+	return elements.map((e) => (isList(e) ? { ...e, elements: (e.elements as WorkNode[]).map(fn) } : fn(e)));
 }
 
-function markJumbomoji(elements: BlockNode[]): BlockNode[] {
+function markJumbomoji(elements: WorkNode[]): WorkNode[] {
 	const only = elements.length === 1 ? elements[0] : undefined;
 	if (!only || !isSection(only) || !only.elements?.length) return elements;
 	const kept: AnyNode[] = [];
@@ -51,7 +84,7 @@ function markJumbomoji(elements: BlockNode[]): BlockNode[] {
 	return [{ type: 'rich_text_section', elements: kept }];
 }
 
-function combineIdenticalLinks(chunk: BlockNode): BlockNode {
+function combineIdenticalLinks(chunk: WorkNode): WorkNode {
 	if (!chunk.elements?.length) return chunk;
 	const out: AnyNode[] = [];
 	let prev: any;
@@ -72,7 +105,7 @@ function combineIdenticalLinks(chunk: BlockNode): BlockNode {
 	return { ...chunk, elements: out };
 }
 
-function decorateInlineCode(chunk: BlockNode): BlockNode {
+function decorateInlineCode(chunk: WorkNode): WorkNode {
 	if (!chunk.elements?.length) return chunk;
 	let prev: any = null;
 	const isCode = (e: any) => !!e?.style?.code;
@@ -90,27 +123,27 @@ function decorateInlineCode(chunk: BlockNode): BlockNode {
 	};
 }
 
-function convertConsecutiveSpaces(elements: BlockNode[]): BlockNode[] {
+function convertConsecutiveSpaces(elements: WorkNode[]): WorkNode[] {
 	return elements.map((e) => {
-		if (isList(e)) return { ...e, elements: convertConsecutiveSpaces(e.elements as BlockNode[]) };
+		if (isList(e)) return { ...e, elements: convertConsecutiveSpaces(e.elements as WorkNode[]) };
 		if (!(isSection(e) || isQuote(e)) || !Array.isArray(e.elements)) return e;
 		return {
 			...e,
 			elements: e.elements.map((child: any, i) => {
 				if (child.type !== 'text' || child.style?.code) return child;
 				let text: string = child.text || '';
-				if (i === 0) text = text.replace(/^ +/g, (s) => ' '.repeat(s.length));
-				text = text.replace(/(\n)( +)/g, (_s, nl, sp) => nl + ' '.repeat(sp.length));
-				text = text.replace(/( +)( )/g, (_s, run, last) => ' '.repeat(run.length) + last);
+				if (i === 0) text = text.replace(/^ +/g, (s) => NBSP.repeat(s.length));
+				text = text.replace(/(\n)( +)/g, (_s, nl, sp) => `${nl}${NBSP.repeat(sp.length)}`);
+				text = text.replace(/( +)( )/g, (_s, run, last) => `${NBSP.repeat(run.length)}${last}`);
 				return { ...child, text };
 			})
 		};
 	});
 }
 
-function convertTabs(elements: BlockNode[]): BlockNode[] {
+function convertTabs(elements: WorkNode[]): WorkNode[] {
 	return elements.map((e) => {
-		if (isList(e)) return { ...e, elements: convertTabs(e.elements as BlockNode[]) };
+		if (isList(e)) return { ...e, elements: convertTabs(e.elements as WorkNode[]) };
 		if (!(isSection(e) || isQuote(e)) || !e.elements) return e;
 		return {
 			...e,
@@ -127,11 +160,11 @@ function convertTabs(elements: BlockNode[]): BlockNode[] {
 }
 
 const hasBorder = (e?: AnyNode) =>
-	!!e && (isList(e) || isQuote(e) || e.type === 'rich_text_preformatted') && ((e as BlockNode).border ?? 0) > 0;
+	!!e && (isList(e) || isQuote(e) || e.type === 'rich_text_preformatted') && ((e as WorkNode).border ?? 0) > 0;
 const isEmptyLine = (e?: AnyNode) =>
 	isSection(e) && (e as any).elements?.[0]?.type === 'text' && (e as any).elements[0].text === '\n';
 
-function decorateQuotedObjects(elements: BlockNode[]): BlockNode[] {
+function decorateQuotedObjects(elements: WorkNode[]): WorkNode[] {
 	return elements.map((original, i) => {
 		const e = clone(original);
 		const prev = elements[i - 1];
@@ -149,18 +182,10 @@ function decorateQuotedObjects(elements: BlockNode[]): BlockNode[] {
 	});
 }
 
-function insertEditedLabel(elements: BlockNode[], editedTs: string): BlockNode[] {
-	const out = clone(elements);
-	const last = out[out.length - 1];
-	if (isSection(last) && last.elements) last.elements.push({ type: '_edited_label', editedTs, omitWhitespace: false });
-	else out.push({ type: 'rich_text_section', elements: [{ type: '_edited_label', editedTs, omitWhitespace: true }] });
-	return out;
-}
+const isNestableList = (e?: AnyNode): e is WorkNode =>
+	e?.type === 'rich_text_list' && ((e as WorkNode).style === 'ordered' || (e as WorkNode).style === 'bullet');
 
-const isNestableList = (e?: AnyNode): e is BlockNode =>
-	e?.type === 'rich_text_list' && ((e as BlockNode).style === 'ordered' || (e as BlockNode).style === 'bullet');
-
-function listBoundaries(elements: BlockNode[]): [number, number][] {
+function listBoundaries(elements: WorkNode[]): [number, number][] {
 	let start: number | null = null;
 	const bounds: [number, number][] = [];
 	elements.forEach((e, i) => {
@@ -183,7 +208,7 @@ function listBoundaries(elements: BlockNode[]): [number, number][] {
 	return bounds;
 }
 
-function isLogicalList(lists: BlockNode[]): boolean {
+function isLogicalList(lists: WorkNode[]): boolean {
 	if ((lists[0].indent || 0) !== 0) return false;
 	let indent = 0;
 	for (const l of lists.slice(1)) {
@@ -194,13 +219,13 @@ function isLogicalList(lists: BlockNode[]): boolean {
 }
 
 /** nests consecutive list elements by indent, as slack draws them: one list with sub-lists inside items */
-function nestLists(elements: BlockNode[]): BlockNode[] {
+function nestLists(elements: WorkNode[]): WorkNode[] {
 	const out = clone(elements);
 	for (const [from, to] of listBoundaries(elements).reverse()) {
 		const lists = clone(elements.slice(from, to));
 		if (!isLogicalList(lists)) continue;
-		const root: BlockNode = { ...lists[0], elements: [] };
-		const parents = new Map<number, BlockNode>();
+		const root: WorkNode = { ...lists[0], elements: [] };
+		const parents = new Map<number, WorkNode>();
 		for (const list of lists) {
 			const indent = list.indent || 0;
 			parents.set(indent, list);
@@ -208,12 +233,12 @@ function nestLists(elements: BlockNode[]): BlockNode[] {
 			else {
 				if (list.border) list.border = 0;
 				const parent = parents.get(indent - 1);
-				const lastChild = parent?.elements?.[parent.elements.length - 1] as BlockNode | undefined;
+				const lastChild = parent?.elements?.[parent.elements.length - 1] as WorkNode | undefined;
 				if (lastChild && isList(lastChild) && (lastChild.indent || 0) === indent)
 					lastChild.elements!.push(...(list.elements ?? []));
 				else parent?.elements?.push(list);
 			}
-			parents.set(indent, list.elements![list.elements!.length - 1] as BlockNode);
+			parents.set(indent, list.elements![list.elements!.length - 1] as WorkNode);
 		}
 		out.splice(from, to - from, root);
 	}
@@ -221,11 +246,11 @@ function nestLists(elements: BlockNode[]): BlockNode[] {
 }
 
 const isNestedInQuote = (e?: AnyNode) => hasBorder(e);
-const isOuterQuoteLine = (e?: AnyNode) => isQuote(e) && !(e as BlockNode).border;
+const isOuterQuoteLine = (e?: AnyNode) => isQuote(e) && !(e as WorkNode).border;
 
-function groupQuotedElements(elements: BlockNode[]): BlockNode[] {
+function groupQuotedElements(elements: WorkNode[]): WorkNode[] {
 	if (!elements.some(isNestedInQuote)) return elements;
-	const runs: { quoted: boolean; elements: BlockNode[] }[] = [];
+	const runs: { quoted: boolean; elements: WorkNode[] }[] = [];
 	for (const e of elements) {
 		const quoted = isNestedInQuote(e) || isOuterQuoteLine(e);
 		const last = runs[runs.length - 1];
@@ -244,16 +269,15 @@ function groupQuotedElements(elements: BlockNode[]): BlockNode[] {
 	);
 }
 
-/** prepares a rich_text block's elements for drawing like slack */
 const COUNTS = ['indent', 'offset', 'border', 'level'] as const;
 
 /** a copy with every list indent, offset, border and header level a small whole number or gone, since they reach attributes and styles */
-function cleanCounts(nodes: unknown): BlockNode[] {
+function cleanCounts(nodes: unknown): WorkNode[] {
 	if (!Array.isArray(nodes)) return [];
 	return nodes
-		.filter((node): node is BlockNode => Boolean(node) && typeof node === 'object')
+		.filter((node): node is WorkNode => Boolean(node) && typeof node === 'object')
 		.map((node) => {
-			const clean: BlockNode = { ...node };
+			const clean: WorkNode = { ...node };
 			for (const key of COUNTS) {
 				if (key in clean) {
 					const count = safeCount(clean[key], key === 'offset' ? 1_000_000 : 1000);
@@ -266,10 +290,8 @@ function cleanCounts(nodes: unknown): BlockNode[] {
 		});
 }
 
-export function prepareRichText(
-	elements: RichTextElement[],
-	{ jumbomoji = true, editedTs }: { jumbomoji?: boolean; editedTs?: string } = {}
-): BlockNode[] {
+/** prepares a rich_text block's elements for drawing like slack */
+export function prepareRichText(elements: RichTextElement[], { jumbomoji = true } = {}): BlockNode[] {
 	let nodes = cleanCounts(elements);
 	if (jumbomoji) nodes = markJumbomoji(nodes);
 	nodes = mapChunks(nodes, combineIdenticalLinks);
@@ -281,12 +303,11 @@ export function prepareRichText(
 			? { ...e, elements: e.elements?.map((t) => (t.type === 'text' ? { ...t, rawLineBreaks: true } : t)) }
 			: e
 	);
-	if (editedTs) nodes = insertEditedLabel(nodes, editedTs);
-	return groupQuotedElements(nestLists(nodes));
+	return groupQuotedElements(nestLists(nodes)) as BlockNode[];
 }
 
 /** the `start` number and counter reset of an ordered list with an offset */
-export function listStart(list: BlockNode): { start?: number; counterReset?: string } {
+export function listStart(list: ListNode): { start?: number; counterReset?: string } {
 	const offset = safeCount(list.offset, 1_000_000);
 	if (offset === undefined) return {};
 	return { start: offset + 1, counterReset: `list-${safeCount(list.indent) ?? 0} ${offset}` };
@@ -297,7 +318,7 @@ export function splitTextBreaks(text: string, firstInSection: boolean): (string 
 	if (!text.includes('\n')) return [text];
 	if (firstInSection && text.startsWith('\n')) text = `\n${text}`;
 	const out: (string | { br: 'line' | 'paragraph' })[] = [];
-	const re = /(?:\n[ \t ]*)+\n|\n/g;
+	const re = /(?:\n[ \t\u00a0]*)+\n|\n/g;
 	let last = 0;
 	for (const m of text.matchAll(re)) {
 		if (m.index > last) out.push(text.slice(last, m.index));
