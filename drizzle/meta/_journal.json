@@ -92,6 +92,13 @@
       "when": 1797371698128,
       "tag": "0012_ships",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797437514958,
+      "tag": "0013_drop_old_review_columns",
+      "breakpoints": true
     }
   ]
 }
