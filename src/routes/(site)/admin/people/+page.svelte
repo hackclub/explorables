@@ -115,24 +115,24 @@
 										<dd class="admin-raw">{value ?? '-'}</dd>
 									{/each}
 								</dl>
-								<form class="admin-ref" method="post" action="?/source" use:enhance={closeAfter}>
+								<form method="post" action="?/source" use:enhance={closeAfter}>
 									<input type="hidden" name="id" value={person.id} />
-									<label>
-										Credit to
-										<select name="source">
-											<option value="auto" selected={person.sourceValue === 'auto'}>
-												Automatic ({person.autoSource})
+									<label for="credit-{person.id}">Credit to</label>
+									<select id="credit-{person.id}" name="source">
+										<option value="auto" selected={person.sourceValue === 'auto'}>
+											Automatic ({person.autoSource})
+										</option>
+										<option value="unknown" selected={person.sourceValue === 'unknown'}>Unknown</option>
+										{#each data.sourceChoices as choice (choice.value)}
+											<option value={choice.value} selected={person.sourceValue === choice.value}>
+												{choice.label}
 											</option>
-											<option value="unknown" selected={person.sourceValue === 'unknown'}>Unknown</option>
-											{#each data.sourceChoices as choice (choice.value)}
-												<option value={choice.value} selected={person.sourceValue === choice.value}>
-													{choice.label}
-												</option>
-											{/each}
-										</select>
-									</label>
-									<button>Save</button>
-									<button type="button" popovertarget="source-{person.id}" popovertargetaction="hide">Close</button>
+										{/each}
+									</select>
+									<div class="admin-popover-actions">
+										<button type="button" popovertarget="source-{person.id}" popovertargetaction="hide">Close</button>
+										<button>Save</button>
+									</div>
 								</form>
 							</div>
 						</td>
@@ -242,32 +242,56 @@
 		color: var(--ink);
 		font-size: 0.9375rem;
 	}
+	/* one grid for the details and the form, so every label and value shares a column and a baseline */
+	.admin-popover:popover-open {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 0.4rem 1rem;
+		align-items: baseline;
+	}
+	.admin-popover :is(dl, form) {
+		display: contents;
+	}
 	.admin-popover h3 {
-		margin: 0 0 0.75rem;
+		grid-column: 1 / -1;
+		margin: 0 0 0.35rem;
 		font-size: 1rem;
 	}
-	.admin-popover dl {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.3rem 1rem;
-		margin: 0 0 1rem;
-	}
-	.admin-popover dt {
+	.admin-popover :is(dt, label) {
 		font-weight: 700;
 	}
 	.admin-popover dd {
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
+	.admin-popover :is(label, select) {
+		margin-top: 0.75rem;
+	}
+	.admin-popover select {
+		padding: 0.4rem 0.5rem;
+		border: 2px solid var(--ink);
+		border-radius: 0.4rem;
+		background: #fff;
+		color: inherit;
+		font: inherit;
+	}
+	.admin-popover-actions {
+		grid-column: 1 / -1;
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 0.75rem;
+	}
+	/* the header's Log out look, beside the page's usual button */
+	.admin-popover-actions button[type='button'] {
+		background: #fff;
+		box-shadow: inset 0 0 0 2px var(--navy);
+		color: var(--navy);
+		translate: none;
+	}
 	.admin-raw {
 		font-family: var(--font-mono);
 		font-size: 0.8125rem;
-	}
-	.admin-popover label {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem;
 	}
 	.admin-muted {
 		color: rgb(0 0 0 / 60%);

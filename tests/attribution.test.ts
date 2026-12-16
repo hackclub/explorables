@@ -32,17 +32,35 @@ describe('where people came from', () => {
 		expect((await sourceOf('gil')).first_landing ?? '').not.toMatch(/auth|code=/);
 	});
 
-	test('a source comes from the ref, then the utm source, then the site that sent them', async () => {
+	test('a source comes from a ref we know, then the utm source, then the site that sent them', async () => {
 		await arrive('bob', '/?ref=slack_announcement', 'https://app.slack.com/');
 		await arrive('cyd', '/?utm_source=chatgpt.com');
 		await arrive('dia', '/', 'https://app.slack.com/client/T0266FRGM');
 		await arrive('eda', '/', 'https://www.google.com/');
 		await arrive('fin', '/');
+		await arrive('gus', '/?ref=madeup', 'https://www.google.com/');
+		await arrive('hal', '/?ref=madeup');
 		expect(await sourceOf('bob')).toMatchObject({ group: 'Hack Club', detail: 'slack_announcement' });
 		expect(await sourceOf('cyd')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
 		expect(await sourceOf('dia')).toMatchObject({ group: 'Hack Club', detail: 'slack' });
 		expect(await sourceOf('eda')).toMatchObject({ group: 'Search', detail: 'google' });
 		expect(await sourceOf('fin')).toMatchObject({ group: 'Unknown', detail: null });
+		expect(await sourceOf('gus')).toMatchObject({ group: 'Search', detail: 'google' });
+		expect(await sourceOf('hal')).toMatchObject({ group: 'Unknown', detail: null });
+	});
+
+	test('an AI tool that cited a tagged link gets the credit, not the tag', async () => {
+		await arrive('kai', '/?ref=hack-club-explore&utm_source=chatgpt.com');
+		await arrive('lou', '/?ref=slack_announcement', 'https://chatgpt.com/');
+		expect(await sourceOf('kai')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
+		expect(await sourceOf('lou')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
+	});
+
+	test("CodeAI gets anything tagged with their name, even tags and placements we haven't seen", async () => {
+		await arrive('ivy', '/?ref=hourofai-newsletter&utm_medium=surprise');
+		await arrive('joy', '/?utm_source=Code.org_email');
+		expect(await sourceOf('ivy')).toMatchObject({ group: 'CodeAI', detail: 'hourofai-newsletter' });
+		expect(await sourceOf('joy')).toMatchObject({ group: 'CodeAI', detail: 'code.org_email' });
 	});
 
 	test("with nothing else to go on, someone already in Hack Club's Slack came from the community", async () => {

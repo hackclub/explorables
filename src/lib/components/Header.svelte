@@ -7,7 +7,6 @@
 	<nav aria-label="Account">
 		<Logo class="header-logo" />
 		<ul>
-			{#if page.data.isAdmin}<li><a href="/admin">Admin</a></li>{/if}
 			{#if page.data.user}
 				<li>
 					<form method="post" action="/logout"><button type="submit">Log out</button></form>

@@ -128,7 +128,7 @@ export function sourceTree(rows: SourceRow[]): SourceNode[] {
 		for (const node of nodes) {
 			if (node.children.length === 1 && node.children[0].label === 'Unknown') node.children = [];
 			if (node.children.length) tidy(node.children);
-			else if (node.key !== 'Unknown')
+			else
 				node.children = [...(raws.get(node) ?? [])]
 					.map(([label, counts]) => ({ key: `${node.key}//${label}`, label, raw: true, ...counts, children: [] }))
 					.sort((a, b) => b.people - a.people || a.label.localeCompare(b.label));
