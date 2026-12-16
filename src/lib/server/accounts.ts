@@ -35,6 +35,16 @@ export const findAccountByUsername = async (username: string) =>
 			.limit(1)
 	)[0] as User | undefined) ?? null;
 
+export const findAccountBySlackId = async (slackId: string) =>
+	((
+		await db
+			.select()
+			.from(users)
+			.where(and(eq(users.slackId, slackId.toUpperCase()), welcomed))
+			.orderBy(users.welcomedAt)
+			.limit(1)
+	)[0] as User | undefined) ?? null;
+
 export async function usernameProblem(username: string, currentUserId?: string): Promise<string | null> {
 	const formatProblem = usernameFormatProblem(username);
 	if (formatProblem) return formatProblem;

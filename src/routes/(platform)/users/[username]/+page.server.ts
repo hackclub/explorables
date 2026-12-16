@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { badgesFor } from '#lib/badges.ts';
 import {
 	BIO_MAX,
+	findAccountBySlackId,
 	findAccountByUsername,
 	LOCATION_MAX,
 	requireAccount,
@@ -13,7 +14,12 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const user = await findAccountByUsername(params.username);
-	if (!user) error(404, 'No explorer by that name.');
+	if (!user) {
+		const bySlack = await findAccountBySlackId(params.username);
+		// temporary, since their username can change
+		if (bySlack) redirect(302, `/users/${bySlack.username}`);
+		error(404, 'No explorer by that name.');
+	}
 	if (user.username !== params.username) redirect(301, `/users/${user.username}`);
 	const mine = locals.account?.id === user.id;
 	const [projects, favorites, activity] = await Promise.all([

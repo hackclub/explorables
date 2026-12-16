@@ -139,6 +139,13 @@ describe('accounts', () => {
 		expect((await browser.post('/welcome', { username: 'a b', talk_about: 'knots' })).status).toBe(400);
 	});
 
+	test('a profile URL with a Slack ID goes to their profile', async () => {
+		await createUser('ada', { slackId: 'UADA' });
+		expect((await new Browser().get('/users/UADA')).location).toBe('/users/ada');
+		expect((await new Browser().get('/users/uada')).location).toBe('/users/ada');
+		expect((await new Browser().get('/users/UNOBODY')).status).toBe(404);
+	});
+
 	test('public profile edits and private shipping saves do not overwrite each other', async () => {
 		const browser = await explorer();
 		expect((await browser.post('/settings?/shipping', ADDRESS)).status).toBe(200);
