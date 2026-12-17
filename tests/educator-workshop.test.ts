@@ -53,6 +53,14 @@ describe('the educator workshop signup', () => {
 		expect([row.ref, row.utmSource]).toEqual(['codeai', 'guide']);
 	});
 
+	test("a repeat signup never mixes its utm into the first one's ref", async () => {
+		const browser = new Browser();
+		await browser.post('/educator-workshop', teacher({ ref: 'codeai' }));
+		await browser.post('/educator-workshop', teacher({ utm_source: 'chatgpt.com' }));
+		const [row] = await allWorkshopSignups();
+		expect([row.ref, row.utmSource]).toEqual(['codeai', null]);
+	});
+
 	test('a missing or bad field is shown next to it and nothing is saved', async () => {
 		const page = await new Browser().post('/educator-workshop', teacher({ email: 'grace', role: ' ' }));
 		expect(page.status).toBe(422);

@@ -41,6 +41,7 @@ describe('where people came from', () => {
 		await arrive('fin', '/');
 		await arrive('gus', '/?ref=madeup', 'https://www.google.com/');
 		await arrive('hal', '/?ref=madeup');
+		await arrive('ike', '/', 'https://search.brave.com/search?q=explorables');
 		expect(await sourceOf('bob')).toMatchObject({ group: 'Hack Club', detail: 'slack_announcement' });
 		expect(await sourceOf('ann')).toMatchObject({ group: 'Hack Club', detail: 'announcements_email' });
 		expect(await sourceOf('cyd')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
@@ -49,13 +50,25 @@ describe('where people came from', () => {
 		expect(await sourceOf('fin')).toMatchObject({ group: 'Unknown', detail: null });
 		expect(await sourceOf('gus')).toMatchObject({ group: 'Search', detail: 'google' });
 		expect(await sourceOf('hal')).toMatchObject({ group: 'Unknown', detail: null });
+		expect(await sourceOf('ike')).toMatchObject({ group: 'Search', detail: 'brave' });
 	});
 
-	test('an AI tool that cited a tagged link gets the credit, not the tag', async () => {
+	test("a tag we know beats an AI tool's utm, but not an AI tool that sent them", async () => {
 		await arrive('kai', '/?ref=hack-club-explore&utm_source=chatgpt.com');
 		await arrive('lou', '/?ref=slack_announcement', 'https://chatgpt.com/');
-		expect(await sourceOf('kai')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
+		expect(await sourceOf('kai')).toMatchObject({ group: 'CodeAI', detail: 'hack-club-explore' });
 		expect(await sourceOf('lou')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
+	});
+
+	test('links followed after the first login never add to or mix with how they found us', async () => {
+		const mixed = await arrive('mia', '/?ref=madeup');
+		await mixed.get('/?utm_source=chatgpt.com');
+		await mixed.logIn({ email: 'mia@example.com' });
+		const late = await arrive('ned', '/');
+		await late.get('/?ref=announcements_email');
+		await late.logIn({ email: 'ned@example.com' });
+		expect(await sourceOf('mia')).toMatchObject({ group: 'Unknown', detail: null });
+		expect(await sourceOf('ned')).toMatchObject({ group: 'Unknown', detail: null });
 	});
 
 	test("CodeAI gets anything tagged with their name, even tags and placements we haven't seen", async () => {

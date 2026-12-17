@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Attribution } from '#lib/attribution.ts';
 import type { WorkshopInput } from '#lib/workshop-form.ts';
+import { fillCampaign } from './campaign.ts';
 import { db } from './db/index.ts';
 import { workshopSignups } from './db/schema.ts';
 
@@ -10,6 +11,14 @@ export async function saveWorkshopSignup(
 	extra: { attribution: Attribution; ip: string | null; userAgent: string | null }
 ): Promise<void> {
 	const { attribution: a } = extra;
+	const campaign = {
+		ref: a.ref ?? null,
+		utmSource: a.utm_source ?? null,
+		utmMedium: a.utm_medium ?? null,
+		utmCampaign: a.utm_campaign ?? null,
+		utmTerm: a.utm_term ?? null,
+		utmContent: a.utm_content ?? null
+	};
 	const details = {
 		firstName: input.first_name,
 		lastName: input.last_name,
@@ -23,12 +32,7 @@ export async function saveWorkshopSignup(
 		.values({
 			email: input.email,
 			...details,
-			ref: a.ref ?? null,
-			utmSource: a.utm_source ?? null,
-			utmMedium: a.utm_medium ?? null,
-			utmCampaign: a.utm_campaign ?? null,
-			utmTerm: a.utm_term ?? null,
-			utmContent: a.utm_content ?? null
+			...campaign
 		})
 		.onConflictDoUpdate({
 			target: workshopSignups.email,
@@ -37,12 +41,17 @@ export async function saveWorkshopSignup(
 				lastName: sql`coalesce(nullif(${workshopSignups.lastName}, ''), excluded.last_name)`,
 				school: sql`coalesce(nullif(${workshopSignups.school}, ''), excluded.school)`,
 				role: sql`coalesce(nullif(${workshopSignups.role}, ''), excluded.role)`,
-				ref: sql`coalesce(${workshopSignups.ref}, excluded.ref)`,
-				utmSource: sql`coalesce(${workshopSignups.utmSource}, excluded.utm_source)`,
-				utmMedium: sql`coalesce(${workshopSignups.utmMedium}, excluded.utm_medium)`,
-				utmCampaign: sql`coalesce(${workshopSignups.utmCampaign}, excluded.utm_campaign)`,
-				utmTerm: sql`coalesce(${workshopSignups.utmTerm}, excluded.utm_term)`,
-				utmContent: sql`coalesce(${workshopSignups.utmContent}, excluded.utm_content)`,
+				...fillCampaign(
+					{
+						ref: workshopSignups.ref,
+						utmSource: workshopSignups.utmSource,
+						utmMedium: workshopSignups.utmMedium,
+						utmCampaign: workshopSignups.utmCampaign,
+						utmTerm: workshopSignups.utmTerm,
+						utmContent: workshopSignups.utmContent
+					},
+					campaign
+				),
 				updatedAt: new Date()
 			}
 		});

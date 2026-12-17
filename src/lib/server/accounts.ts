@@ -4,6 +4,7 @@ import postgres from 'postgres';
 import { type Attribution, firstVisitDate } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
+import { fillCampaign } from './campaign.ts';
 import { db } from './db/index.ts';
 import { type Person, type User, users } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
@@ -70,13 +71,16 @@ type Identity = Pick<
 	'sub' | 'slackId' | 'email' | 'givenName' | 'familyName' | 'birthdate' | 'verificationStatus' | 'yswsEligible'
 >;
 
-const attributionColumns = (a: Attribution) => ({
+const campaignColumns = (a: Attribution) => ({
 	ref: a.ref,
 	utmSource: a.utm_source,
 	utmMedium: a.utm_medium,
 	utmCampaign: a.utm_campaign,
 	utmTerm: a.utm_term,
-	utmContent: a.utm_content,
+	utmContent: a.utm_content
+});
+const attributionColumns = (a: Attribution) => ({
+	...campaignColumns(a),
 	firstReferrer: a.referrer,
 	firstLanding: a.landing,
 	firstVisitAt: firstVisitDate(a)
@@ -88,7 +92,23 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 	// an RSVP made with this email becomes their row
 	await db
 		.update(users)
-		.set({ hcaSub: identity.sub, firstLoginAt: now, emailVerifiedAt: now, updatedAt: now })
+		.set({
+			hcaSub: identity.sub,
+			firstLoginAt: now,
+			emailVerifiedAt: now,
+			...fillCampaign(
+				{
+					ref: users.ref,
+					utmSource: users.utmSource,
+					utmMedium: users.utmMedium,
+					utmCampaign: users.utmCampaign,
+					utmTerm: users.utmTerm,
+					utmContent: users.utmContent
+				},
+				campaignColumns(attribution)
+			),
+			updatedAt: now
+		})
 		.where(
 			and(
 				sql`${users.id} = (select id from users where hca_sub is null and lower(email) = ${identity.email.toLowerCase()} limit 1)`,
@@ -127,17 +147,7 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 				birthdate: sql`coalesce(excluded.birthdate, ${users.birthdate})`,
 				verificationStatus: sql`coalesce(excluded.verification_status, ${users.verificationStatus})`,
 				yswsEligible: sql`coalesce(excluded.ysws_eligible, ${users.yswsEligible})`,
-				// the first ref we saw wins
-				ref: sql`coalesce(${users.ref}, excluded.ref)`,
-				utmSource: sql`coalesce(${users.utmSource}, excluded.utm_source)`,
-				utmMedium: sql`coalesce(${users.utmMedium}, excluded.utm_medium)`,
-				utmCampaign: sql`coalesce(${users.utmCampaign}, excluded.utm_campaign)`,
-				utmTerm: sql`coalesce(${users.utmTerm}, excluded.utm_term)`,
-				utmContent: sql`coalesce(${users.utmContent}, excluded.utm_content)`,
-				// an RSVP's first visit came first
-				firstReferrer: sql`case when ${users.firstVisitAt} is null then excluded.first_referrer else ${users.firstReferrer} end`,
-				firstLanding: sql`case when ${users.firstVisitAt} is null then excluded.first_landing else ${users.firstLanding} end`,
-				firstVisitAt: sql`coalesce(${users.firstVisitAt}, excluded.first_visit_at)`,
+				// how they found us is kept from their first record, never added to later
 				updatedAt: new Date()
 			}
 		})

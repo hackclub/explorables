@@ -2,6 +2,7 @@ import { and, DrizzleQueryError, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import postgres from 'postgres';
 import { type Attribution, firstVisitDate } from '#lib/attribution.ts';
 import type { SignupValues } from '#lib/signup-form.ts';
+import { fillCampaign } from './campaign.ts';
 import { db } from './db/index.ts';
 import { users } from './db/schema.ts';
 import { type Rsvp, rsvpOf } from './rsvp.ts';
@@ -48,15 +49,19 @@ const keepFirstVisit = (v: ReturnType<typeof firstVisitOf>) => ({
 	firstVisitAt: sql`coalesce(${users.firstVisitAt}, ${v.firstVisitAt?.toISOString() ?? null}::timestamptz)`
 });
 
-// keeps the first ref and utm, from the email-only RSVP a project fills in
-const keepAttribution = (a: ReturnType<typeof attributionOf>) => ({
-	rsvpRef: sql`coalesce(${users.rsvpRef}, ${a.rsvpRef})`,
-	rsvpUtmSource: sql`coalesce(${users.rsvpUtmSource}, ${a.rsvpUtmSource})`,
-	rsvpUtmMedium: sql`coalesce(${users.rsvpUtmMedium}, ${a.rsvpUtmMedium})`,
-	rsvpUtmCampaign: sql`coalesce(${users.rsvpUtmCampaign}, ${a.rsvpUtmCampaign})`,
-	rsvpUtmTerm: sql`coalesce(${users.rsvpUtmTerm}, ${a.rsvpUtmTerm})`,
-	rsvpUtmContent: sql`coalesce(${users.rsvpUtmContent}, ${a.rsvpUtmContent})`
-});
+// the email-only RSVP a project fills in keeps the campaign it came with
+const keepAttribution = (a: ReturnType<typeof attributionOf>) =>
+	fillCampaign(
+		{
+			rsvpRef: users.rsvpRef,
+			rsvpUtmSource: users.rsvpUtmSource,
+			rsvpUtmMedium: users.rsvpUtmMedium,
+			rsvpUtmCampaign: users.rsvpUtmCampaign,
+			rsvpUtmTerm: users.rsvpUtmTerm,
+			rsvpUtmContent: users.rsvpUtmContent
+		},
+		a
+	);
 
 type Extra = { attribution: Attribution; ip: string | null; userAgent: string | null; sub?: string | null };
 
@@ -79,7 +84,6 @@ export async function createSignup(values: SignupValues, extra: Extra): Promise<
 			.set({
 				...details,
 				...attribution,
-				...keepFirstVisit(firstVisit),
 				firstName: sql`coalesce(${users.firstName}, ${values.first_name})`,
 				rsvpAt: now,
 				updatedAt: now
