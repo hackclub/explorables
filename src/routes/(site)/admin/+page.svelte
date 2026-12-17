@@ -8,9 +8,11 @@
 	let { data }: PageProps = $props();
 	const n = $derived(data.numbers);
 
-	// groups start open, so each source shows; where on it people came from opens on click
+	// groups with named sources start open; anything deeper, and the stored values, open on click
 	// svelte-ignore state_referenced_locally
-	const open = new SvelteSet(data.sources.map((group) => group.key));
+	const open = new SvelteSet(
+		data.sources.filter((group) => group.children.some((child) => !child.raw)).map((group) => group.key)
+	);
 	const shown = $derived.by(() => {
 		const rows: { node: SourceNode; depth: number }[] = [];
 		const walk = (nodes: SourceNode[], depth: number) => {
