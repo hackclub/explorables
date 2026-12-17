@@ -113,7 +113,10 @@ describe('/admin', () => {
 		await browser.post('/admin/people?/test', { id: rsvp.id });
 		expect((await findSignup(rsvp.id)).isTest).toBe(false);
 
-		await browser.post('/admin/people?/pioneer', { id: ada.id, on: 'on' });
+		// the forms post to the page's own address, so saving keeps the search and tab
+		const searched = await browser.get('/admin/people?show=welcomed&q=ada');
+		expect(searched.all('form[action="?show=welcomed&q=ada&/pioneer"]')).toHaveLength(1);
+		await browser.post('/admin/people?show=welcomed&q=ada&/pioneer', { id: ada.id, on: 'on' });
 		expect((await findUser('ada')).pioneerAt).toBeInstanceOf(Date);
 		await browser.post('/admin/people?/pioneer', { id: ada.id });
 		expect((await findUser('ada')).pioneerAt).toBeNull();
@@ -128,6 +131,17 @@ describe('/admin', () => {
 		await browser.post('/admin/people?/source', { id: rsvp.id, source: 'auto' });
 		expect(await sourceOfId(rsvp.id)).toEqual({ ref: 'hourofai', source: 'hourofai' });
 		expect((await findSignup(rsvp.id)).ref).toBe('hourofai');
+	});
+
+	test('people come a hundred to a page, newest first', async () => {
+		for (let i = 0; i < 101; i++) await createSignup({ email: `rsvp${String(i).padStart(3, '0')}@example.com` });
+		const browser = await admin();
+		const first = await browser.get('/admin/people?show=rsvps');
+		expect(first.all('.admin-people tbody tr')).toHaveLength(100);
+		expect(first.all('.admin-pages a[href="?show=rsvps&page=2"]')).toHaveLength(1);
+		const second = await browser.get('/admin/people?show=rsvps&page=2');
+		expect(second.all('.admin-people tbody tr')).toHaveLength(1);
+		expect(second.all('.admin-pages a[href="?show=rsvps"]')).toHaveLength(1);
 	});
 
 	test('an admin can log someone out of every device', async () => {

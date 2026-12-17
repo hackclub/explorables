@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import {
-	LIMIT,
 	logOutEverywhere,
 	PEOPLE_FILTERS,
+	PEOPLE_PAGE,
 	type PeopleFilter,
 	peopleList,
 	requireAdmin,
@@ -29,15 +29,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const show = url.searchParams.get('show');
 	const filter: PeopleFilter = show && Object.hasOwn(PEOPLE_FILTERS, show) ? (show as PeopleFilter) : 'all';
 	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+	const page = Math.max(1, Math.min(10_000, Math.floor(Number(url.searchParams.get('page'))) || 1));
+	// one extra row says whether there's a next page
+	const found = [...(await peopleList(filter, query, page))];
 	return {
 		wide: true,
 		filter,
 		query,
 		filters: Object.entries(PEOPLE_FILTERS).map(([key, { label }]) => ({ key, label })),
-		limit: LIMIT,
+		page,
+		first: (page - 1) * PEOPLE_PAGE + 1,
+		more: found.length > PEOPLE_PAGE,
 		// what an admin can credit someone to, as it reads
 		sourceChoices: choicesFrom([...(await sourceChoices())]),
-		people: [...(await peopleList(filter, query))].map((person) => ({
+		people: found.slice(0, PEOPLE_PAGE).map((person) => ({
 			id: person.id,
 			email: person.email,
 			name: [person.first_name, person.last_name].filter(Boolean).join(' '),

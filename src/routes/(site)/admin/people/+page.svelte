@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { navigating, page } from '$app/state';
+	import { tick } from 'svelte';
 	import EasternTime from '#lib/components/EasternTime.svelte';
 	import Head from '#lib/components/Head.svelte';
 	import type { SubmitFunction } from '$app/forms';
@@ -27,11 +29,37 @@
 		],
 		['New to Hack Club', raw.newToHackClub === null ? null : raw.newToHackClub ? 'Yes' : 'No']
 	];
+	// posting to the page's own address keeps the search and tab once the action is done
+	const action = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
 			update({ reset: false });
+	// a box saves on its own and the list stays put, so clicking it again is the undo
+	const toggle: SubmitFunction =
+		({ formElement }) =>
+		async ({ result, update }) => {
+			if (result.type === 'success') return;
+			const box = formElement.querySelector<HTMLInputElement>('input[type=checkbox]');
+			if (box) box.checked = !box.checked;
+			await update({ reset: false });
+		};
 	const submit = (event: Event) => (event.currentTarget as HTMLInputElement).form?.requestSubmit();
+	// one details pop-up for the whole list, filled in with whoever was clicked
+	let details: HTMLElement | undefined = $state();
+	let selectedId: string | null = $state(null);
+	const selected = $derived(data.people.find((person) => person.id === selectedId) ?? null);
+	async function showDetails(id: string) {
+		selectedId = id;
+		await tick();
+		details?.showPopover();
+	}
+	const pageLink = (n: number) => {
+		const query = new URLSearchParams(page.url.search);
+		if (n > 1) query.set('page', String(n));
+		else query.delete('page');
+		return `?${query}`;
+	};
 	// saving closes the pop-up, leaving the new source as text
 	const closeAfter: SubmitFunction =
 		({ formElement }) =>
@@ -63,7 +91,7 @@
 	<p>None.</p>
 {:else}
 	<div class="table-scroll">
-		<table class="admin-people">
+		<table class="admin-people" aria-busy={navigating.to ? 'true' : undefined}>
 			<thead>
 				<tr>
 					<th>First email</th><th>Email</th><th>Name</th><th>Username</th><th>Slack ID</th><th>Stage</th>
@@ -91,8 +119,8 @@
 								<button
 									type="button"
 									class="admin-details"
-									popovertarget="source-{person.id}"
 									aria-label="Source details for {person.email}"
+									onclick={() => showDetails(person.id)}
 								>
 									<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
 										<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -100,45 +128,10 @@
 									</svg>
 								</button>
 							</span>
-							<div class="admin-popover" id="source-{person.id}" popover>
-								<h3>{person.email}</h3>
-								<dl>
-									<dt>Source</dt>
-									<dd>
-										{person.source}{#if person.sourceValue !== 'auto'}
-											(set by hand){/if}
-									</dd>
-									{#if person.sourceValue !== 'auto'}<dt>The rules say</dt>
-										<dd>{person.autoSource}</dd>{/if}
-									{#each rawFields(person.raw) as [label, value] (label)}
-										<dt>{label}</dt>
-										<dd class="admin-raw">{value ?? '-'}</dd>
-									{/each}
-								</dl>
-								<form method="post" action="?/source" use:enhance={closeAfter}>
-									<input type="hidden" name="id" value={person.id} />
-									<label for="credit-{person.id}">Credit to</label>
-									<select id="credit-{person.id}" name="source">
-										<option value="auto" selected={person.sourceValue === 'auto'}>
-											Automatic ({person.autoSource})
-										</option>
-										<option value="unknown" selected={person.sourceValue === 'unknown'}>Unknown</option>
-										{#each data.sourceChoices as choice (choice.value)}
-											<option value={choice.value} selected={person.sourceValue === choice.value}>
-												{choice.label}
-											</option>
-										{/each}
-									</select>
-									<div class="admin-popover-actions">
-										<button type="button" popovertarget="source-{person.id}" popovertargetaction="hide">Close</button>
-										<button>Save</button>
-									</div>
-								</form>
-							</div>
 						</td>
 						<td class="admin-center">
 							{#if person.welcomed}
-								<form method="post" action="?/pioneer" use:enhance={keep}>
+								<form method="post" action={action('pioneer')} use:enhance={toggle}>
 									<input type="hidden" name="id" value={person.id} />
 									<input
 										type="checkbox"
@@ -152,7 +145,7 @@
 							{:else}-{/if}
 						</td>
 						<td class="admin-center">
-							<form method="post" action="?/test" use:enhance={keep}>
+							<form method="post" action={action('test')} use:enhance={toggle}>
 								<input type="hidden" name="id" value={person.id} />
 								<input
 									type="checkbox"
@@ -166,7 +159,7 @@
 						</td>
 						<td>
 							{#if person.loggedIn}
-								<form class="admin-ref" method="post" action="?/logout" use:enhance={keep}>
+								<form class="admin-ref" method="post" action={action('logout')} use:enhance={keep}>
 									<input type="hidden" name="id" value={person.id} />
 									<button>Log out</button>
 								</form>
@@ -177,8 +170,48 @@
 			</tbody>
 		</table>
 	</div>
-	{#if data.people.length >= data.limit}<p>Newest {data.limit} shown.</p>{/if}
+	<nav class="admin-pages" aria-label="Pages">
+		{#if data.page > 1}<a href={pageLink(data.page - 1)}>Previous</a>{/if}
+		<span>{data.first}-{data.first + data.people.length - 1}</span>
+		{#if data.more}<a href={pageLink(data.page + 1)}>Next</a>{/if}
+	</nav>
 {/if}
+
+<div class="admin-popover" id="source-details" popover bind:this={details}>
+	{#if selected}
+		<h3>{selected.email}</h3>
+		<dl>
+			<dt>Source</dt>
+			<dd>
+				{selected.source}{#if selected.sourceValue !== 'auto'}
+					(set by hand){/if}
+			</dd>
+			{#if selected.sourceValue !== 'auto'}<dt>The rules say</dt>
+				<dd>{selected.autoSource}</dd>{/if}
+			{#each rawFields(selected.raw) as [label, value] (label)}
+				<dt>{label}</dt>
+				<dd class="admin-raw">{value ?? '-'}</dd>
+			{/each}
+		</dl>
+		{#key selected.id}
+			<form method="post" action={action('source')} use:enhance={closeAfter}>
+				<input type="hidden" name="id" value={selected.id} />
+				<label for="credit-to">Credit to</label>
+				<select id="credit-to" name="source">
+					<option value="auto" selected={selected.sourceValue === 'auto'}>Automatic ({selected.autoSource})</option>
+					<option value="unknown" selected={selected.sourceValue === 'unknown'}>Unknown</option>
+					{#each data.sourceChoices as choice (choice.value)}
+						<option value={choice.value} selected={selected.sourceValue === choice.value}>{choice.label}</option>
+					{/each}
+				</select>
+				<div class="admin-popover-actions">
+					<button type="button" popovertarget="source-details" popovertargetaction="hide">Close</button>
+					<button>Save</button>
+				</div>
+			</form>
+		{/key}
+	{/if}
+</div>
 
 <style>
 	.admin-search {
@@ -190,7 +223,7 @@
 		width: min(22rem, 100%);
 	}
 	.admin-search :is(input, button),
-	.admin-ref :is(input, select, button) {
+	.admin-ref :is(input, button) {
 		padding: 0.15rem 0.4rem;
 		border: 1px solid #8aa3bd;
 		border-radius: 0.3rem;
@@ -207,10 +240,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
-	}
-	.admin-ref select {
-		font: inherit;
-		font-size: 0.875rem;
 	}
 	.admin-source {
 		display: inline-flex;
@@ -274,6 +303,14 @@
 		background: #fff;
 		color: inherit;
 		font: inherit;
+	}
+	.admin-people[aria-busy='true'] {
+		opacity: 0.5;
+	}
+	.admin-pages {
+		display: flex;
+		gap: 1rem;
+		margin-top: 0.75rem;
 	}
 	.admin-popover-actions {
 		grid-column: 1 / -1;

@@ -7,6 +7,7 @@ import { AUTHORS, type Author } from './projects.ts';
 import { VIEW_COUNT } from './views.ts';
 
 export const LIMIT = 300;
+export const PEOPLE_PAGE = 100;
 
 // the ref credited without an override: the RSVP's or the first login's, whichever came first
 
@@ -125,7 +126,7 @@ export const PEOPLE_FILTERS = {
 } as const;
 export type PeopleFilter = keyof typeof PEOPLE_FILTERS;
 
-export function peopleList(filter: PeopleFilter, query: string) {
+export function peopleList(filter: PeopleFilter, query: string, page = 1) {
 	const like = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 	const search = query
 		? sql`and (u.email ilike ${like} or u.username ilike ${like} or u.slack_id ilike ${like} or u.first_name ilike ${like} or u.last_name ilike ${like})`
@@ -175,8 +176,8 @@ export function peopleList(filter: PeopleFilter, query: string) {
 			(select count(*)::int from project_authors pa where pa.user_id = u.id) as projects
 		from users u
 		where ${PEOPLE_FILTERS[filter].where} ${search}
-		order by u.created_at desc
-		limit ${LIMIT}`);
+		order by u.created_at desc, u.id
+		limit ${PEOPLE_PAGE + 1} offset ${(page - 1) * PEOPLE_PAGE}`);
 }
 
 export const setTest = (id: string, on: boolean) =>
