@@ -58,9 +58,11 @@
 		<h2>Active</h2>
 		<table class="admin-counts">
 			<tbody>
-				<tr><th>Today</th><td>{n.active_today}</td></tr>
+				<tr><th>Last 24 hours</th><td>{n.active_day}</td></tr>
 				<tr><th>Last 7 days</th><td>{n.active_week}</td></tr>
 				<tr><th>Last 30 days</th><td>{n.active_month}</td></tr>
+				<tr><th>Today (ET)</th><td>{n.active_today}</td></tr>
+				<tr><th>Yesterday (ET)</th><td>{n.active_yesterday}</td></tr>
 			</tbody>
 		</table>
 	</section>

@@ -33,9 +33,11 @@ export const PROJECT_TABS = {
 export type ProjectTab = keyof typeof PROJECT_TABS;
 
 // people seen on the site in the last n + 1 Eastern days, today included
-const activeSince = (days: number) =>
-	sql`(select count(distinct d.user_id) from user_days d join users u on u.id = d.user_id
-		where not u.is_test and d.day >= (now() at time zone 'America/New_York')::date - ${days}::int)::int`;
+const activeWithin = (interval: string) =>
+	sql`(select count(*) from users where not is_test and last_active_at > now() - ${interval}::interval)::int`;
+const activeOn = (daysAgo: number) =>
+	sql`(select count(*) from user_days d join users u on u.id = d.user_id
+		where not u.is_test and d.day = (now() at time zone 'America/New_York')::date - ${daysAgo}::int)::int`;
 
 export async function counts() {
 	const [row] = await db.execute<{
@@ -45,9 +47,11 @@ export async function counts() {
 		welcomed: number;
 		pioneers: number;
 		teachers: number;
-		active_today: number;
+		active_day: number;
 		active_week: number;
 		active_month: number;
+		active_today: number;
+		active_yesterday: number;
 	}>(sql`
 		select
 			(select count(*) from users where not is_test)::int as people,
@@ -56,9 +60,11 @@ export async function counts() {
 			(select count(*) from users where not is_test and welcomed_at is not null)::int as welcomed,
 			(select count(*) from users where pioneer_at is not null)::int as pioneers,
 			(select count(*) from workshop_signups)::int as teachers,
-			${activeSince(0)} as active_today,
-			${activeSince(6)} as active_week,
-			${activeSince(29)} as active_month`);
+			${activeWithin('24 hours')} as active_day,
+			${activeWithin('7 days')} as active_week,
+			${activeWithin('30 days')} as active_month,
+			${activeOn(0)} as active_today,
+			${activeOn(1)} as active_yesterday`);
 	const tabs = await db.execute<{ tab: ProjectTab; n: number }>(
 		sql.join(
 			Object.entries(PROJECT_TABS).map(

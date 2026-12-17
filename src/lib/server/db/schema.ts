@@ -83,6 +83,7 @@ export const users = pgTable(
 		rsvpAt: timestamptz('rsvp_at'),
 		firstLoginAt: timestamptz('first_login_at'),
 		welcomedAt: timestamptz('welcomed_at'),
+		lastActiveAt: timestamptz('last_active_at'),
 		// left out of stats and Airtable
 		isTest: boolean('is_test').notNull().default(false),
 
@@ -156,7 +157,8 @@ export const users = pgTable(
 		uniqueIndex('users_lower_username').on(sql`lower(${t.username})`),
 		// one never-logged-in row per email (logged-in rows can share one)
 		uniqueIndex('users_unclaimed_email').on(sql`lower(${t.email})`).where(sql`${t.hcaSub} is null`),
-		index('users_lower_email').on(sql`lower(${t.email})`)
+		index('users_lower_email').on(sql`lower(${t.email})`),
+		index('users_last_active_at').on(t.lastActiveAt)
 	]
 );
 

@@ -2,23 +2,25 @@ import { sql } from 'drizzle-orm';
 import { db } from './db/index.ts';
 
 const easternDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
+const EVERY = 5 * 60 * 1000;
 let today = '';
-const seen = new Set<string>();
+const written = new Map<string, number>();
 
-/** records that this login was on the site today (Eastern), touching the database once a day per person */
+/** records when this login was last on the site and each Eastern day they were, touching the database at most every few minutes per person */
 export function noteActive(hcaSub: string) {
-	const day = easternDay.format(new Date());
+	const now = Date.now();
+	const day = easternDay.format(now);
 	if (day !== today) {
 		today = day;
-		seen.clear();
+		written.clear();
 	}
-	if (seen.has(hcaSub)) return;
-	seen.add(hcaSub);
+	if (now - (written.get(hcaSub) ?? 0) < EVERY) return;
+	written.set(hcaSub, now);
 	db.execute(sql`
-		insert into user_days (user_id, day)
-		select id, ${day}::date from users where hca_sub = ${hcaSub}
+		with seen as (update users set last_active_at = now() where hca_sub = ${hcaSub} returning id)
+		insert into user_days (user_id, day) select id, ${day}::date from seen
 		on conflict do nothing`).catch((error) => {
-		seen.delete(hcaSub);
-		console.error('recording an active day failed', error);
+		written.delete(hcaSub);
+		console.error('recording activity failed', error);
 	});
 }

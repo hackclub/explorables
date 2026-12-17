@@ -58,7 +58,7 @@ describe('/admin', () => {
 		expect(page.texts('.admin-sources tbody tr')).toEqual(expect.arrayContaining(['CodeAI210', 'Hour of AI site210']));
 	});
 
-	test('anyone logged in who loads a page is active that Eastern day, counted once', async () => {
+	test('anyone logged in who loads a page is active in the last 24 hours and that Eastern day, counted once', async () => {
 		const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 		const browser = new Browser();
 		await browser.logIn({ email: 'eve@example.com' });
@@ -67,8 +67,16 @@ describe('/admin', () => {
 		expect(await activeDays('eve@example.com', 1)).toEqual([today]);
 
 		const page = await (await admin()).get('/admin');
-		const active = page.texts('.admin-counts tr').find((row) => row.startsWith('Today'));
-		expect(Number(active?.slice('Today'.length))).toBeGreaterThanOrEqual(1);
+		const count = (label: string) =>
+			Number(
+				page
+					.texts('.admin-counts tr')
+					.find((row) => row.startsWith(label))
+					?.slice(label.length)
+			);
+		expect(count('Last 24 hours')).toBeGreaterThanOrEqual(1);
+		expect(count('Today (ET)')).toBeGreaterThanOrEqual(1);
+		expect(count('Yesterday (ET)')).toBe(0);
 	});
 
 	test('projects are listed by where they are, oldest awaiting review first', async () => {
