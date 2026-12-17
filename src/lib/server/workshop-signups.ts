@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Attribution } from '#lib/attribution.ts';
 import type { WorkshopInput } from '#lib/workshop-form.ts';
-import { fillCampaign } from './campaign.ts';
+import { campaignOf, fillCampaign } from './campaign.ts';
 import { db } from './db/index.ts';
 import { workshopSignups } from './db/schema.ts';
 
@@ -11,14 +11,7 @@ export async function saveWorkshopSignup(
 	extra: { attribution: Attribution; ip: string | null; userAgent: string | null }
 ): Promise<void> {
 	const { attribution: a } = extra;
-	const campaign = {
-		ref: a.ref ?? null,
-		utmSource: a.utm_source ?? null,
-		utmMedium: a.utm_medium ?? null,
-		utmCampaign: a.utm_campaign ?? null,
-		utmTerm: a.utm_term ?? null,
-		utmContent: a.utm_content ?? null
-	};
+	const campaign = campaignOf(a);
 	const details = {
 		firstName: input.first_name,
 		lastName: input.last_name,

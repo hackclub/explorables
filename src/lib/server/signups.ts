@@ -49,7 +49,6 @@ const keepFirstVisit = (v: ReturnType<typeof firstVisitOf>) => ({
 	firstVisitAt: sql`coalesce(${users.firstVisitAt}, ${v.firstVisitAt?.toISOString() ?? null}::timestamptz)`
 });
 
-// the email-only RSVP a project fills in keeps the campaign it came with
 const keepAttribution = (a: ReturnType<typeof attributionOf>) =>
 	fillCampaign(
 		{

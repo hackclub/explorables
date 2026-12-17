@@ -29,13 +29,12 @@
 		],
 		['New to Hack Club', raw.newToHackClub === null ? null : raw.newToHackClub ? 'Yes' : 'No']
 	];
-	// posting to the page's own address keeps the search and tab once the action is done
 	const action = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
 			update({ reset: false });
-	// a box saves on its own and the list stays put, so clicking it again is the undo
+	// no invalidate on success, so the row stays put and a second click undoes it
 	const toggle: SubmitFunction =
 		({ formElement }) =>
 		async ({ result, update }) => {
@@ -45,7 +44,6 @@
 			await update({ reset: false });
 		};
 	const submit = (event: Event) => (event.currentTarget as HTMLInputElement).form?.requestSubmit();
-	// one details pop-up for the whole list, filled in with whoever was clicked
 	let details: HTMLElement | undefined = $state();
 	let selectedId: string | null = $state(null);
 	const selected = $derived(data.people.find((person) => person.id === selectedId) ?? null);

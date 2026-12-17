@@ -13,6 +13,7 @@ import { noteActive } from '#lib/server/activity.ts';
 import { startSync } from '#lib/server/airtable.ts';
 import { fillSlackCreated } from '#lib/server/argus.ts';
 import { authCookies } from '#lib/server/cookies.ts';
+import { loginHost } from '#lib/server/hca.ts';
 import { allow, bucketOf } from '#lib/server/rate-limit.ts';
 import { findSession } from '#lib/server/sessions.ts';
 import { commentsConfigured, publicChannels } from '#lib/server/slack.ts';
@@ -92,7 +93,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (visit) {
 		const saved = cookies.get(ATTRIBUTION_COOKIE);
 		const next = nextAttribution(saved ? parseAttributionCookie(saved) : null, readAttribution(url.searchParams), () =>
-			firstVisitOf(request.headers.get('referer'), url)
+			firstVisitOf(request.headers.get('referer'), url, loginHost)
 		);
 		if (next) {
 			cookies.set(ATTRIBUTION_COOKIE, serializeAttribution(next), {

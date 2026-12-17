@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
 	firstVisitOf,
 	nextAttribution,
@@ -11,18 +11,27 @@ const url = new URL('https://explorables.hackclub.com/explore?tag=math');
 const now = new Date('2026-12-16T20:00:00Z');
 
 describe('attribution', () => {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(now);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	test('a first visit keeps the site that sent them, never our own, with where and when they landed', () => {
-		expect(firstVisitOf('https://chatgpt.com/', url, now)).toEqual({
+		expect(firstVisitOf('https://chatgpt.com/', url)).toEqual({
 			referrer: 'https://chatgpt.com/',
 			landing: '/explore?tag=math',
 			first_visit: '2026-12-16T20:00:00.000Z'
 		});
-		expect(firstVisitOf('https://explorables.hackclub.com/', url, now)).not.toHaveProperty('referrer');
-		expect(firstVisitOf('not a url', url, now)).not.toHaveProperty('referrer');
+		expect(firstVisitOf('https://explorables.hackclub.com/', url)).not.toHaveProperty('referrer');
+		expect(firstVisitOf('not a url', url)).not.toHaveProperty('referrer');
+		expect(firstVisitOf('https://auth.hackclub.com/', url, 'auth.hackclub.com')).not.toHaveProperty('referrer');
 	});
 
 	test('a tagged link replaces the campaign, but the first visit never changes', () => {
-		const first = firstVisitOf('https://app.slack.com/', url, now);
+		const first = firstVisitOf('https://app.slack.com/', url);
 		const visit = () => first;
 		expect(nextAttribution(null, {}, visit)).toEqual(first);
 		const saved = { ref: 'slack_announcement', ...first };

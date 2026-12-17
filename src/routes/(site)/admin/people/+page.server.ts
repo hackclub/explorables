@@ -30,7 +30,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const filter: PeopleFilter = show && Object.hasOwn(PEOPLE_FILTERS, show) ? (show as PeopleFilter) : 'all';
 	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
 	const page = Math.max(1, Math.min(10_000, Math.floor(Number(url.searchParams.get('page'))) || 1));
-	// one extra row says whether there's a next page
 	const found = [...(await peopleList(filter, query, page))];
 	return {
 		wide: true,

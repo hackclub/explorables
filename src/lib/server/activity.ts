@@ -6,7 +6,7 @@ const EVERY = 5 * 60 * 1000;
 let today = '';
 const written = new Map<string, number>();
 
-/** records when this login was last on the site and each Eastern day they were, touching the database at most every few minutes per person */
+/** sets users.last_active_at and the eastern user_days row, at most once per EVERY per person */
 export function noteActive(hcaSub: string) {
 	const now = Date.now();
 	const day = easternDay.format(now);

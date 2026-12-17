@@ -42,6 +42,7 @@ describe('where people came from', () => {
 		await arrive('gus', '/?ref=madeup', 'https://www.google.com/');
 		await arrive('hal', '/?ref=madeup');
 		await arrive('ike', '/', 'https://search.brave.com/search?q=explorables');
+		await arrive('jud', '/welcome', 'https://auth.hackclub.com/');
 		expect(await sourceOf('bob')).toMatchObject({ group: 'Hack Club', detail: 'slack_announcement' });
 		expect(await sourceOf('ann')).toMatchObject({ group: 'Hack Club', detail: 'announcements_email' });
 		expect(await sourceOf('cyd')).toMatchObject({ group: 'AI search', detail: 'chatgpt.com' });
@@ -51,6 +52,7 @@ describe('where people came from', () => {
 		expect(await sourceOf('gus')).toMatchObject({ group: 'Search', detail: 'google' });
 		expect(await sourceOf('hal')).toMatchObject({ group: 'Unknown', detail: null });
 		expect(await sourceOf('ike')).toMatchObject({ group: 'Search', detail: 'brave' });
+		expect(await sourceOf('jud')).toMatchObject({ group: 'Unknown', detail: null });
 	});
 
 	test("a tag we know beats an AI tool's utm, but not an AI tool that sent them", async () => {

@@ -26,6 +26,8 @@ export const hcaConfigured = () => Boolean(HACK_CLUB_AUTH_CLIENT_ID && HACK_CLUB
 
 let configPromise: Promise<oidc.Configuration> | null = null;
 
+export const loginHost = URL.canParse(HACK_CLUB_AUTH_ISSUER ?? '') ? new URL(HACK_CLUB_AUTH_ISSUER).host : undefined;
+
 const isLocalMock = (issuer: URL) =>
 	issuer.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(issuer.hostname);
 

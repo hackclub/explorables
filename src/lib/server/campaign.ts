@@ -1,6 +1,16 @@
 import { type AnyColumn, type SQL, sql } from 'drizzle-orm';
+import type { Attribution } from '#lib/attribution.ts';
 
-/** a link's ref and utm stay together: a row takes them only when it has none, so two links never mix */
+export const campaignOf = (a: Attribution) => ({
+	ref: a.ref,
+	utmSource: a.utm_source,
+	utmMedium: a.utm_medium,
+	utmCampaign: a.utm_campaign,
+	utmTerm: a.utm_term,
+	utmContent: a.utm_content
+});
+
+/** sets every campaign column from next only when all are null, so a row never mixes two links */
 export function fillCampaign<K extends string>(
 	current: Record<K, AnyColumn>,
 	next: Record<K, string | null | undefined>

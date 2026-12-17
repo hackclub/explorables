@@ -32,7 +32,6 @@ export const PROJECT_TABS = {
 } as const;
 export type ProjectTab = keyof typeof PROJECT_TABS;
 
-// people seen on the site in the last n + 1 Eastern days, today included
 const activeWithin = (interval: string) =>
 	sql`(select count(*) from users where not is_test and last_active_at > now() - ${interval}::interval)::int`;
 const activeOn = (daysAgo: number) =>

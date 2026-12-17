@@ -4,7 +4,7 @@ import postgres from 'postgres';
 import { type Attribution, firstVisitDate } from '#lib/attribution.ts';
 import { SHIPPING_FIELDS, type Shipping } from '#lib/signup-form.ts';
 import { NOT_USERNAME_CHARACTERS, usernameFormatProblem } from '#lib/username.ts';
-import { fillCampaign } from './campaign.ts';
+import { campaignOf, fillCampaign } from './campaign.ts';
 import { db } from './db/index.ts';
 import { type Person, type User, users } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
@@ -71,16 +71,8 @@ type Identity = Pick<
 	'sub' | 'slackId' | 'email' | 'givenName' | 'familyName' | 'birthdate' | 'verificationStatus' | 'yswsEligible'
 >;
 
-const campaignColumns = (a: Attribution) => ({
-	ref: a.ref,
-	utmSource: a.utm_source,
-	utmMedium: a.utm_medium,
-	utmCampaign: a.utm_campaign,
-	utmTerm: a.utm_term,
-	utmContent: a.utm_content
-});
 const attributionColumns = (a: Attribution) => ({
-	...campaignColumns(a),
+	...campaignOf(a),
 	firstReferrer: a.referrer,
 	firstLanding: a.landing,
 	firstVisitAt: firstVisitDate(a)
@@ -105,7 +97,7 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 					utmTerm: users.utmTerm,
 					utmContent: users.utmContent
 				},
-				campaignColumns(attribution)
+				campaignOf(attribution)
 			),
 			updatedAt: now
 		})
@@ -147,7 +139,7 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 				birthdate: sql`coalesce(excluded.birthdate, ${users.birthdate})`,
 				verificationStatus: sql`coalesce(excluded.verification_status, ${users.verificationStatus})`,
 				yswsEligible: sql`coalesce(excluded.ysws_eligible, ${users.yswsEligible})`,
-				// how they found us is kept from their first record, never added to later
+				// ref, utm and first visit are written only on insert or rsvp claim
 				updatedAt: new Date()
 			}
 		})

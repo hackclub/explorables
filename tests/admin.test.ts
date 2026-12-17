@@ -121,7 +121,6 @@ describe('/admin', () => {
 		await browser.post('/admin/people?/test', { id: rsvp.id });
 		expect((await findSignup(rsvp.id)).isTest).toBe(false);
 
-		// the forms post to the page's own address, so saving keeps the search and tab
 		const searched = await browser.get('/admin/people?show=welcomed&q=ada');
 		expect(searched.all('form[action="?show=welcomed&q=ada&/pioneer"]')).toHaveLength(1);
 		await browser.post('/admin/people?show=welcomed&q=ada&/pioneer', { id: ada.id, on: 'on' });
