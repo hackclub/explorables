@@ -190,12 +190,13 @@ describe('comments', () => {
 		expect((await ada.postJson(path, { text: 'hi', blocks: rich('hi') })).status).toBe(401);
 		expect((await connectSlack(ada, 'USOMEONE')).status).toBe(400);
 		expect((await connectSlack(ada, 'UADA')).location).toBe('/settings');
+		const invites = await slackCalls('conversations.invite');
+		expect(invites.filter((call) => call.args.channel === CHANNEL)).toMatchObject([{ args: { users: 'UADA' } }]);
 
 		const posted = await ada.postJson(path, { text: 'Love it', blocks: rich('Love it') });
 		expect(posted.status).toBe(200);
 		const [post] = await slackCalls('chat.postMessage');
 		expect(post).toMatchObject({ user: 'UADA', bot: false, args: { channel: CHANNEL, thread_ts: THREAD } });
-		expect(await slackCalls('conversations.invite')).toMatchObject([{ args: { users: 'UADA' } }]);
 		const page = await visitor.get(`/projects/${project.publicId}`);
 		expect(page.texts('.comment-text')).toEqual(['Love it']);
 		expect(page.all('.comment-name').map((a) => a.getAttribute('href'))).toEqual(['/users/ada']);
@@ -311,13 +312,21 @@ describe('comments', () => {
 	test("a bot that can't invite people fails the comment but keeps their Slack connected", async () => {
 		const project = await threaded();
 		const ada = await explorer('ada', 'UADA');
-		await connectSlack(ada, 'UADA');
 		await fetch(`${SLACK}/mock/invites?on=0`, { method: 'POST' });
+		expect((await connectSlack(ada, 'UADA')).location).toBe('/settings');
 		const path = `/projects/${project.publicId}/comments`;
 		expect((await ada.postJson(path, { text: 'hi', blocks: rich('hi') })).status).not.toBe(200);
 		expect((await ada.get(`/projects/${project.publicId}`)).texts('.explorables-comments button')).not.toContain(
 			'Connect Slack to comment'
 		);
+
+		const invitesTo = async () =>
+			(await slackCalls('conversations.invite')).filter((call) => call.args.channel === CHANNEL).length;
+		const failed = await invitesTo();
+		await fetch(`${SLACK}/mock/invites?on=1`, { method: 'POST' });
+		await connectSlack(ada, 'UADA');
+		await connectSlack(ada, 'UADA');
+		expect(await invitesTo()).toBe(failed + 1);
 	});
 
 	test('Slack replies, edits and deletions show on the page, under the account name if there is one', async () => {

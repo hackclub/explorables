@@ -204,6 +204,13 @@
       "when": 1797528745140,
       "tag": "0028_login_page_not_a_referrer",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797631851855,
+      "tag": "0029_channel_joins",
+      "breakpoints": true
     }
   ]
 }

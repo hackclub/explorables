@@ -12,6 +12,7 @@ import { findAccount } from '#lib/server/accounts.ts';
 import { noteActive } from '#lib/server/activity.ts';
 import { startSync } from '#lib/server/airtable.ts';
 import { fillSlackCreated } from '#lib/server/argus.ts';
+import { addToChannel } from '#lib/server/channels.ts';
 import { authCookies } from '#lib/server/cookies.ts';
 import { loginHost } from '#lib/server/hca.ts';
 import { allow, bucketOf } from '#lib/server/rate-limit.ts';
@@ -25,7 +26,8 @@ import {
 	PLATFORM,
 	R2_PUBLIC_URL,
 	RATE_LIMITS,
-	SLACK_API_URL
+	SLACK_API_URL,
+	SLACK_CHANNEL
 } from '$app/env/private';
 
 // only our hosts, since absolute URLs (link previews, the OIDC redirect URI) use the request host
@@ -116,7 +118,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 				const { hcaSub: sub, email, givenName, slackId, shipping } = session;
 				event.locals.user = { sub, email, givenName, slackId, shipping };
 				event.locals.account = await findAccount(sub);
-				noteActive(sub);
+				// a login, or a retry for a slack account that wasn't ready before
+				if (noteActive(sub)) void addToChannel(SLACK_CHANNEL, slackId);
 			} else {
 				cookies.delete(sessionCookie, { path: '/', secure });
 			}

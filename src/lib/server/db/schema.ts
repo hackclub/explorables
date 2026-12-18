@@ -300,6 +300,17 @@ export const slackAvatars = pgTable('slack_avatars', {
 	updatedAt: timestamptz('updated_at').notNull().defaultNow()
 });
 
+// everyone known to have been in a channel, so the bot never adds them to it again
+export const channelJoins = pgTable(
+	'channel_joins',
+	{
+		channel: text('channel').notNull(),
+		slackId: text('slack_id').notNull(),
+		joinedAt: timestamptz('joined_at').notNull().defaultNow()
+	},
+	(t) => [primaryKey({ columns: [t.channel, t.slackId] })]
+);
+
 // each time a project is shipped, with the review of that ship
 export const ships = pgTable(
 	'ships',

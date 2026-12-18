@@ -1,17 +1,12 @@
 import { error, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { requireAccount } from '#lib/server/accounts.ts';
+import { addToChannel } from '#lib/server/channels.ts';
 import { db } from '#lib/server/db/index.ts';
 import { users } from '#lib/server/db/schema.ts';
 import { safeNextPath } from '#lib/server/paths.ts';
+import { finishSlackConnect, SLACK_CONNECT_COOKIE, sealToken, slackTeamId } from '#lib/server/slack.ts';
 import { SLACK_COMMENTS_CHANNEL } from '$app/env/private';
-import {
-	addToChannel,
-	finishSlackConnect,
-	SLACK_CONNECT_COOKIE,
-	sealToken,
-	slackTeamId
-} from '#lib/server/slack.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, locals, cookies }) => {

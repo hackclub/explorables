@@ -1,14 +1,22 @@
 import { eq, isNotNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { projectAuthors, projects, ships, users, workshopSignups } from '../../src/lib/server/db/schema.ts';
+import {
+	channelJoins,
+	projectAuthors,
+	projects,
+	ships,
+	users,
+	workshopSignups
+} from '../../src/lib/server/db/schema.ts';
 import { newPublicId } from '../../src/lib/server/public-id.ts';
 import { rsvpOf } from '../../src/lib/server/rsvp.ts';
 
 const sql = postgres(process.env.DATABASE_URL ?? '', { max: 2, onnotice: () => {} });
 const db = drizzle(sql);
 
-export const resetDatabase = () => sql`truncate sessions, workshop_signups, users, projects, slack_users cascade`;
+export const resetDatabase = () =>
+	sql`truncate sessions, workshop_signups, users, projects, slack_users, channel_joins cascade`;
 
 export const PROJECT = 'https://studio.code.org/projects/weblab2/11111111-2222-4333-8444-555555555555';
 
@@ -157,3 +165,5 @@ export async function activeDays(email: string, expected: number) {
 	}
 	return rows.map((row) => row.day);
 }
+
+export const addJoin = (channel: string, slackId: string) => db.insert(channelJoins).values({ channel, slackId });
