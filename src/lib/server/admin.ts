@@ -38,6 +38,12 @@ const activeOn = (daysAgo: number) =>
 	sql`(select count(*) from user_days d join users u on u.id = d.user_id
 		where not u.is_test and d.day = (now() at time zone 'America/New_York')::date - ${daysAgo}::int)::int`;
 
+const TEAM_AUTHORS = sql`(
+	select pa.project_id, pa.user_id, (count(*) over (partition by pa.project_id))::int as size
+	from project_authors pa join projects p on p.id = pa.project_id join users u on u.id = pa.user_id
+	where p.example_by is null and not u.is_test
+) as authors`;
+
 export async function counts() {
 	const [row] = await db.execute<{
 		people: number;
@@ -46,6 +52,7 @@ export async function counts() {
 		welcomed: number;
 		pioneers: number;
 		teachers: number;
+		team_members: number;
 		active_day: number;
 		active_week: number;
 		active_month: number;
@@ -59,6 +66,7 @@ export async function counts() {
 			(select count(*) from users where not is_test and welcomed_at is not null)::int as welcomed,
 			(select count(*) from users where pioneer_at is not null)::int as pioneers,
 			(select count(*) from workshop_signups)::int as teachers,
+			(select count(distinct user_id) from ${TEAM_AUTHORS} where size > 1)::int as team_members,
 			${activeWithin('24 hours')} as active_day,
 			${activeWithin('7 days')} as active_week,
 			${activeWithin('30 days')} as active_month,
@@ -73,7 +81,13 @@ export async function counts() {
 			sql` union all `
 		)
 	);
-	return { ...row, projects: Object.fromEntries(tabs.map((t) => [t.tab, t.n])) as Record<ProjectTab, number> };
+	const teams = await db.execute<{ size: number; teams: number }>(sql`
+		select size, count(distinct project_id)::int as teams from ${TEAM_AUTHORS} where size > 1 group by size order by size`);
+	return {
+		...row,
+		projects: Object.fromEntries(tabs.map((t) => [t.tab, t.n])) as Record<ProjectTab, number>,
+		teams: [...teams]
+	};
 }
 
 // the utm values from whichever record first gave us their email, like credited_ref

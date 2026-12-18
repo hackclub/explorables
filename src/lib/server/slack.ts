@@ -78,6 +78,15 @@ export function openToken(sealed: string): string | null {
 	}
 }
 
+/** adds someone to a channel, logging what fails instead of throwing */
+export async function addToChannel(channel: string | undefined, slackId: string | null) {
+	if (!SLACK_BOT_TOKEN || !channel || !slackId) return;
+	await slack('conversations.invite', { channel, users: slackId }).catch((error) => {
+		if (error instanceof SlackError && error.code === 'already_in_channel') return;
+		console.error(`adding ${slackId} to ${channel} failed`, error);
+	});
+}
+
 let team: Promise<string> | null = null;
 /** the workspace the bot is in, which connected accounts must belong to */
 export function slackTeamId(): Promise<string> {

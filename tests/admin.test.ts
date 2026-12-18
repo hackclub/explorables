@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { Browser } from './helpers/browser.ts';
 import {
 	activeDays,
+	addAuthor,
 	addShip,
 	createProject,
 	createSignup,
@@ -36,11 +37,13 @@ describe('/admin', () => {
 	test('the overview counts people and projects, and where they came from', async () => {
 		await createSignup({ email: 'rsvp@example.com', ref: 'hourofai' });
 		await createSignup({ email: 'test@example.com', isTest: true });
-		// people are the RSVP, ada, and the admin's own login
+		// people are the RSVP, ada, bob, and the admin's own login
 		const ada = await createUser('ada', { email: 'ada@example.com', ref: 'hourofai' });
 		await createProject(ada.id, { approvedAt: null });
 		const shipped = await createProject(ada.id);
 		await addShip(shipped.id);
+		const bob = await createUser('bob', { email: 'bob@example.com' });
+		await addAuthor(shipped.id, bob.id);
 
 		const page = await (await admin()).get('/admin');
 		const count = (label: string) =>
@@ -53,8 +56,10 @@ describe('/admin', () => {
 			count("RSVP'd, never logged in"),
 			count('Finished welcome'),
 			count('Drafts'),
-			count('Awaiting review')
-		]).toEqual(['3', '1', '1', '1', '1']);
+			count('Awaiting review'),
+			count('Teams of 2'),
+			count('People on a team')
+		]).toEqual(['4', '1', '2', '1', '1', '1', '2']);
 		expect(page.texts('.admin-sources tbody tr')).toEqual(expect.arrayContaining(['CodeAI210', 'Hour of AI site210']));
 	});
 

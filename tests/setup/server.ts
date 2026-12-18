@@ -50,6 +50,7 @@ export default async function setup() {
 			SLACK_SIGNING_SECRET: MOCK_SLACK.signingSecret,
 			SLACK_CLIENT_ID: MOCK_SLACK.clientId,
 			SLACK_CLIENT_SECRET: MOCK_SLACK.clientSecret,
+			SLACK_CHANNEL: 'CTESTEXPLORABLES',
 			SLACK_COMMENTS_CHANNEL: 'CTESTCOMMENTS',
 			ARGUS_API_URL: `${slack.url}/argus`,
 			ARGUS_API_KEY: 'argus_mock_key'

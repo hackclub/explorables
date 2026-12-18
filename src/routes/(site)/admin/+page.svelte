@@ -78,6 +78,17 @@
 		</table>
 	</section>
 	<section>
+		<h2>Teams</h2>
+		<table class="admin-counts">
+			<tbody>
+				{#each n.teams as { size, teams } (size)}
+					<tr><th>Teams of {size}</th><td>{teams}</td></tr>
+				{/each}
+				<tr><th>People on a team</th><td>{n.team_members}</td></tr>
+			</tbody>
+		</table>
+	</section>
+	<section>
 		<h2>Teachers</h2>
 		<table class="admin-counts">
 			<tbody>

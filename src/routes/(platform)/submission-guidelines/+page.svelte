@@ -94,8 +94,9 @@
 	<section aria-labelledby="original">
 		<h2 id="original">Originality and AI</h2>
 		<p>
-			Your explorable should be your own idea and your own work. You may use AI to help you write code, but you should
-			understand how all of it works. These projects are not eligible:
+			Your explorable should be your own idea and your own work. You may use AI for up to about 30% of your code, but
+			you should understand how all of it works. Write all the text in your explorable yourself. These projects are not
+			eligible:
 		</p>
 		<ul>
 			<li>
@@ -103,7 +104,7 @@
 				you.
 			</li>
 			<li>Explorables that are too generic or shallow. Go deep into something you are curious about!</li>
-			<li>AI-generated images, art, or audio.</li>
+			<li>AI-generated writing, images, art, or audio.</li>
 			<li>
 				Explorables that simply follow tutorials without changes, or code entirely copied from someone else. You may
 				build on the <a href="/tutorial">tutorial</a>, but make it something new and unique to yourself.

@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { SLACK_CHANNEL } from '$app/env/private';
 import { and, DrizzleQueryError, eq, isNotNull, sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { type Attribution, firstVisitDate } from '#lib/attribution.ts';
@@ -8,6 +9,7 @@ import { campaignOf, fillCampaign } from './campaign.ts';
 import { db } from './db/index.ts';
 import { type Person, type User, users } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
+import { addToChannel } from './slack.ts';
 
 export const BIO_MAX = 500;
 export const LOCATION_MAX = 60;
@@ -154,7 +156,10 @@ export async function createAccount(identity: Identity, username: string, attrib
 		.set({ username, welcomedAt: new Date(), updatedAt: new Date() })
 		.where(and(eq(users.id, login.id), sql`${users.welcomedAt} is null`))
 		.returning();
-	return (user as User | undefined) ?? (await findAccount(identity.sub));
+	if (!user) return await findAccount(identity.sub);
+	// welcome doesn't wait on slack
+	void addToChannel(SLACK_CHANNEL, user.slackId);
+	return user as User;
 }
 
 export async function updateProfile(

@@ -130,7 +130,9 @@ export async function startMockSlack(port, { eventsUrl } = {}) {
 		'conversations.invite': (args) => {
 			if (!invites) return { error: 'missing_scope' };
 			const channel = args.get('channel');
-			members.set(channel, new Set([...(members.get(channel) ?? []), ...args.get('users').split(',')]));
+			const users = args.get('users').split(',');
+			if (users.every((user) => members.get(channel)?.has(user))) return { error: 'already_in_channel' };
+			members.set(channel, new Set([...(members.get(channel) ?? []), ...users]));
 			return { channel: { id: channel } };
 		},
 		'conversations.replies': (args) => {

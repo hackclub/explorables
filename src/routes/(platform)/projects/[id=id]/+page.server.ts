@@ -27,10 +27,13 @@ import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from 
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import { verifiedViewCount } from '#lib/server/views.ts';
 import { canShip as canShipAs, MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
-import { SHIPPING } from '$app/env/private';
+import { SHIPPING_OPENS } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 
-const canShip = (locals: App.Locals) => canShipAs(locals.account, locals.isAdmin, SHIPPING);
+const canShip = (locals: App.Locals) => canShipAs(locals.account, locals.isAdmin, SHIPPING_OPENS);
+const notYet = SHIPPING_OPENS
+	? `Shipping opens ${SHIPPING_OPENS.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' })}.`
+	: 'Shipping is coming soon.';
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
@@ -51,6 +54,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		mine,
 		canEdit,
 		canShip: canShip(locals),
+		notYet,
 		suggestions: canEdit ? await tagSuggestions() : [],
 		team: code
 			? {
@@ -129,7 +133,7 @@ export const actions: Actions = {
 	ship: async ({ locals, url, params }) => {
 		const account = requireAccount(locals, url);
 		const project = await loadOwnProject(params.id, account, locals.isAdmin);
-		if (!canShip(locals)) return fail(403, { shipProblem: 'Shipping is coming soon.' });
+		if (!canShip(locals)) return fail(403, { shipProblem: notYet });
 		if (!project.thumbnailUrl || !project.playUrl || !project.sourceUrl) {
 			return fail(400, { shipProblem: 'Add a play link, source link, and thumbnail before shipping.' });
 		}

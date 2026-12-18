@@ -39,6 +39,10 @@ export const variables = defineEnvVars({
 		description: "The Slack app's client secret. Also encrypts the saved Slack tokens.",
 		schema: optional
 	},
+	SLACK_CHANNEL: {
+		description: 'ID of the channel everyone is added to when they finish /welcome (C...).',
+		schema: optional
+	},
 	SLACK_COMMENTS_CHANNEL: {
 		description: 'ID of the channel that holds a thread per shipped project (C...).',
 		schema: optional
@@ -74,9 +78,15 @@ export const variables = defineEnvVars({
 		description: "Set to 'open' at launch (until then only admins see Explore, projects, profiles and prizes).",
 		schema: (value) => value?.trim() === 'open'
 	},
-	SHIPPING: {
-		description: "Set to 'open' to let everyone ship (until then only pioneers and admins can).",
-		schema: (value) => value?.trim() === 'open'
+	SHIPPING_OPENS: {
+		description:
+			'When everyone can ship, as an ISO time like 2026-12-21T05:00:00Z (before it, or unset, only pioneers and admins can).',
+		schema: (value) => {
+			const time = optional(value);
+			if (!time) return undefined;
+			if (Number.isNaN(Date.parse(time))) throw new Error(`SHIPPING_OPENS isn't a time: ${time}`);
+			return new Date(time);
+		}
 	},
 	RATE_LIMITS: {
 		description: "Set to 'off' to turn off the per-address limits on signups and searches (tests do).",

@@ -318,7 +318,7 @@
 													<p class="ship-sent-back"><strong>Sent back:</strong> {project.ship.reason}</p>
 												{/if}
 												{#if !data.canShip}
-													<p class="step-note">Shipping is coming soon.</p>
+													<p class="step-note">{data.notYet}</p>
 												{:else}
 													<ShipDialog {project} label={project.ship ? 'Ship again' : 'Ship it!'} />
 												{/if}
@@ -394,7 +394,7 @@
 								{#if !open}
 									{#if step.key === 'ship'}
 										{#if project.ship && !project.ship.decision}<p class="step-note">Waiting for review.</p>
-										{:else if !data.canShip}<p class="step-note">Shipping is coming soon.</p>{/if}
+										{:else if !data.canShip}<p class="step-note">{data.notYet}</p>{/if}
 									{:else if step.key === 'build' && !step.done}
 										<a class="platform-button platform-button--small platform-button--quiet step-open" href="/tutorial">
 											Try the tutorial

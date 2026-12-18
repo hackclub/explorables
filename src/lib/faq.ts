@@ -3,8 +3,8 @@ export const QUESTIONS: { question: string; answer: string[] }[] = [
 	{
 		question: 'What role does AI play in this challenge?',
 		answer: [
-			'You may use AI-assisted programming to develop your explorable, but it should not be made entirely with AI. You should know what each line of your code does!',
-			'AI-generated assets such as images and audio are not allowed in your explorable.'
+			'You may use AI for up to about 30% of your code, but you should know what each line does!',
+			'Write all the text in your explorable yourself. AI-generated writing, images, and audio are not allowed.'
 		]
 	},
 	{

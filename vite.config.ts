@@ -19,7 +19,7 @@ if (process.env.VITEST) {
 	process.env.HACK_CLUB_AUTH_ISSUER = '';
 	process.env.EXTRA_HOSTS = '';
 	process.env.IP_ENCRYPTION_KEY = 'test-only-ip-encryption-key-0123456789';
-	process.env.SHIPPING = '';
+	process.env.SHIPPING_OPENS = '';
 	process.env.RATE_LIMITS = 'off';
 	process.env.AIRTABLE_TOKEN = '';
 	process.env.AIRTABLE_BASE_ID = '';
@@ -29,6 +29,7 @@ if (process.env.VITEST) {
 		'SIGNING_SECRET',
 		'CLIENT_ID',
 		'CLIENT_SECRET',
+		'CHANNEL',
 		'COMMENTS_CHANNEL',
 		'API_URL',
 		'SESSION_TOKEN',

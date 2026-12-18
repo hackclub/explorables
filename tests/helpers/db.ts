@@ -89,6 +89,8 @@ export async function createProject(authorId: string, overrides?: Partial<typeof
 	return project;
 }
 
+export const addAuthor = (projectId: number, userId: string) => db.insert(projectAuthors).values({ projectId, userId });
+
 export async function addShip(projectId: number, overrides?: Partial<typeof ships.$inferInsert>) {
 	const [ship] = await db
 		.insert(ships)
