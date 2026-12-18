@@ -1,4 +1,4 @@
-FROM node:26-slim AS base
+FROM node:26.15.1-slim AS base
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # node 25+ ships without corepack
@@ -16,7 +16,7 @@ RUN --mount=type=cache,id=explorables-imagetools,target=/app/node_modules/.cache
 FROM base AS prod-deps
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
-FROM node:26-slim
+FROM node:26.15.1-slim
 WORKDIR /app
 # behind one https proxy that puts the client address in X-Forwarded-For
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321 ADDRESS_HEADER=x-forwarded-for XFF_DEPTH=1
