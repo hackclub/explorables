@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EasternTime from '#lib/components/EasternTime.svelte';
 	import '#lib/slack/styles/tokens.css';
 	import '#lib/slack/styles/renderer.css';
 	import BioField from '#lib/platform/BioField.svelte';
@@ -227,6 +228,33 @@
 			projects={data.favorites}
 			empty="No favorites yet."
 		/>
+		{#if data.every}
+			<section class="every" aria-labelledby="every-heading">
+				<h2 id="every-heading" class="platform-row-title">Every project{count(data.every)}</h2>
+				{#if data.every.length}
+					<ul class="every-list">
+						{#each data.every as project (project.publicId)}
+							<li>
+								<p class="every-title">
+									<a href="/projects/{project.publicId}?review=true">{project.title}</a>
+									<span>{project.status}</span>
+								</p>
+								<ol class="every-history">
+									{#each project.history as event, i (i)}
+										<li>
+											{event.label}{event.detail ? ` (${event.detail})` : ''}
+											<span><EasternTime at={event.at} /></span>
+										</li>
+									{/each}
+								</ol>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p>None.</p>
+				{/if}
+			</section>
+		{/if}
 	</div>
 </div>
 
@@ -364,6 +392,39 @@
 		grid-template-columns: 1fr 1.35fr 1fr;
 		gap: 1.25rem;
 		padding-top: 3rem;
+	}
+	.every-list {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.every-list > li {
+		padding: 0.6rem 0.9rem;
+		border-radius: var(--radius);
+		background: #fff;
+	}
+	.every-title {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		margin: 0 0 0.3rem;
+		font-weight: 700;
+	}
+	.every-title span,
+	.every-history span {
+		color: rgb(0 0 0 / 55%);
+		font-weight: 400;
+	}
+	.every-history {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem 1rem;
+		margin: 0;
+		padding: 0;
+		font-size: 0.875rem;
+		list-style: none;
 	}
 	.box {
 		display: flex;

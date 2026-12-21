@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import EasternTime from '#lib/components/EasternTime.svelte';
 	import Head from '#lib/components/Head.svelte';
+	import { actionWith, linkWith } from '#lib/links.ts';
 	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
 
@@ -29,7 +30,7 @@
 		],
 		['New to Hack Club', raw.newToHackClub === null ? null : raw.newToHackClub ? 'Yes' : 'No']
 	];
-	const action = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
+	const action = (name: string) => actionWith(page.url, name);
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
@@ -52,12 +53,7 @@
 		await tick();
 		details?.showPopover();
 	}
-	const pageLink = (n: number) => {
-		const query = new URLSearchParams(page.url.search);
-		if (n > 1) query.set('page', String(n));
-		else query.delete('page');
-		return `?${query}`;
-	};
+	const pageLink = (n: number) => linkWith(page.url, { page: n > 1 ? String(n) : null });
 	// saving closes the pop-up, leaving the new source as text
 	const closeAfter: SubmitFunction =
 		({ formElement }) =>
@@ -77,7 +73,7 @@
 <nav class="admin-tabs" aria-label="People">
 	{#each data.filters as filter (filter.key)}
 		<a
-			href="?show={filter.key}{data.query ? `&q=${encodeURIComponent(data.query)}` : ''}"
+			href={linkWith(page.url, { show: filter.key, page: null })}
 			aria-current={data.filter === filter.key ? 'page' : undefined}
 		>
 			{filter.label}

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import ArrowIcon from '#lib/components/ArrowIcon.svelte';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { applyAction, enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import Head from '#lib/components/Head.svelte';
 	import AdminMenu from '#lib/platform/AdminMenu.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
@@ -10,17 +11,18 @@
 	import InlineEdit, { openEditor } from '#lib/platform/InlineEdit.svelte';
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
+	import ReviewBar from '#lib/platform/ReviewBar.svelte';
 	import ShipDialog from '#lib/platform/ShipDialog.svelte';
 	import TagPicker from '#lib/platform/TagPicker.svelte';
 	import { previewThumbnail } from '#lib/platform/thumbnail.ts';
 	import { CONTRIBUTION_MAX, PROJECT_MAX } from '#lib/project-form.ts';
-	import { MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
 	import { SUBMISSION_FIELDS } from '#lib/submission-fields.ts';
 	import check from '#lib/assets/images/platform/icon-check.svg?raw';
 	import eye from '#lib/assets/images/platform/icon-eye.svg?raw';
 	import heart from '#lib/assets/images/platform/icon-heart.svg?raw';
 	import star from '#lib/assets/images/platform/icon-star.svg?raw';
 	import { inlineSvg } from '#lib/inline-svg.ts';
+	import { linkWith } from '#lib/links.ts';
 	import { burst, HEART_PATH, STAR_PATH } from '#lib/particles.ts';
 	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
@@ -152,6 +154,16 @@
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
+	let mounted = false;
+	onMount(() => {
+		mounted = true;
+	});
+	// the button that opens it sits below it, so it can open above the screen
+	const revealBar = (bar: HTMLElement) => {
+		if (!mounted) return;
+		const frame = requestAnimationFrame(() => bar.querySelector('.review-head')?.scrollIntoView({ block: 'nearest' }));
+		return () => cancelAnimationFrame(frame);
+	};
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
@@ -350,6 +362,25 @@
 		</div>
 	{/if}
 </div>
+
+{#if data.review}
+	<div {@attach revealBar}>
+		{#key project.id}
+			<ReviewBar
+				review={data.review}
+				title={project.title}
+				playUrl={project.playUrl}
+				sourceUrl={project.sourceUrl}
+				ship={project.ship}
+				authors={project.authors.map((author) => ({
+					username: author.username,
+					contribution: project.contributions.find((c) => c.userId === author.id)?.text ?? null
+				}))}
+				problem={{ flag: form?.flagProblem, review: form?.review, undo: form?.undoProblem }}
+			/>
+		{/key}
+	</div>
+{/if}
 
 <div class="project platform-page-width">
 	<div class="project-main">
@@ -688,39 +719,13 @@
 				{/snippet}
 			</InlineEdit>
 			{#if data.isAdmin}
-				<AdminMenu open={Boolean(form?.recheck || form?.slack || form?.review)}>
-					{#if project.ship?.hoursSpent != null}
-						<p>{project.ship.hoursSpent} hours spent</p>
-						<p class="admin-ship-text">AI: {project.ship.aiDeclaration}</p>
-						{#if project.ship.comments}<p class="admin-ship-text">Comments: {project.ship.comments}</p>{/if}
-					{/if}
-					{#if project.authors.length > 1}
-						{#each project.authors as author (author.id)}
-							<p class="admin-ship-text">
-								{author.username}: {project.contributions.find((c) => c.userId === author.id)?.text ?? 'no answer yet'}
-							</p>
-						{/each}
-					{/if}
-					{#if project.ship?.decision === 'approved'}
-						<p>Approved: {project.ship.tokens} tokens, {project.ship.minutes} minutes</p>
-					{:else if project.ship?.decision === 'sent_back'}
-						<p>Sent back: {project.ship.reason}</p>
-					{:else if project.ship}
-						<form class="review-form" method="post" action="?/review" use:enhance={keep}>
-							<input type="hidden" name="decision" value="approved" />
-							<label>Minutes spent <input name="minutes" type="number" min="0" max={MINUTES_MAX} required /></label>
-							<label>Tokens <input name="tokens" type="number" min="0" max={TOKENS_MAX} value="1" required /></label>
-							<button class="review-button">Approve</button>
-						</form>
-						<form class="review-form" method="post" action="?/review" use:enhance={keep}>
-							<input type="hidden" name="decision" value="sent_back" />
-							<label>
-								Why, shown to them <textarea name="reason" maxlength={REASON_MAX} rows="3" required></textarea>
-							</label>
-							<button class="review-button">Send back</button>
-						</form>
-						{#if form?.review}<p role="alert">{form.review}</p>{/if}
-					{/if}
+				<AdminMenu open={Boolean(form?.recheck || form?.slack)}>
+					{#if !data.review}<a href={linkWith(page.url, { review: 'true' })} data-sveltekit-reset="false">
+							Review
+						</a>{/if}
+					<a href={linkWith(page.url, { edit: data.editing ? null : 'true' })} data-sveltekit-reset="false">
+						{data.editing ? 'Stop editing' : 'Edit'}
+					</a>
 					{#if data.verifiedViews !== null}
 						<p>{data.verifiedViews} logged-in {data.verifiedViews === 1 ? 'viewer' : 'viewers'}</p>
 					{/if}
@@ -758,39 +763,8 @@
 	.project-top {
 		padding-bottom: 1.5rem;
 	}
-	.ship-sent-back,
-	.admin-ship-text {
+	.ship-sent-back {
 		white-space: pre-line;
-	}
-	.review-form {
-		display: grid;
-		gap: 0.35rem;
-		padding: 0.5rem 0.75rem;
-	}
-	.review-form + .review-form {
-		border-top: 1px solid #c4dcef;
-	}
-	.review-form label {
-		display: grid;
-		gap: 0.15rem;
-		margin: 0;
-		font-size: 0.875rem;
-		font-weight: 700;
-	}
-	.review-form :is(input, textarea),
-	.review-form .review-button {
-		width: 100%;
-		padding: 0.3rem 0.5rem;
-		border: 1px solid #8aa3bd;
-		border-radius: 0.4rem;
-		background: #fff;
-		font: inherit;
-		font-size: 0.875rem;
-		font-weight: 400;
-	}
-	.review-form .review-button {
-		font-weight: 700;
-		text-align: center;
 	}
 	.approved-note {
 		margin: 0.25rem 0 1rem;

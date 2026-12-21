@@ -1,61 +1,41 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import PopMenu from './PopMenu.svelte';
 
 	let { open = false, children }: { open?: boolean; children: Snippet } = $props();
 </script>
 
-<details class="admin" {open}>
-	<summary>Admin</summary>
-	<div class="admin-menu">{@render children()}</div>
-</details>
+<div class="admin">
+	<PopMenu label="Admin" {open}>
+		<div class="admin-menu">{@render children()}</div>
+	</PopMenu>
+</div>
 
 <style>
 	.admin {
-		position: relative;
 		justify-self: end;
 	}
-	.admin summary {
-		padding: 0.35rem 0.8rem;
-		border-radius: 999px;
-		background: var(--ink);
-		color: #fff;
-		font-size: 0.875rem;
-		font-weight: 700;
-		list-style: none;
-		cursor: pointer;
-	}
-	.admin summary::-webkit-details-marker {
-		display: none;
-	}
 	.admin-menu {
-		position: absolute;
-		z-index: 5;
-		top: calc(100% + 0.4rem);
-		right: 0;
 		display: grid;
-		width: max-content;
-		max-width: 16rem;
-		padding: 0.5rem;
-		border: 2px solid var(--ink);
-		border-radius: var(--radius);
-		background: #fff;
-		box-shadow: 6px 6px 0 var(--navy);
 	}
 	.admin-menu :global(form) {
 		margin: 0;
 	}
-	.admin-menu :global(button) {
+	.admin-menu :global(:is(button, a)) {
+		display: block;
 		width: 100%;
 		padding: 0.5rem 0.75rem;
 		border: 0;
 		border-radius: 0.5rem;
 		background: none;
 		font: inherit;
+		color: inherit;
 		font-weight: 700;
 		text-align: left;
+		text-decoration: none;
 		cursor: pointer;
 	}
-	.admin-menu :global(button:hover) {
+	.admin-menu :global(:is(button, a):hover) {
 		background: var(--light-blue);
 	}
 	.admin-menu :global(p) {

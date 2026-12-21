@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { normalizeFlag, REVIEW_NOTE_MAX } from '#lib/flags.ts';
 import {
 	CONTRIBUTION_MAX,
 	PROJECT_MAX,
@@ -7,7 +8,19 @@ import {
 	validateProject
 } from '#lib/project-form.ts';
 import { requireAccount } from '#lib/server/accounts.ts';
+import { projectNeighbors, readProjectFilters } from '#lib/server/admin.ts';
 import { listComments, postThread, resyncComments } from '#lib/server/comments.ts';
+import {
+	addFlag,
+	flagsInUse,
+	histories,
+	otherShips,
+	projectFlagsOf,
+	removeFlag,
+	reviewNoteOf,
+	setReviewNote,
+	shipHackatime
+} from '#lib/server/flags.ts';
 import {
 	canEditProject,
 	embeddable,
@@ -18,6 +31,7 @@ import {
 } from '#lib/server/project-actions.ts';
 import {
 	clearThumbnail,
+	type FullProject,
 	getProject,
 	isAuthor,
 	missingContributions,
@@ -28,6 +42,7 @@ import {
 	shipProject,
 	similarProjects,
 	tagSuggestions,
+	undoSendBack,
 	updateProject
 } from '#lib/server/projects.ts';
 import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
@@ -47,7 +62,9 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const project = await getProject(params.id, locals.account?.id ?? null);
 	const mine = Boolean(project && isAuthor(project, locals.account?.id));
 	if (!project || (!project.approvedAt && !mine && !locals.isAdmin)) error(404, 'No explorable here.');
-	const canEdit = canEditProject(project, locals.account, locals.isAdmin);
+	// admins get edit controls on others' projects only in edit mode
+	const editing = locals.isAdmin && url.searchParams.has('edit');
+	const canEdit = canEditProject(project, locals.account, editing);
 	const code = mine && !project.approvedAt ? await inviteCodeFor(project.id) : null;
 	const team = project.authors.length > 1;
 	return {
@@ -55,6 +72,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			...project,
 			// teammates don't see each other's
 			contributions: locals.isAdmin ? project.contributions : [],
+			ship: mine || locals.isAdmin ? project.ship : null,
 			approvedAt: project.approvedAt?.toISOString() ?? null,
 			createdAt: undefined,
 			slackChannel: undefined,
@@ -78,9 +96,11 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			? {
 					invite: `${url.origin}/join/${code}`,
 					max: TEAM_MAX,
-					madeIt: project.createdBy === locals.account?.id || locals.isAdmin
+					madeIt: project.createdBy === locals.account?.id || editing
 				}
 			: null,
+		editing,
+		review: locals.isAdmin && url.searchParams.has('review') ? await reviewData(project, url) : null,
 		similar: project.approvedAt ? await similarProjects(project.id, project.tags) : [],
 		comments: project.slackThreadTs ? await listComments(project.id, locals.account?.slackId ?? null) : null,
 		slack: {
@@ -93,6 +113,34 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		}
 	};
 };
+
+async function reviewData(project: FullProject, url: URL) {
+	const filters = readProjectFilters(url.searchParams);
+	const [flags, flagSuggestions, others, nav, hackatime, note, history] = await Promise.all([
+		projectFlagsOf(project.id),
+		flagsInUse(),
+		otherShips(project.id),
+		projectNeighbors(project.publicId, filters),
+		project.ship ? shipHackatime(project.ship.id) : null,
+		reviewNoteOf(project.id),
+		histories([project.id])
+	]);
+	return {
+		flags,
+		flagSuggestions: [...flagSuggestions],
+		note,
+		history: history.get(project.id) ?? [],
+		others: others.map((ship) => ({
+			publicId: ship.public_id,
+			title: ship.title,
+			at: new Date(ship.at).toISOString(),
+			hoursSpent: ship.hours_spent,
+			decision: ship.decision
+		})),
+		hackatime,
+		nav
+	};
+}
 
 async function react(kind: 'like' | 'favorite', { request, locals, url, params }: Parameters<Actions[string]>[0]) {
 	const account = requireAccount(locals, url);
@@ -222,6 +270,13 @@ export const actions: Actions = {
 			url.origin
 		);
 	},
+	undoSendBack: async ({ locals, params }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		const project = await getProject(params.id, null);
+		const undone = project?.ship && (await undoSendBack(project.ship.id));
+		if (!undone) return fail(400, { undoProblem: 'Nothing to undo.' });
+		if (undone.undeleted) return { undoProblem: "It's back in review, but the DM couldn't be deleted." };
+	},
 	resetInvite: async ({ locals, url, params }) => {
 		const account = requireAccount(locals, url);
 		const project = await loadOwnProject(params.id, account, locals.isAdmin);
@@ -244,6 +299,32 @@ export const actions: Actions = {
 		const result = await removeFromTeam(project.id, member);
 		if (result === 'creator') return fail(400, { team: "They made it, so they can't be removed." });
 		if (result === 'shipped') return fail(400, { team: 'It already shipped.' });
+	},
+	flag: async ({ request, locals, params }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		if (!locals.account) return fail(400, { flagProblem: 'Pick a username first.' });
+		const project = await getProject(params.id, null);
+		if (!project) error(404, 'No explorable here.');
+		const flag = normalizeFlag(String((await request.formData()).get('flag') ?? ''));
+		if (!flag) return fail(400, { flagProblem: 'Type a flag.' });
+		await addFlag(project.id, locals.account.id, flag);
+	},
+	note: async ({ request, locals, params }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		if (!locals.account) return fail(400, { flagProblem: 'Pick a username first.' });
+		const project = await getProject(params.id, null);
+		if (!project) error(404, 'No explorable here.');
+		const text = String((await request.formData()).get('note') ?? '')
+			.replace(/\r\n/g, '\n')
+			.trim()
+			.slice(0, REVIEW_NOTE_MAX);
+		await setReviewNote(project.id, locals.account.id, text);
+	},
+	unflag: async ({ request, locals, params }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		const project = await getProject(params.id, null);
+		if (!project) error(404, 'No explorable here.');
+		await removeFlag(project.id, Number((await request.formData()).get('id')));
 	},
 	recheck: async ({ locals, params, url }) => {
 		if (!locals.isAdmin) error(403, 'Admins only.');

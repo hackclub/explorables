@@ -16,6 +16,7 @@ import {
 	readRichText,
 	renderSlackText
 } from '#lib/server/comments.ts';
+import { everyProjectOf } from '#lib/server/flags.ts';
 import { activityOf, favoritesOf, projectsBy } from '#lib/server/projects.ts';
 import { SLACK_ID } from '#lib/username.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -30,11 +31,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (!user) error(404, 'No explorer by that name.');
 	if (user.username !== params.username) redirect(301, `/users/${user.username}`);
 	const mine = locals.account?.id === user.id;
-	const [projects, favorites, activity, bio] = await Promise.all([
+	const [projects, favorites, activity, bio, every] = await Promise.all([
 		projectsBy(user.id, { drafts: mine }),
 		favoritesOf(user.id),
 		activityOf(user.id),
-		user.bio ? renderSlackText([{ text: user.bio, blocks: user.bioBlocks }], locals.account?.slackId ?? null) : null
+		user.bio ? renderSlackText([{ text: user.bio, blocks: user.bioBlocks }], locals.account?.slackId ?? null) : null,
+		locals.isAdmin ? everyProjectOf(user.id) : null
 	]);
 	const approved = mine ? await projectsBy(user.id, { drafts: false }) : projects;
 	const featured = approved.find((p) => p.id === user.featuredProjectId) ?? approved[0] ?? null;
@@ -52,6 +54,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		},
 		mine,
 		pioneer: locals.isAdmin ? Boolean(user.pioneerAt) : null,
+		every,
 		projects,
 		favorites,
 		featured,

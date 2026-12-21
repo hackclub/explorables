@@ -95,15 +95,10 @@ describe('/admin', () => {
 		await addShip(done.id, { decision: 'approved', tokens: 3, reviewedAt: new Date() });
 
 		const browser = await admin();
-		expect((await browser.get('/admin/projects')).texts('.admin-projects tbody td:first-child')).toEqual([
-			'Sooner',
-			'Later'
-		]);
-		expect((await browser.get('/admin/projects?show=drafts')).texts('.admin-projects tbody td:first-child')).toEqual([
-			'Draft'
-		]);
+		expect((await browser.get('/admin/projects')).texts('.review-title')).toEqual(['Sooner', 'Later']);
+		expect((await browser.get('/admin/projects?show=drafts')).texts('.review-title')).toEqual(['Draft']);
 		const reviewed = await browser.get('/admin/projects?show=reviewed');
-		expect(reviewed.texts('.admin-projects tbody td:last-child')).toEqual(['3 tokens']);
+		expect(reviewed.texts('.review-meta')[0]).toContain('3 tokens');
 	});
 
 	test('people can be found, marked as tests, made pioneers, and given a source by hand', async () => {
@@ -150,10 +145,10 @@ describe('/admin', () => {
 		const browser = await admin();
 		const first = await browser.get('/admin/people?show=rsvps');
 		expect(first.all('.admin-people tbody tr')).toHaveLength(100);
-		expect(first.all('.admin-pages a[href="?show=rsvps&page=2"]')).toHaveLength(1);
+		expect(first.all('.admin-pages a[href="/admin/people?show=rsvps&page=2"]')).toHaveLength(1);
 		const second = await browser.get('/admin/people?show=rsvps&page=2');
 		expect(second.all('.admin-people tbody tr')).toHaveLength(1);
-		expect(second.all('.admin-pages a[href="?show=rsvps"]')).toHaveLength(1);
+		expect(second.all('.admin-pages a[href="/admin/people?show=rsvps"]')).toHaveLength(1);
 	});
 
 	test('an admin can log someone out of every device', async () => {

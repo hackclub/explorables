@@ -9,7 +9,7 @@ const looking = new Map<string, Promise<string | null>>();
 // ids Slack didn't know, so a junk url can't keep asking
 const unknown = new Map<string, number>();
 
-/** a Slack user's 72px profile picture, looked up at most daily, or null if it can't be had */
+/** a Slack user's profile picture, 512px when there is one, looked up at most daily, or null if it can't be had */
 export async function avatarUrl(slackId: string): Promise<string | null> {
 	const [row] = await db.select().from(slackAvatars).where(eq(slackAvatars.slackId, slackId));
 	if (row && Date.now() - row.updatedAt.getTime() < DAY) return row.url;
@@ -24,10 +24,13 @@ export async function avatarUrl(slackId: string): Promise<string | null> {
 
 async function lookUp(slackId: string) {
 	try {
-		const { user } = await slack<{ user: { profile?: { image_72?: string; image_48?: string } } }>('users.info', {
-			user: slackId
-		});
-		const url = user.profile?.image_72 ?? user.profile?.image_48;
+		const { user } = await slack<{ user: { profile?: { image_512?: string; image_192?: string; image_72?: string } } }>(
+			'users.info',
+			{
+				user: slackId
+			}
+		);
+		const url = user.profile?.image_512 ?? user.profile?.image_192 ?? user.profile?.image_72;
 		if (!url) return null;
 		await db
 			.insert(slackAvatars)

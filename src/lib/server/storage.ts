@@ -77,6 +77,13 @@ export async function toJpeg(bytes: Uint8Array) {
 	);
 }
 
+/** a webp big enough for the profile page's avatar at 2x */
+export async function toAvatar(bytes: ArrayBuffer): Promise<ArrayBuffer> {
+	const { default: sharp } = await import('sharp');
+	const image = await sharp(bytes).resize(288, 288, { withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
+	return new Uint8Array(image).buffer;
+}
+
 export const objectUrl = (key: string) => (r2 ? `${r2.publicUrl}/${key}` : `/uploads/${key}`);
 
 export async function readLocalObject(key: string): Promise<Uint8Array | null> {

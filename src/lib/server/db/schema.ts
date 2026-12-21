@@ -317,6 +317,8 @@ export const channelJoins = pgTable(
 );
 
 // each time a project is shipped, with the review of that ship
+export type SlackMessageRef = { channel: string; ts: string };
+
 export const ships = pgTable(
 	'ships',
 	{
@@ -336,10 +338,43 @@ export const ships = pgTable(
 		reason: text('reason'),
 		reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
 		reviewedAt: timestamptz('reviewed_at'),
+		/** the dms that said it was sent back, deleted if that's undone */
+		sentBackDms: jsonb('sent_back_dms').$type<SlackMessageRef[]>(),
+		// hackatime time on the matched projects from the challenge's start to this ship
+		hackatimeProjects: text('hackatime_projects').array(),
+		hackatimeSeconds: integer('hackatime_seconds'),
+		hackatimeAt: timestamptz('hackatime_at'),
 		createdAt: timestamptz('created_at').notNull().defaultNow()
 	},
 	(t) => [index('ships_project').on(t.projectId, t.createdAt)]
 );
+
+/** reviewers' labels on a project, seen only by admins */
+export const projectFlags = pgTable(
+	'project_flags',
+	{
+		id: serial('id').primaryKey(),
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		flag: text('flag').notNull(),
+		note: text('note'),
+		setBy: uuid('set_by').references(() => users.id, { onDelete: 'set null' }),
+		byClaude: boolean('by_claude').notNull().default(false),
+		createdAt: timestamptz('created_at').notNull().defaultNow()
+	},
+	(t) => [index('project_flags_project').on(t.projectId), index('project_flags_flag').on(t.flag)]
+);
+
+/** reviewers' free-form notes on a project, seen only by admins */
+export const reviewNotes = pgTable('review_notes', {
+	projectId: integer('project_id')
+		.primaryKey()
+		.references(() => projects.id, { onDelete: 'cascade' }),
+	text: text('text').notNull(),
+	updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+	updatedAt: timestamptz('updated_at').notNull().defaultNow()
+});
 
 export const prizeClaims = pgTable(
 	'prize_claims',
@@ -369,6 +404,7 @@ export type Person = typeof users.$inferSelect;
 export type User = Person & { username: string; welcomedAt: Date };
 export type Project = typeof projects.$inferSelect;
 export type Ship = typeof ships.$inferSelect;
+export type ProjectFlag = typeof projectFlags.$inferSelect;
 
 // every Eastern day someone logged in was on the site
 export const userDays = pgTable(

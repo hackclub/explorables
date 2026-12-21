@@ -1,10 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { type ProjectValues, STARTER_TAGS } from '#lib/project-form.ts';
+import { dev } from '$app/env';
+import { SLACK_BOT_TOKEN, SLACK_COMMENTS_CHANNEL } from '$app/env/private';
 import { postThread } from './comments.ts';
 import { db } from './db/index.ts';
-import { favorites, likes, projectAuthors, projects, type Ship, ships } from './db/schema.ts';
+import { favorites, likes, projectAuthors, projects, type Ship, type SlackMessageRef, ships } from './db/schema.ts';
 import { newPublicId } from './public-id.ts';
+import { SlackError, slack } from './slack.ts';
 import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpeg } from './storage.ts';
 import { VIEW_COUNT } from './views.ts';
 
@@ -350,7 +353,74 @@ export async function reviewShip(shipId: number, review: Review, reviewerId: str
 		return rows[0];
 	});
 	if (reviewed && review.decision === 'approved') await postThread(reviewed.projectId, origin);
+	if (reviewed && review.decision === 'sent_back')
+		await tellSentBack(shipId, reviewed.projectId, review.reason, origin);
 	return Boolean(reviewed);
+}
+
+const slackEscape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** dms each author the reason, never throwing. in dev they go to the comments channel instead, since the database can hold real people */
+async function tellSentBack(shipId: number, projectId: number, reason: string, origin: string) {
+	if (!SLACK_BOT_TOKEN || (dev && !SLACK_COMMENTS_CHANNEL)) return;
+	const rows = await db
+		.execute<{ title: string; public_id: string; slack_id: string; username: string }>(sql`
+			select p.title, p.public_id, u.slack_id, u.username from projects p
+			join project_authors pa on pa.project_id = p.id join users u on u.id = pa.user_id
+			where p.id = ${projectId} and u.slack_id is not null`)
+		.catch((error) => {
+			console.error('finding who to tell about a send-back failed', error);
+			return [];
+		});
+	const sent: SlackMessageRef[] = [];
+	for (const row of rows) {
+		const text = [
+			`Your explorable *${slackEscape(row.title)}* was sent back. A note from the reviewers:`,
+			...slackEscape(reason)
+				.split('\n')
+				.map((line) => `>${line}`),
+			'',
+			`Make your changes and ship it again: ${origin}/projects/${row.public_id}`
+		].join('\n');
+		const message = dev
+			? { channel: SLACK_COMMENTS_CHANNEL, text: `DM to ${slackEscape(row.username)}:\n${text}` }
+			: { channel: row.slack_id, text };
+		await slack<SlackMessageRef>('chat.postMessage', { ...message, unfurl_links: false }).then(
+			({ channel, ts }) => sent.push({ channel, ts }),
+			(error) => console.error(`telling ${row.slack_id} their ship was sent back failed`, error)
+		);
+	}
+	await db
+		.update(ships)
+		.set({ sentBackDms: sent })
+		.where(eq(ships.id, shipId))
+		.catch((error) => console.error('saving the send-back dms failed', error));
+}
+
+/** puts a sent-back ship back in review and deletes its dms, false if they've shipped again since */
+export async function undoSendBack(shipId: number): Promise<false | { undeleted: number }> {
+	const undone = await db.transaction(async (tx) => {
+		const [ship] = await tx.execute<{ dms: SlackMessageRef[] | null }>(sql`
+			select s.sent_back_dms as dms from ships s where s.id = ${shipId} and s.decision = 'sent_back'
+				and s.id = (select l.id from ships l where l.project_id = s.project_id order by l.created_at desc, l.id desc limit 1)
+			for update`);
+		if (!ship) return null;
+		await tx
+			.update(ships)
+			.set({ decision: null, reason: null, reviewedBy: null, reviewedAt: null, sentBackDms: null })
+			.where(eq(ships.id, shipId));
+		return ship;
+	});
+	if (!undone) return false;
+	let undeleted = 0;
+	for (const dm of undone.dms ?? []) {
+		await slack('chat.delete', dm).catch((error) => {
+			if (error instanceof SlackError && error.code === 'message_not_found') return;
+			undeleted++;
+			console.error('deleting a send-back dm failed', error);
+		});
+	}
+	return { undeleted };
 }
 
 export async function saveThumbnail(

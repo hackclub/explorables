@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { avatarUrl } from '#lib/server/avatars.ts';
+import { toAvatar } from '#lib/server/storage.ts';
 import type { RequestHandler } from './$types';
 
 // Slack's CDN is blocked on plenty of school networks, so the picture comes from here
@@ -12,7 +13,11 @@ async function fetchImage(url: string) {
 	const response = await fetch(url, { signal: AbortSignal.timeout(5000) }).catch(() => null);
 	const type = response?.headers.get('content-type') ?? '';
 	if (!response?.ok || !type.startsWith('image/')) return null;
-	const image = { bytes: await response.arrayBuffer(), type };
+	const original = await response.arrayBuffer();
+	const image = await toAvatar(original).then(
+		(bytes) => ({ bytes, type: 'image/webp' }),
+		() => ({ bytes: original, type })
+	);
 	if (images.size >= 1000) images.clear();
 	images.set(url, image);
 	return image;

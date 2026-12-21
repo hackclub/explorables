@@ -321,10 +321,16 @@ describe('projects', () => {
 
 		const admin = new Browser();
 		await admin.logInAsAdmin();
-		expect((await admin.get(path)).texts('.admin-menu p').slice(0, 2)).toEqual([
-			'6 hours spent',
-			`AI: ${DECLARED.ai_declaration}`
+		expect((await admin.get(path)).all('.review-bar')).toHaveLength(0);
+		const reviewing = await admin.get(`${path}?review`);
+		expect(reviewing.texts('.review-facts span')).toEqual(['6h claimed']);
+		expect(reviewing.texts('.review-title')).toEqual([FIELDS.title]);
+		expect(reviewing.all('.review-url a').map((a) => a.getAttribute('href'))).toEqual([
+			FIELDS.play_url,
+			FIELDS.source_url
 		]);
+		expect(reviewing.texts('.review-column p')[2]).toBe(`AI: ${DECLARED.ai_declaration}`);
+		expect((await browser.get(`${path}?review`)).all('.review-bar')).toHaveLength(0);
 		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: ' ' })).status).toBe(400);
 		await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'The play link is broken.' });
 		expect((await findProject(project.id)).approvedAt).toBeNull();
@@ -340,8 +346,7 @@ describe('projects', () => {
 			['sent_back', null],
 			[null, 'Fixed the play link.']
 		]);
-		expect((await admin.get(path)).texts('.admin-menu p').slice(0, 3)).toEqual([
-			'6 hours spent',
+		expect((await admin.get(`${path}?review`)).texts('.review-column p').slice(2, 4)).toEqual([
 			`AI: ${DECLARED.ai_declaration}`,
 			'Comments: Fixed the play link.'
 		]);
@@ -349,9 +354,75 @@ describe('projects', () => {
 		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '90', tokens: '3' });
 		expect((await findShips(project.id)).at(-1)).toMatchObject({ decision: 'approved', minutes: 90, tokens: 3 });
 		expect((await findProject(project.id)).approvedAt).not.toBeNull();
-		expect((await new Browser().get(path)).status).toBe(200);
+		const visitor = await new Browser().get(path);
+		expect(visitor.status).toBe(200);
+		expect(visitor.text).not.toContain(DECLARED.ai_declaration);
+		expect(visitor.text).not.toContain('Fixed the play link.');
 		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'Again.' })).status).toBe(404);
 		expect((await browser.get(path)).texts('.approved-note')).toHaveLength(1);
+	});
+
+	test('admins flag shipped projects from the review bar, and the list filters and steps through them', async () => {
+		const author = await explorer();
+		const ada = await findUser('ada');
+		const first = await createProject(ada.id, { title: 'Knots', approvedAt: null });
+		const second = await createProject(ada.id, { title: 'Tides', approvedAt: null });
+		await addShip(first.id, { hoursSpent: 4, createdAt: new Date(Date.now() - 60_000) });
+		await addShip(second.id, { decision: 'sent_back', reason: 'Fix it.', createdAt: new Date(Date.now() - 30_000) });
+		await addShip(second.id, { hoursSpent: 2 });
+		const path = `/projects/${first.publicId}`;
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post('/welcome', { username: 'orga', talk_about: 'knots' });
+
+		expect((await admin.post(`${path}?review&/flag`, { flag: ' !' })).status).toBe(400);
+		await admin.post(`${path}?review&/flag`, { flag: 'Broken!' });
+		await admin.post(`${path}?review&/flag`, { flag: 'broken' });
+		await admin.post(`${path}?review&/note`, { note: 'Ask about the onions.\r\nLater.' });
+		const page = await admin.get(`${path}?review`);
+		expect(page.texts('.flag-box .flag-name')).toEqual(['broken']);
+		const other = `/projects/${second.publicId}?review`;
+		expect((await admin.get(other)).texts('.flag-offered button')).toEqual([]);
+		const third = await createProject((await createUser('ben')).id, { title: 'Bread' });
+		await admin.post(`/projects/${third.publicId}?review&/flag`, { flag: 'broken' });
+		expect((await admin.get(other)).texts('.flag-offered button')).toEqual(['broken']);
+		expect(page.all('#review-note')[0].textContent).toBe('Ask about the onions.\nLater.');
+		expect(page.texts('.review-nav a')).toEqual(['Next', 'Back to list']);
+		expect(page.texts('.review-off')).toEqual(['Previous']);
+		expect(page.texts('.review-list a')).toEqual(['Tides']);
+		expect(page.texts('.review-list li > span:first-child')).toEqual(['Shipped: 4h claimed', 'Started']);
+
+		const list = (query: string) =>
+			admin.get(`/admin/projects?show=review&${query}`).then((p) => p.texts('.review-title'));
+		expect(await list('')).toEqual(['Knots', 'Tides']);
+		expect(await list('sort=newest')).toEqual(['Tides', 'Knots']);
+		expect(await list('has=broken')).toEqual(['Knots']);
+		expect(await list('lacks=broken')).toEqual(['Tides']);
+		expect(await list(`has=${encodeURIComponent('(none)')}`)).toEqual(['Tides']);
+		expect(await list('q=tid')).toEqual(['Tides']);
+		expect(await list('q=ada')).toEqual(['Knots', 'Tides']);
+		const flagged = await admin.get(`${path}?review&show=review&lacks=broken`);
+		expect(flagged.texts('.review-nav a')).toEqual(['Next', 'Back to list']);
+		expect(flagged.texts('.review-position')).toEqual(['1 in list']);
+		const next = await admin.get(`/projects/${second.publicId}?review&show=review&lacks=broken`);
+		expect(next.texts('.review-nav a')).toEqual(['Back to list']);
+		expect(next.texts('.review-position')).toEqual(['1 of 1']);
+		expect(next.all('.review-nav a')[0].getAttribute('href')).toBe('/admin/projects?show=review&lacks=broken');
+
+		expect((await author.post(`${path}?/flag`, { flag: 'fine' })).status).toBe(403);
+		const own = await author.get(`${path}?review`);
+		expect(own.all('.review-bar')).toHaveLength(0);
+		expect(own.text).not.toContain('Ask about the onions');
+		expect((await author.post(`${path}?/note`, { note: 'mine' })).status).toBe(403);
+		expect((await author.get('/users/ada')).all('.every')).toHaveLength(0);
+		const profile = await admin.get('/users/ada');
+		expect(profile.texts('.every-title a')).toEqual(['Tides', 'Knots']);
+		expect(profile.texts('.every-title span')).toEqual(['Awaiting review', 'Awaiting review']);
+
+		const id = page.all('.flag-box input[name=id]')[0].getAttribute('value') ?? '';
+		expect((await author.post(`${path}?/unflag`, { id })).status).toBe(403);
+		await admin.post(`${path}?review&/unflag`, { id });
+		expect((await admin.get(`${path}?review`)).all('.flag-pill')).toHaveLength(0);
 	});
 
 	test('each draft step keeps the date it was first added', async () => {
@@ -551,6 +622,8 @@ describe('projects', () => {
 		const admin = new Browser();
 		await admin.logInAsAdmin();
 		await admin.post('/welcome', { username: 'orga', talk_about: 'knots' });
+		expect((await admin.get(path)).all('form[action="?/edit"]')).toHaveLength(0);
+		expect((await admin.get(`${path}?edit`)).all('form[action="?/edit"]').length).toBeGreaterThan(0);
 		expect((await admin.post(`${path}?/edit`, { field: 'title', title: FIELDS.title })).status).toBe(200);
 		expect((await findProject(project.id)).title).toBe(FIELDS.title);
 	});
@@ -719,7 +792,7 @@ describe('teams', () => {
 
 		const admin = new Browser();
 		await admin.logInAsAdmin();
-		expect((await admin.get(path)).texts('.admin-menu p')).toEqual(
+		expect((await admin.get(`${path}?review`)).texts('.review-column p')).toEqual(
 			expect.arrayContaining(['ada: All the code.', 'ben: The drawings.'])
 		);
 	});

@@ -5,6 +5,7 @@ import adapter from '@sveltejs/adapter-node';
 import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
 import type { SlimEmoji } from 'emoji-datasource/emoji.json?slim';
+import postgres from 'postgres';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { startMockHca } from './scripts/mock-hca.js';
@@ -68,12 +69,23 @@ const mockHca = (): Plugin => ({
 	apply: 'serve',
 	async configureServer(server) {
 		if (process.env.VITEST) return;
-		const issuer = loadEnv(server.config.mode, process.cwd(), '').HACK_CLUB_AUTH_ISSUER;
+		const env = loadEnv(server.config.mode, process.cwd(), '');
+		const issuer = env.HACK_CLUB_AUTH_ISSUER;
 		if (!issuer?.startsWith('http://localhost:')) return;
+		const db = env.DATABASE_URL ? postgres(env.DATABASE_URL, { max: 1 }) : null;
+		const findAccount = async (email: string, slackId: string | null) => {
+			const [row] = db
+				? await db<{ sub: string; slackId: string | null }[]>`
+					select hca_sub as sub, slack_id as "slackId" from users
+					where hca_sub is not null and (lower(email) = ${email} or upper(slack_id) = upper(${slackId}))
+					order by welcomed_at nulls last limit 1`
+				: [];
+			return row ?? null;
+		};
 		// once per process, since vite restarts the server (and reruns this) when the config changes
 		const port = Number(new URL(issuer).port);
 		const g = globalThis as { mockHca?: Promise<unknown> };
-		g.mockHca ??= startMockHca(port).catch(() => null); // null: already running on its own
+		g.mockHca ??= startMockHca(port, { findAccount }).catch(() => null); // null: already running on its own
 		await g.mockHca;
 		// passes the mock's pages through, keeping its redirect back to this address relative so https survives
 		server.middlewares.use('/__mock-hca', (req, res) => {

@@ -1,8 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
+import { type Flag, UNFLAGGED } from '#lib/flags.ts';
 import type { SourceRow } from '#lib/sources.ts';
 import { db } from './db/index.ts';
 import { type Ship, users } from './db/schema.ts';
+import { FLAGS } from './flags.ts';
 import { AUTHORS, type Author } from './projects.ts';
 import { VIEW_COUNT } from './views.ts';
 
@@ -25,10 +27,15 @@ const DRAFT = sql`p.approved_at is null and (s.id is null or s.decision = 'sent_
 const READY = sql`p.play_url <> '' and p.source_url <> '' and p.thumbnail_key is not null`;
 
 export const PROJECT_TABS = {
-	drafts: { label: 'Drafts', where: DRAFT, order: sql`p.updated_at desc` },
-	ready: { label: 'Ready to ship', where: sql`${DRAFT} and ${READY}`, order: sql`p.updated_at desc` },
-	review: { label: 'Awaiting review', where: sql`s.id is not null and s.decision is null`, order: sql`s.created_at` },
-	reviewed: { label: 'Reviewed', where: sql`s.decision is not null`, order: sql`s.reviewed_at desc` }
+	drafts: { label: 'Drafts', where: DRAFT, time: sql`p.updated_at`, oldestFirst: false },
+	ready: { label: 'Ready to ship', where: sql`${DRAFT} and ${READY}`, time: sql`p.updated_at`, oldestFirst: false },
+	review: {
+		label: 'Awaiting review',
+		where: sql`s.id is not null and s.decision is null`,
+		time: sql`s.created_at`,
+		oldestFirst: true
+	},
+	reviewed: { label: 'Reviewed', where: sql`s.decision is not null`, time: sql`s.reviewed_at`, oldestFirst: false }
 } as const;
 export type ProjectTab = keyof typeof PROJECT_TABS;
 
@@ -108,29 +115,92 @@ export const sourceRows = () =>
 			(count(*) filter (where new_to_hack_club(u)))::int as newcomers
 		from users u where not u.is_test group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`);
 
-export const projectList = (tab: ProjectTab) =>
-	db.execute<{
+export type ProjectFilters = { tab: ProjectTab; q: string; has: string; lacks: string; sort: 'newest' | 'oldest' };
+
+export function readProjectFilters(params: URLSearchParams): ProjectFilters {
+	const show = params.get('show');
+	const tab: ProjectTab = show && Object.hasOwn(PROJECT_TABS, show) ? (show as ProjectTab) : 'review';
+	const sort = params.get('sort');
+	return {
+		tab,
+		q: params.get('q')?.trim() ?? '',
+		has: params.get('has') ?? '',
+		lacks: params.get('lacks') ?? '',
+		sort: sort === 'newest' || sort === 'oldest' ? sort : PROJECT_TABS[tab].oldestFirst ? 'oldest' : 'newest'
+	};
+}
+
+function projectQuery({ tab, q, has, lacks, sort }: ProjectFilters) {
+	const filters = [sql`p.example_by is null`, PROJECT_TABS[tab].where];
+	if (q) {
+		const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+		filters.push(sql`(p.title ilike ${pattern} or p.description ilike ${pattern} or p.public_id = ${q}
+			or exists (select 1 from project_authors pa join users u on u.id = pa.user_id
+				where pa.project_id = p.id and u.username ilike ${pattern}))`);
+	}
+	const flagged = (flag: string) =>
+		sql`exists (select 1 from project_flags f where f.project_id = p.id and f.flag = ${flag})`;
+	if (has === UNFLAGGED) filters.push(sql`not exists (select 1 from project_flags f where f.project_id = p.id)`);
+	else if (has) filters.push(flagged(has));
+	if (lacks) filters.push(sql`not ${flagged(lacks)}`);
+	const time = PROJECT_TABS[tab].time;
+	return {
+		where: sql.join(filters, sql` and `),
+		order: sort === 'oldest' ? sql`${time} asc, p.id asc` : sql`${time} desc nulls last, p.id desc`
+	};
+}
+
+export function projectList(filters: ProjectFilters) {
+	const { where, order } = projectQuery(filters);
+	return db.execute<{
 		public_id: string;
 		title: string;
+		thumbnail_key: string | null;
 		authors: Author[] | null;
-		play: boolean;
-		source: boolean;
-		thumbnail: boolean;
-		description: boolean;
 		views: number;
 		updated_at: string;
 		shipped_at: string | null;
+		hours_spent: number | null;
 		decision: Ship['decision'];
 		tokens: number | null;
+		flags: Flag[] | null;
 	}>(sql`
-		select p.public_id, p.title, ${AUTHORS} as authors,
-			p.play_url <> '' as play, p.source_url <> '' as source, p.thumbnail_key is not null as thumbnail,
-			p.description <> '' as description, ${VIEW_COUNT} as views, p.updated_at,
-			s.created_at as shipped_at, s.decision, s.tokens
+		select p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, ${VIEW_COUNT} as views, p.updated_at,
+			s.created_at as shipped_at, s.hours_spent, s.decision, s.tokens, ${FLAGS} as flags
 		from projects p ${LATEST_SHIP}
-		where p.example_by is null and ${PROJECT_TABS[tab].where}
-		order by ${PROJECT_TABS[tab].order}
+		where ${where}
+		order by ${order}
 		limit ${LIMIT}`);
+}
+
+/** the projects on either side of where this one sorts in the filtered list, even once it no longer matches */
+export async function projectNeighbors(publicId: string, filters: ProjectFilters) {
+	const { where } = projectQuery(filters);
+	const time = PROJECT_TABS[filters.tab].time;
+	const [row] = await db.execute<{
+		before: string | null;
+		after: string | null;
+		position: number;
+		total: number;
+		listed: boolean;
+	}>(sql`
+		with me as (select ${time} as t, p.id from projects p ${LATEST_SHIP} where p.public_id = ${publicId})
+		select
+			(select p.public_id from projects p ${LATEST_SHIP}, me where ${where} and (${time}, p.id) < (me.t, me.id)
+				order by ${time} desc, p.id desc limit 1) as before,
+			(select p.public_id from projects p ${LATEST_SHIP}, me where ${where} and (${time}, p.id) > (me.t, me.id)
+				order by ${time} asc, p.id asc limit 1) as after,
+			(select count(*)::int from projects p ${LATEST_SHIP}, me where ${where} and (${time}, p.id) < (me.t, me.id)) as position,
+			(select count(*)::int from projects p ${LATEST_SHIP} where ${where}) as total,
+			exists (select 1 from projects p ${LATEST_SHIP} where ${where} and p.public_id = ${publicId}) as listed`);
+	const oldestFirst = filters.sort === 'oldest';
+	return {
+		previous: (oldestFirst ? row?.before : row?.after) ?? null,
+		next: (oldestFirst ? row?.after : row?.before) ?? null,
+		position: row?.listed ? (oldestFirst ? row.position + 1 : row.total - row.position) : null,
+		total: row?.total ?? 0
+	};
+}
 
 export const PEOPLE_FILTERS = {
 	all: { label: 'Everyone', where: sql`not u.is_test` },

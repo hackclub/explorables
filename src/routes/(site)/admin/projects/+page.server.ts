@@ -1,20 +1,33 @@
-import { LIMIT, PROJECT_TABS, type ProjectTab, projectList, requireAdmin } from '#lib/server/admin.ts';
+import { UNFLAGGED } from '#lib/flags.ts';
+import { LIMIT, PROJECT_TABS, projectList, readProjectFilters, requireAdmin } from '#lib/server/admin.ts';
+import { flagsInUse } from '#lib/server/flags.ts';
+import { objectUrl } from '#lib/server/storage.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireAdmin(locals);
-	const show = url.searchParams.get('show');
-	const tab: ProjectTab = show && Object.hasOwn(PROJECT_TABS, show) ? (show as ProjectTab) : 'review';
+	const filters = readProjectFilters(url.searchParams);
+	const [rows, flags] = await Promise.all([projectList(filters), flagsInUse()]);
 	return {
 		wide: true,
-		tab,
+		filters,
+		unflagged: UNFLAGGED,
 		tabs: Object.entries(PROJECT_TABS).map(([key, { label }]) => ({ key, label })),
+		flags: flags.map(({ flag }) => flag),
 		limit: LIMIT,
-		projects: [...(await projectList(tab))].map((p) => ({
-			...p,
-			updated_at: new Date(p.updated_at).toISOString(),
-			shipped_at: p.shipped_at && new Date(p.shipped_at).toISOString(),
-			authors: p.authors ?? []
+		projects: rows.map((p) => ({
+			publicId: p.public_id,
+			title: p.title,
+			thumbnailUrl: p.thumbnail_key ? objectUrl(p.thumbnail_key) : null,
+			authors: p.authors ?? [],
+			views: p.views,
+			at: new Date(
+				(filters.tab === 'drafts' || filters.tab === 'ready' ? null : p.shipped_at) ?? p.updated_at
+			).toISOString(),
+			hoursSpent: p.hours_spent,
+			decision: p.decision,
+			tokens: p.tokens,
+			flags: p.flags ?? []
 		}))
 	};
 };

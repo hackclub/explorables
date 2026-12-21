@@ -6,7 +6,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 export const MOCK_CLIENT_ID = 'mock';
 export const MOCK_CLIENT_SECRET = 'mock-secret';
 
-export async function startMockHca(port) {
+export async function startMockHca(port, { findAccount } = {}) {
 	const issuer = `http://localhost:${port}`;
 	const { privateKey, publicKey } = await generateKeyPair('RS256');
 	const jwk = { ...(await exportJWK(publicKey)), kid: 'mock', alg: 'RS256', use: 'sig' };
@@ -26,12 +26,14 @@ export async function startMockHca(port) {
 			req.on('end', () => resolve(new URLSearchParams(data)));
 		});
 
-	function issueCode(params, email) {
+	async function issueCode(params, email) {
 		const code = randomBytes(16).toString('base64url');
+		const existing = params.get('sub') ? null : await findAccount?.(email, params.get('slack_id') || null);
 		codes.set(code, {
 			email,
 			// the same email is the same account across restarts
-			sub: params.get('sub') || `mock!${createHash('sha256').update(email).digest('hex').slice(0, 12)}`,
+			sub:
+				params.get('sub') || existing?.sub || `mock!${createHash('sha256').update(email).digest('hex').slice(0, 12)}`,
 			givenName: params.get('given_name') || email.split('@')[0],
 			familyName: params.get('family_name') || undefined,
 			birthdate: params.get('birthdate') || undefined,
@@ -39,7 +41,9 @@ export async function startMockHca(port) {
 			yswsEligible: params.has('ysws_eligible') ? params.get('ysws_eligible') === 'true' : undefined,
 			address: params.get('address') ? JSON.parse(params.get('address')) : undefined,
 			slackId:
-				params.get('slack_id') || `U${createHash('sha256').update(email).digest('hex').slice(0, 9).toUpperCase()}`,
+				params.get('slack_id') ||
+				existing?.slackId ||
+				`U${createHash('sha256').update(email).digest('hex').slice(0, 9).toUpperCase()}`,
 			redirectUri: params.get('redirect_uri'),
 			challenge: params.get('code_challenge'),
 			nonce: params.get('nonce'),
@@ -84,7 +88,7 @@ export async function startMockHca(port) {
 			}
 			const email = p.get('login_as');
 			if (email) {
-				res.writeHead(302, { location: issueCode(p, email.toLowerCase()) });
+				res.writeHead(302, { location: await issueCode(p, email.toLowerCase()) });
 				return res.end();
 			}
 			const escapeHtml = (value) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

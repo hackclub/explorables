@@ -2,7 +2,15 @@ import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { MOCK_SLACK } from '../scripts/mock-slack.js';
 import { Browser, PORTS } from './helpers/browser.ts';
-import { allProjects, createProject, createUser, dropWelcomeDraft, findProject, makePioneer } from './helpers/db.ts';
+import {
+	allProjects,
+	createProject,
+	createUser,
+	dropWelcomeDraft,
+	findProject,
+	findShips,
+	makePioneer
+} from './helpers/db.ts';
 
 const SLACK = `http://localhost:${PORTS.slack}`;
 const CHANNEL = 'CTESTCOMMENTS';
@@ -88,6 +96,45 @@ async function shipDraft(browser: Browser, path: string) {
 	await admin.logInAsAdmin();
 	await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
 }
+
+describe('sending back', () => {
+	test('each author gets a Slack DM with the reason', async () => {
+		const browser = await explorer('ada', 'UADA');
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		for (const field of ['play_url', 'source_url', 'description', 'inspiration'] as const) {
+			await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] });
+		}
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		await browser.post(`${path}?/ship`, DECLARED);
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post(`${path}?/review`, {
+			decision: 'sent_back',
+			reason: 'Write the text <yourself>.\nThen ship again.'
+		});
+		const [dm] = await slackCalls('chat.postMessage');
+		expect(dm.args.channel).toBe('UADA');
+		expect(dm.args.text).toContain('>Write the text &lt;yourself&gt;.\n>Then ship again.\n\nMake your changes');
+		expect(dm.args.text).toContain(path);
+
+		expect((await browser.post(`${path}?/undoSendBack`, {})).status).toBe(403);
+		expect((await admin.get(`${path}?review=true`)).texts('.review-undo')).toEqual(['Undo']);
+		await admin.post(`${path}?review=true&/undoSendBack`, {});
+		const [deleted] = await slackCalls('chat.delete');
+		expect(deleted).toMatchObject({ bot: true, args: { channel: 'UADA' } });
+		expect(
+			(await (await fetch(`${SLACK}/mock/messages`)).json()).filter((m: { channel: string }) => m.channel === 'UADA')
+		).toEqual([]);
+		const [ship] = await findShips((await allProjects())[0].id);
+		expect(ship).toMatchObject({ decision: null, reason: null, reviewedAt: null, sentBackDms: null });
+		expect((await browser.get(path)).texts('.draft-status strong')).toEqual(['Shipped!']);
+		expect((await admin.post(`${path}?review=true&/undoSendBack`, {})).status).toBe(400);
+
+		await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'Again.' });
+		await browser.post(`${path}?/ship`, DECLARED);
+		expect((await admin.post(`${path}?review=true&/undoSendBack`, {})).status).toBe(400);
+	});
+});
 
 describe('comments', () => {
 	test('approving a ship posts the thread, and drafts and waiting ships get none', async () => {
@@ -239,10 +286,10 @@ describe('comments', () => {
 		expect((await new Browser().get(`/projects/${project.publicId}`)).texts('.c-reaction__count')).toEqual(['1']);
 	});
 
-	test("avatars serve the person's small Slack picture from here, kept for a day", async () => {
+	test("avatars serve the person's Slack picture from here, resized, kept for a day", async () => {
 		const avatar = await new Browser().get('/avatars/UADA');
 		expect(avatar.status).toBe(200);
-		expect(avatar.headers.get('content-type')).toBe('image/png');
+		expect(avatar.headers.get('content-type')).toBe('image/webp');
 		expect(avatar.headers.get('cache-control')).toBe('public, max-age=86400');
 		expect((await new Browser().get('/avatars/UADA')).status).toBe(200);
 		expect(await slackCalls('users.info')).toHaveLength(1);
