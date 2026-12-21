@@ -26,7 +26,7 @@ import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
 import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from '#lib/server/teams.ts';
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import { verifiedViewCount } from '#lib/server/views.ts';
-import { canShip as canShipAs, MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
+import { canShip as canShipAs, HOURS_MAX, MINUTES_MAX, REASON_MAX, SHIP_TEXT_MAX, TOKENS_MAX } from '#lib/shipping.ts';
 import { SHIPPING_OPENS } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -130,14 +130,23 @@ export const actions: Actions = {
 			refreshThreadSoon(project.id, url.origin, REFRESH.now);
 		}
 	},
-	ship: async ({ locals, url, params }) => {
+	ship: async ({ request, locals, url, params }) => {
 		const account = requireAccount(locals, url);
 		const project = await loadOwnProject(params.id, account, locals.isAdmin);
 		if (!canShip(locals)) return fail(403, { shipProblem: notYet });
 		if (!project.thumbnailUrl || !project.playUrl || !project.sourceUrl) {
 			return fail(400, { shipProblem: 'Add a play link, source link, and thumbnail before shipping.' });
 		}
-		await shipProject(project.id, account.id);
+		const form = await request.formData();
+		const hoursSpent = Number(form.get('hours_spent') || Number.NaN);
+		const text = (name: string) =>
+			String(form.get(name) ?? '')
+				.trim()
+				.slice(0, SHIP_TEXT_MAX);
+		const aiDeclaration = text('ai_declaration');
+		if (!(hoursSpent > 0 && hoursSpent <= HOURS_MAX)) return fail(400, { shipProblem: 'Add your hours spent.' });
+		if (!aiDeclaration) return fail(400, { shipProblem: 'Say how you used AI.' });
+		await shipProject(project.id, account.id, { hoursSpent, aiDeclaration, comments: text('comments') || null });
 	},
 	review: async ({ request, locals, params, url }) => {
 		if (!locals.isAdmin) error(403, 'Admins only.');

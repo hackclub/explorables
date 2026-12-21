@@ -165,10 +165,14 @@ type LatestShip = {
 	reason: string | null;
 	minutes: number | null;
 	tokens: number | null;
+	hoursSpent: number | null;
+	aiDeclaration: string | null;
+	comments: string | null;
 	at: string;
 };
 const LATEST_SHIP = sql`(
-	select json_build_object('id', s.id, 'decision', s.decision, 'reason', s.reason, 'minutes', s.minutes, 'tokens', s.tokens, 'at', s.created_at)
+	select json_build_object('id', s.id, 'decision', s.decision, 'reason', s.reason, 'minutes', s.minutes, 'tokens', s.tokens,
+		'hoursSpent', s.hours_spent, 'aiDeclaration', s.ai_declaration, 'comments', s.comments, 'at', s.created_at)
 	from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1)`;
 
 export async function getProject(publicId: string, viewerId: string | null) {
@@ -276,14 +280,18 @@ export async function updateProject(id: number, values: Partial<ProjectValues> &
 }
 
 /** sends a draft (or a sent-back one) for review, false if it's already waiting or public */
-export async function shipProject(id: number, shippedBy: string) {
+export async function shipProject(
+	id: number,
+	shippedBy: string,
+	declared: { hoursSpent: number; aiDeclaration: string; comments: string | null }
+) {
 	return db.transaction(async (tx) => {
 		const [project] = await tx.execute<{ approved_at: Date | null; has_ship: boolean; decision: string | null }>(sql`
 			select p.approved_at, exists (select 1 from ships s where s.project_id = p.id) as has_ship,
 				(select s.decision from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1) as decision
 			from projects p where p.id = ${id} for update`);
 		if (!project || project.approved_at || (project.has_ship && project.decision !== 'sent_back')) return false;
-		await tx.insert(ships).values({ projectId: id, shippedBy });
+		await tx.insert(ships).values({ projectId: id, shippedBy, ...declared });
 		return true;
 	});
 }

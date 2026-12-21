@@ -22,6 +22,7 @@ const FIELDS = {
 	source_url: 'https://github.com/ada/toast'
 };
 
+const DECLARED = { hours_spent: '6', ai_declaration: 'Copilot for the CSS.' };
 type Call = { method: string; user: string; bot: boolean; args: Record<string, string> };
 const slackCalls = async (method: string): Promise<Call[]> =>
 	(await (await fetch(`${SLACK}/mock/calls`)).json()).filter((call: Call) => call.method === method);
@@ -79,7 +80,7 @@ async function shipDraft(browser: Browser, path: string) {
 		expect((await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] })).status).toBe(200);
 	}
 	expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(200);
-	expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+	expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(200);
 	expect(await slackCalls('chat.postMessage')).toEqual([]);
 	const admin = new Browser();
 	await admin.logInAsAdmin();

@@ -37,6 +37,7 @@ const FIELDS = {
 	source_url: 'https://github.com/ada/toast',
 	description: 'Maillard!'
 };
+const DECLARED = { hours_spent: '6', ai_declaration: 'Copilot for the CSS.' };
 const ADDRESS = {
 	ship_name: 'Ada L.',
 	phone: '+1 802 555 0100',
@@ -271,7 +272,7 @@ describe('projects', () => {
 		const draft = await browser.get(path);
 		expect(draft.texts('.step-note')).toEqual(['Shipping is coming soon.']);
 		expect(draft.all('form[action="?/ship"]')).toHaveLength(0);
-		expect((await browser.post(`${path}?/ship`)).status).toBe(403);
+		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(403);
 		expect((await browser.post('/users/ada?/pioneer', { on: 'true' })).status).toBe(403);
 		expect((await findUser('ada')).pioneerAt).toBeNull();
 
@@ -284,7 +285,7 @@ describe('projects', () => {
 		expect((await new Browser().get('/users/ada')).all('.admin-menu')).toHaveLength(0);
 
 		expect((await browser.get(path)).all('form[action="?/ship"]')).toHaveLength(1);
-		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(200);
 		expect(await findShips((await allProjects())[0].id)).toHaveLength(1);
 	});
 
@@ -295,13 +296,21 @@ describe('projects', () => {
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.get(path)).all('dialog.ship-dialog form[action="?/ship"]')).toHaveLength(1);
 
-		await browser.post(`${path}?/ship`);
+		const noHours = await browser.post(`${path}?/ship`, { ...DECLARED, hours_spent: '0' });
+		expect(noHours.texts('.draft [role=alert]')).toEqual(['Add your hours spent.']);
+		const noAi = await browser.post(`${path}?/ship`, { ...DECLARED, ai_declaration: ' ' });
+		expect(noAi.texts('.draft [role=alert]')).toEqual(['Say how you used AI.']);
+
+		await browser.post(`${path}?/ship`, DECLARED);
 		const project = (await allProjects())[0];
 		const ada = await findUser('ada');
-		expect((await findShips(project.id)).map((ship) => [ship.shippedBy, ship.decision])).toEqual([[ada.id, null]]);
+		expect(
+			(await findShips(project.id)).map((ship) => [ship.shippedBy, ship.decision, ship.hoursSpent, ship.aiDeclaration])
+		).toEqual([[ada.id, null, 6, DECLARED.ai_declaration]]);
+
 		expect((await browser.get(path)).texts('.step-note')).toEqual(['Waiting for review.']);
 		expect((await new Browser().get(path)).status).toBe(404);
-		await browser.post(`${path}?/ship`);
+		await browser.post(`${path}?/ship`, DECLARED);
 		expect(await findShips(project.id)).toHaveLength(1);
 		expect((await browser.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '3' })).status).toBe(
 			403
@@ -309,16 +318,30 @@ describe('projects', () => {
 
 		const admin = new Browser();
 		await admin.logInAsAdmin();
+		expect((await admin.get(path)).texts('.admin-menu p').slice(0, 2)).toEqual([
+			'6 hours spent',
+			`AI: ${DECLARED.ai_declaration}`
+		]);
 		expect((await admin.post(`${path}?/review`, { decision: 'sent_back', reason: ' ' })).status).toBe(400);
 		await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'The play link is broken.' });
 		expect((await findProject(project.id)).approvedAt).toBeNull();
 		const back = await browser.get(path);
 		expect(back.texts('.ship-sent-back')).toEqual(['Sent back: The play link is broken.']);
 		expect(back.texts('.draft button[command=show-modal]')).toEqual(['Ship again']);
+		expect(back.all('input[name=hours_spent]')[0].getAttribute('value')).toBe('6');
+		expect(back.texts('textarea[name=ai_declaration]')).toEqual([DECLARED.ai_declaration]);
 		expect(back.all('form[action="?/edit"]').length).toBeGreaterThan(0);
 
-		await browser.post(`${path}?/ship`);
-		expect((await findShips(project.id)).map((ship) => ship.decision)).toEqual(['sent_back', null]);
+		await browser.post(`${path}?/ship`, { ...DECLARED, comments: 'Fixed the play link.' });
+		expect((await findShips(project.id)).map((ship) => [ship.decision, ship.comments])).toEqual([
+			['sent_back', null],
+			[null, 'Fixed the play link.']
+		]);
+		expect((await admin.get(path)).texts('.admin-menu p').slice(0, 3)).toEqual([
+			'6 hours spent',
+			`AI: ${DECLARED.ai_declaration}`,
+			'Comments: Fixed the play link.'
+		]);
 		expect((await admin.post(`${path}?/review`, { decision: 'approved', minutes: 'x', tokens: '3' })).status).toBe(400);
 		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '90', tokens: '3' });
 		expect((await findShips(project.id)).at(-1)).toMatchObject({ decision: 'approved', minutes: 90, tokens: 3 });
@@ -360,7 +383,7 @@ describe('projects', () => {
 		expect((await browser.get(path)).texts('.draft-status')).toEqual(['Draft. Only you can see it.']);
 
 		await editLinks(browser, path);
-		const noThumbnail = await browser.post(`${path}?/ship`);
+		const noThumbnail = await browser.post(`${path}?/ship`, DECLARED);
 		expect(noThumbnail.status).toBe(400);
 		expect(noThumbnail.texts('.draft [role=alert]')).toEqual([
 			'Add a play link, source link, and thumbnail before shipping.'
@@ -372,7 +395,7 @@ describe('projects', () => {
 		expect(await allProjects()).toMatchObject([{ thumbnailKey: null, sourceUrl: '' }]);
 		await editLinks(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
-		expect((await browser.post(`${path}?/ship`)).status).toBe(200);
+		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(200);
 		const admin = new Browser();
 		await admin.logInAsAdmin();
 		await admin.post('/welcome', { username: 'organizer', talk_about: 'knots' });
@@ -400,7 +423,7 @@ describe('projects', () => {
 		expect(empty.texts('.step-open')).toEqual(['Add play link', 'Add source link', 'Add thumbnail']);
 		expect(empty.all('#invite-link')).toHaveLength(1);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
-		expect((await browser.post(`${path}?/ship`, {})).status).toBe(400);
+		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(400);
 		await browser.post(`${path}?/edit`, { field: 'description', description: FIELDS.description });
 		await browser.post(`${path}?/edit`, {
 			field: 'source_url',
@@ -410,7 +433,7 @@ describe('projects', () => {
 		const draft = await browser.get(path);
 		expect(draft.texts('h1')).toEqual(['Why do cats purr?']);
 		expect(draft.texts('.description')).toEqual([FIELDS.description]);
-		expect((await browser.post(`${path}?/ship`, {})).status).toBe(400);
+		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(400);
 	});
 
 	test('links must be https and somewhere else', async () => {
@@ -646,7 +669,7 @@ describe('teams', () => {
 			.pathname;
 		await editLinks(ada, path);
 		await ada.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
-		expect((await ada.post(`${path}?/ship`)).status).toBe(200);
+		expect((await ada.post(`${path}?/ship`, DECLARED)).status).toBe(200);
 		expect((await ada.get(path)).all('.team')).toHaveLength(0);
 		const cy = await explorer('cyd');
 		expect((await cy.get(fresh)).texts('.join-problem')).toEqual(['It already shipped.']);

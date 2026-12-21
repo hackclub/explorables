@@ -8,6 +8,7 @@ import {
 	jsonb,
 	pgTable,
 	primaryKey,
+	real,
 	serial,
 	text,
 	timestamp,
@@ -320,6 +321,10 @@ export const ships = pgTable(
 			.notNull()
 			.references(() => projects.id, { onDelete: 'cascade' }),
 		shippedBy: uuid('shipped_by').references(() => users.id, { onDelete: 'set null' }),
+		// what the team filled in, null on ships from before they were asked
+		hoursSpent: real('hours_spent'),
+		aiDeclaration: text('ai_declaration'),
+		comments: text('comments'),
 		// null until reviewed
 		decision: text('decision', { enum: ['approved', 'sent_back'] }),
 		minutes: integer('minutes'),

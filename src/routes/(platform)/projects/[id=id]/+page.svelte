@@ -607,6 +607,11 @@
 			</InlineEdit>
 			{#if data.isAdmin}
 				<AdminMenu open={Boolean(form?.recheck || form?.slack || form?.review)}>
+					{#if project.ship?.hoursSpent != null}
+						<p>{project.ship.hoursSpent} hours spent</p>
+						<p class="admin-ship-text">AI: {project.ship.aiDeclaration}</p>
+						{#if project.ship.comments}<p class="admin-ship-text">Comments: {project.ship.comments}</p>{/if}
+					{/if}
 					{#if project.ship?.decision === 'approved'}
 						<p>Approved: {project.ship.tokens} tokens, {project.ship.minutes} minutes</p>
 					{:else if project.ship?.decision === 'sent_back'}
@@ -621,7 +626,7 @@
 						<form class="review-form" method="post" action="?/review" use:enhance={keep}>
 							<input type="hidden" name="decision" value="sent_back" />
 							<label>
-								Why, shown to the team <textarea name="reason" maxlength={REASON_MAX} rows="3" required></textarea>
+								Why, shown to them <textarea name="reason" maxlength={REASON_MAX} rows="3" required></textarea>
 							</label>
 							<button class="review-button">Send back</button>
 						</form>
@@ -664,7 +669,8 @@
 	.project-top {
 		padding-bottom: 1.5rem;
 	}
-	.ship-sent-back {
+	.ship-sent-back,
+	.admin-ship-text {
 		white-space: pre-line;
 	}
 	.review-form {
