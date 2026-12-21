@@ -171,6 +171,7 @@ export const projects = pgTable(
 		publicId: text('public_id').notNull(),
 		title: text('title').notNull(),
 		description: text('description').notNull().default(''),
+		inspiration: text('inspiration').notNull().default(''),
 		playUrl: text('play_url').notNull().default(''),
 		sourceUrl: text('source_url').notNull().default(''),
 		thumbnailKey: text('thumbnail_key'),
@@ -179,6 +180,7 @@ export const projects = pgTable(
 		sourceUrlAddedAt: timestamptz('source_url_added_at'),
 		thumbnailAddedAt: timestamptz('thumbnail_added_at'),
 		descriptionAddedAt: timestamptz('description_added_at'),
+		inspirationAddedAt: timestamptz('inspiration_added_at'),
 		embed: boolean('embed').notNull().default(true),
 		tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
 		// public since a ship of it was approved
@@ -220,6 +222,8 @@ export const projectAuthors = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		position: integer('position').notNull().default(0),
+		/** what they did on it, in their words, seen only by them and admins */
+		contribution: text('contribution'),
 		createdAt: timestamptz('created_at').notNull().defaultNow()
 	},
 	(t) => [primaryKey({ columns: [t.projectId, t.userId] }), index('project_authors_user').on(t.userId)]

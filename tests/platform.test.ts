@@ -35,7 +35,8 @@ const FIELDS = {
 	title: 'Why is toast brown?',
 	play_url: 'https://ada.github.io/toast/',
 	source_url: 'https://github.com/ada/toast',
-	description: 'Maillard!'
+	description: 'Maillard!',
+	inspiration: 'I burnt some toast.'
 };
 const DECLARED = { hours_spent: '6', ai_declaration: 'Copilot for the CSS.' };
 const ADDRESS = {
@@ -48,8 +49,8 @@ const ADDRESS = {
 	country: 'USA'
 };
 
-async function editLinks(browser: Browser, path: string) {
-	for (const field of ['play_url', 'source_url'] as const) {
+async function editFields(browser: Browser, path: string) {
+	for (const field of ['play_url', 'source_url', 'description', 'inspiration'] as const) {
 		expect((await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] })).status).toBe(200);
 	}
 }
@@ -267,7 +268,7 @@ describe('projects', () => {
 	test('only pioneers can ship until shipping opens, and admins make them', async () => {
 		const browser = await explorer('ada', { pioneer: false });
 		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
-		await editLinks(browser, path);
+		await editFields(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		const draft = await browser.get(path);
 		expect(draft.texts('.step-note')).toEqual(['Shipping is coming soon.']);
@@ -292,7 +293,7 @@ describe('projects', () => {
 	test('shipping asks first and waits for review in private; sent back, it ships again; approved, it goes public', async () => {
 		const browser = await explorer();
 		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
-		await editLinks(browser, path);
+		await editFields(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.get(path)).all('dialog.ship-dialog form[action="?/ship"]')).toHaveLength(1);
 
@@ -308,7 +309,9 @@ describe('projects', () => {
 			(await findShips(project.id)).map((ship) => [ship.shippedBy, ship.decision, ship.hoursSpent, ship.aiDeclaration])
 		).toEqual([[ada.id, null, 6, DECLARED.ai_declaration]]);
 
-		expect((await browser.get(path)).texts('.step-note')).toEqual(['Waiting for review.']);
+		const waiting = await browser.get(path);
+		expect(waiting.texts('.draft-status strong')).toEqual(['Shipped!']);
+		expect(waiting.all('.steps')).toHaveLength(0);
 		expect((await new Browser().get(path)).status).toBe(404);
 		await browser.post(`${path}?/ship`, DECLARED);
 		expect(await findShips(project.id)).toHaveLength(1);
@@ -356,17 +359,18 @@ describe('projects', () => {
 		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
 		expect((await allProjects())[0]).toMatchObject({ playUrlAddedAt: null, thumbnailAddedAt: null });
 
-		await editLinks(browser, path);
+		await editFields(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		const [first] = await allProjects();
 		expect(first.playUrlAddedAt).toBeInstanceOf(Date);
 		expect(first.sourceUrlAddedAt).toBeInstanceOf(Date);
 		expect(first.thumbnailAddedAt).toBeInstanceOf(Date);
-		expect(first.descriptionAddedAt).toBeNull();
+		expect(first.descriptionAddedAt).toBeInstanceOf(Date);
+		expect(first.inspirationAddedAt).toBeInstanceOf(Date);
 
 		await browser.post(`${path}?/edit`, { field: 'play_url', play_url: '' });
 		await browser.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' });
-		await editLinks(browser, path);
+		await editFields(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await allProjects())[0]).toMatchObject({
 			playUrlAddedAt: first.playUrlAddedAt,
@@ -382,7 +386,7 @@ describe('projects', () => {
 		expect((await new Browser().get(path)).status).toBe(404);
 		expect((await browser.get(path)).texts('.draft-status')).toEqual(['Draft. Only you can see it.']);
 
-		await editLinks(browser, path);
+		await editFields(browser, path);
 		const noThumbnail = await browser.post(`${path}?/ship`, DECLARED);
 		expect(noThumbnail.status).toBe(400);
 		expect(noThumbnail.texts('.draft [role=alert]')).toEqual([
@@ -393,7 +397,7 @@ describe('projects', () => {
 		await browser.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' });
 		await browser.post(`${path}?/edit`, { field: 'source_url', source_url: '' });
 		expect(await allProjects()).toMatchObject([{ thumbnailKey: null, sourceUrl: '' }]);
-		await editLinks(browser, path);
+		await editFields(browser, path);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(200);
 		const admin = new Browser();
@@ -413,6 +417,37 @@ describe('projects', () => {
 		expect((await admin.post(`${path}?/edit`, { field: 'thumbnail', remove: '1' })).status).toBe(400);
 	});
 
+	test('shipping needs a description and what inspired you, which shows under it once approved', async () => {
+		const browser = await explorer();
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		for (const field of ['play_url', 'source_url'] as const) {
+			await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] });
+		}
+		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		expect((await browser.post(`${path}?/ship`, DECLARED)).texts('.draft [role=alert]')).toEqual([
+			'Add a description before shipping.'
+		]);
+		await browser.post(`${path}?/edit`, { field: 'description', description: FIELDS.description });
+		expect((await browser.post(`${path}?/ship`, DECLARED)).texts('.draft [role=alert]')).toEqual([
+			'Add what inspired you before shipping.'
+		]);
+		await browser.post(`${path}?/edit`, { field: 'inspiration', inspiration: FIELDS.inspiration });
+		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(200);
+		expect((await browser.post(`${path}?/edit`, { field: 'inspiration', inspiration: '' })).status).toBe(400);
+		expect((await findProject((await allProjects())[0].id)).inspirationAddedAt).not.toBeNull();
+
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
+		const page = await new Browser().get(path);
+		expect(page.texts('.text-heading, .description')).toEqual([
+			'Description',
+			FIELDS.description,
+			'Inspiration',
+			FIELDS.inspiration
+		]);
+	});
+
 	test('a new project needs only a title, and shipping needs the links', async () => {
 		const browser = await explorer();
 		expect((await browser.post('/projects/new', { title: '  ' })).texts('.platform-field-error')).toEqual([
@@ -420,7 +455,7 @@ describe('projects', () => {
 		]);
 		const path = (await browser.post('/projects/new', { title: 'Why do cats purr?' })).location ?? '';
 		const empty = await browser.get(path);
-		expect(empty.texts('.step-open')).toEqual(['Add play link', 'Add source link', 'Add thumbnail']);
+		expect(empty.texts('.step-open')).toEqual(['Add thumbnail', 'Add description']);
 		expect(empty.all('#invite-link')).toHaveLength(1);
 		await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(400);
@@ -660,6 +695,35 @@ describe('teams', () => {
 		expect((await ben.post(`${path}?/leave`, {})).status).toBe(400);
 	});
 
+	test('each teammate says what they did, privately, before the team can ship', async () => {
+		const { ada, path, invite } = await draftWithInvite();
+		const ben = await explorer('ben');
+		await ben.post(invite, {});
+		await editFields(ada, path);
+		await ada.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
+		expect((await ada.post(`${path}?/ship`, DECLARED)).texts('.draft [role=alert]')).toEqual(['Waiting on ada, ben.']);
+
+		expect((await ada.post(`${path}?/contribution`, { contribution: '  ' })).status).toBe(400);
+		await ada.post(`${path}?/contribution`, { contribution: 'All the code.' });
+		const adaView = await ada.get(path);
+		expect(adaView.all('#step-contribution')[0].getAttribute('value')).toBe('All the code.');
+		expect(adaView.texts('.step-note')).toContain('Waiting on ben.');
+		expect((await ada.post(`${path}?/ship`, DECLARED)).texts('.draft [role=alert]')).toEqual(['Waiting on ben.']);
+
+		await ben.post(`${path}?/contribution`, { contribution: 'The drawings.' });
+		const benView = await ben.get(path);
+		expect(benView.all('#step-contribution')[0].getAttribute('value')).toBe('The drawings.');
+		expect(benView.text).not.toContain('All the code.');
+		expect((await ben.post(`${path}?/ship`, DECLARED)).status).toBe(200);
+		expect((await ada.post(`${path}?/contribution`, { contribution: 'Changed it.' })).status).toBe(400);
+
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		expect((await admin.get(path)).texts('.admin-menu p')).toEqual(
+			expect.arrayContaining(['ada: All the code.', 'ben: The drawings.'])
+		);
+	});
+
 	test('a new link retires the old one, and shipping locks the team', async () => {
 		const { ada, path, invite } = await draftWithInvite();
 		await ada.post(`${path}?/resetInvite`, {});
@@ -667,7 +731,7 @@ describe('teams', () => {
 
 		const fresh = new URL((await ada.get(path)).document.querySelector<HTMLInputElement>('#invite-link')?.value ?? '')
 			.pathname;
-		await editLinks(ada, path);
+		await editFields(ada, path);
 		await ada.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG });
 		expect((await ada.post(`${path}?/ship`, DECLARED)).status).toBe(200);
 		expect((await ada.get(path)).all('.team')).toHaveLength(0);

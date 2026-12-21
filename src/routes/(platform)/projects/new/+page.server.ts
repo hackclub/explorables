@@ -13,7 +13,10 @@ export const actions: Actions = {
 		const account = requireAccount(locals, url);
 		const raw = (await request.formData()).get('title');
 		const title = typeof raw === 'string' ? raw.trim() : '';
-		const { values, errors } = validateProject({ title, description: '', play_url: '', source_url: '', tags: '' }, []);
+		const { values, errors } = validateProject(
+			{ title, description: '', inspiration: '', play_url: '', source_url: '', tags: '' },
+			[]
+		);
 		if (errors.title) return fail(400, { title, problem: errors.title });
 
 		const project = await createProject(account.id, { ...values, embed: true });

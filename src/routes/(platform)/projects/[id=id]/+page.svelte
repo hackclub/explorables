@@ -7,13 +7,13 @@
 	import AdminMenu from '#lib/platform/AdminMenu.svelte';
 	import Avatar from '#lib/platform/Avatar.svelte';
 	import Comments from '#lib/platform/Comments.svelte';
-	import InlineEdit from '#lib/platform/InlineEdit.svelte';
+	import InlineEdit, { openEditor } from '#lib/platform/InlineEdit.svelte';
 	import PlatformHeader from '#lib/platform/PlatformHeader.svelte';
 	import ProjectCard from '#lib/platform/ProjectCard.svelte';
 	import ShipDialog from '#lib/platform/ShipDialog.svelte';
 	import TagPicker from '#lib/platform/TagPicker.svelte';
 	import { previewThumbnail } from '#lib/platform/thumbnail.ts';
-	import { PROJECT_MAX } from '#lib/project-form.ts';
+	import { CONTRIBUTION_MAX, PROJECT_MAX } from '#lib/project-form.ts';
 	import { MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
 	import { SUBMISSION_FIELDS } from '#lib/submission-fields.ts';
 	import check from '#lib/assets/images/platform/icon-check.svg?raw';
@@ -28,34 +28,49 @@
 	let { data, form }: PageProps = $props();
 	const project = $derived(data.project);
 	const failure = $derived(form?.field && form.problem ? form : undefined);
-	const readyToShip = $derived(Boolean(project.playUrl && project.sourceUrl && project.thumbnailUrl));
+	const inReview = $derived(Boolean(project.ship && !project.ship.decision));
+	const LINKS = ['play_url', 'source_url'] as const;
+	// the guidelines page shows the same fields, so only the checklist points back to it
+	const LINK_LINES = {
+		play_url: SUBMISSION_FIELDS.play_url.lines,
+		source_url: [
+			SUBMISSION_FIELDS.source_url.lines[0],
+			'See the <a href="/submission-guidelines#code">submission guidelines</a>.'
+		]
+	};
+	const TEXTS = (['description', 'inspiration'] as const).map((key) => ({ key, ...SUBMISSION_FIELDS[key] }));
+	const missingText = $derived(TEXTS.filter((text) => !project[text.key]));
 	const steps = $derived([
-		{
-			key: 'build',
-			label: 'Build it',
-			lines: ['A website that explains it through play.'],
-			done: Boolean(project.playUrl)
-		},
-		...(['play_url', 'source_url', 'thumbnail'] as const).map((key) => ({
-			key,
-			...SUBMISSION_FIELDS[key],
-			done: Boolean({ play_url: project.playUrl, source_url: project.sourceUrl, thumbnail: project.thumbnailUrl }[key])
-		})),
+		{ key: 'build', label: 'Build it', lines: [], done: Boolean(project.playUrl && project.sourceUrl) },
+		{ key: 'thumbnail', ...SUBMISSION_FIELDS.thumbnail, done: Boolean(project.thumbnailUrl) },
+		{ key: 'describe', label: 'Describe it', lines: [], done: !missingText.length },
+		...(data.contribution
+			? [
+					{
+						key: 'contribution',
+						label: 'What you did',
+						lines: ["What did you do on this project? (Your teammates won't see this.)"],
+						done: !data.contribution.waitingOn.length
+					}
+				]
+			: []),
 		{ key: 'ship', label: 'Ship it', lines: [], done: false }
 	]);
 	const current = $derived(steps.findIndex((step) => !step.done));
+	const readyToShip = $derived(steps.every((step) => step.done || step.key === 'ship'));
 	let opened = $state<string | null>(null);
+	const stepOf = (field: string | undefined) => (LINKS.some((key) => key === field) ? 'build' : field);
 	const openKey = $derived(
-		opened ?? (steps.some((step) => step.key === failure?.field) ? failure?.field : steps[current]?.key)
+		opened ?? (steps.some((step) => step.key === stepOf(failure?.field)) ? stepOf(failure?.field) : steps[current]?.key)
 	);
 	let saving = $state<string | null>(null);
 	let stepProblem = $state<{ field: string; problem: string } | null>(null);
 	let draftBox: HTMLElement | undefined = $state();
-	async function openStep(key: string) {
+	async function openStep(key: string, field = key) {
 		opened = key;
 		stepProblem = null;
 		await tick();
-		document.getElementById(`step-${key}`)?.focus();
+		document.getElementById(`step-${field}`)?.focus();
 	}
 	const saveStep: SubmitFunction = ({ formData, formElement, cancel }) => {
 		const field = String(formData.get('field'));
@@ -63,9 +78,17 @@
 		if (saving) return cancel();
 		// a blank link clears a saved one (the thumbnail has its own remove button)
 		const blank = !value || (value instanceof File && !value.size);
-		const saved = field === 'play_url' ? project.playUrl : field === 'source_url' ? project.sourceUrl : '';
+		const saved = {
+			play_url: project.playUrl,
+			source_url: project.sourceUrl,
+			inspiration: project.inspiration,
+			contribution: data.contribution?.mine
+		}[field];
 		if (blank && !formData.has('remove') && !saved) {
-			stepProblem = { field, problem: field === 'thumbnail' ? 'Choose a screenshot.' : 'Paste a link.' };
+			const problem = { thumbnail: 'Choose a screenshot.', play_url: 'Paste a link.', source_url: 'Paste a link.' }[
+				field
+			];
+			stepProblem = { field, problem: problem ?? 'Write something first.' };
 			return cancel();
 		}
 		saving = field;
@@ -232,6 +255,74 @@
 	</form>
 {/snippet}
 
+{#snippet stepForm(field: 'play_url' | 'source_url' | 'thumbnail' | 'contribution', hiddenLabel?: string)}
+	{@const problem =
+		stepProblem?.field === field ? stepProblem.problem : failure?.field === field ? failure.problem : null}
+	{#if field === 'thumbnail' && (preview || project.thumbnailUrl)}<span class="step-preview platform-card-thumb">
+			<img src={preview ?? project.thumbnailUrl} alt="Thumbnail preview" width="600" height="400" />
+		</span>{/if}
+	<form
+		class="platform-step-form"
+		method="post"
+		enctype="multipart/form-data"
+		action={field === 'contribution' ? '?/contribution' : '?/edit'}
+		novalidate
+		use:enhance={saveStep}
+	>
+		<input type="hidden" name="field" value={field} />
+		{#if hiddenLabel}<label class="visually-hidden" for="step-{field}">{hiddenLabel}</label>{/if}
+		{#if field === 'thumbnail'}
+			<input
+				id="step-{field}"
+				name="thumbnail"
+				type="file"
+				accept="image/*"
+				aria-invalid={problem ? 'true' : undefined}
+				aria-describedby={problem ? `${field}_error` : undefined}
+				onchange={() => (stepProblem = null)}
+				{@attach showPreview}
+			/>
+		{:else if field === 'contribution'}
+			<input
+				id="step-{field}"
+				name="contribution"
+				type="text"
+				value={data.contribution?.mine ?? ''}
+				maxlength={CONTRIBUTION_MAX}
+				aria-invalid={problem ? 'true' : undefined}
+				aria-describedby={problem ? `${field}_error` : undefined}
+				oninput={() => (stepProblem = null)}
+			/>
+		{:else}
+			<input
+				id="step-{field}"
+				name={field}
+				type="url"
+				placeholder="https://"
+				value={failure?.field === field ? failure.value : field === 'play_url' ? project.playUrl : project.sourceUrl}
+				maxlength={PROJECT_MAX[field]}
+				aria-invalid={problem ? 'true' : undefined}
+				aria-describedby={problem ? `${field}_error` : undefined}
+				oninput={() => (stepProblem = null)}
+			/>
+		{/if}
+		{#if field === 'thumbnail' && project.thumbnailUrl && !preview}
+			<button
+				class="platform-button platform-button--small platform-button--quiet"
+				name="remove"
+				value="1"
+				disabled={saving === field}
+			>
+				Remove
+			</button>
+		{/if}
+		<button class="platform-button platform-button--small" disabled={saving === field}>
+			{saving === field ? 'Saving...' : 'Save'}
+		</button>
+	</form>
+	{#if problem}<p class="platform-field-error" id="{field}_error" role="alert">{problem}</p>{/if}
+{/snippet}
+
 <Head title={project.title} description={project.description.slice(0, 200) || undefined} />
 
 <div class="platform-sky project-top"><PlatformHeader /></div>
@@ -282,10 +373,17 @@
 		{/if}
 		{#if !project.approvedAt}
 			<section class="draft" aria-labelledby={data.canEdit ? 'to-ship-heading' : undefined} bind:this={draftBox}>
-				<p class="draft-status" role="status">
-					<strong>Draft.</strong> Only {project.authors.length > 1 ? 'your team' : 'you'} can see it.
-				</p>
-				{#if data.canEdit}
+				{#if inReview}
+					<p class="draft-status" role="status">
+						<strong>Shipped!</strong> It will be in review for approximately 1 week, hopefully less. You don't need to do
+						anything. Once it's reviewed it'll be public and you can earn your prize, we'll tell you when.
+					</p>
+				{:else}
+					<p class="draft-status" role="status">
+						<strong>Draft.</strong> Only {project.authors.length > 1 ? 'your team' : 'you'} can see it.
+					</p>
+				{/if}
+				{#if data.canEdit && !inReview}
 					<h2 id="to-ship-heading" class="visually-hidden">To ship</h2>
 					<ol class="steps">
 						{#each steps as step, i (step.key)}
@@ -309,103 +407,80 @@
 									<div class="step-body">
 										{#each step.lines as line (line)}<p>{@html line}</p>{/each}
 										{#if step.key === 'build'}
-											<a class="platform-button platform-button--small" href="/tutorial">Try the tutorial</a>
-										{:else if step.key === 'ship'}
-											{#if project.ship && !project.ship.decision}
-												<p class="step-note">Waiting for review.</p>
-											{:else}
-												{#if project.ship?.decision === 'sent_back'}
-													<p class="ship-sent-back"><strong>Sent back:</strong> {project.ship.reason}</p>
-												{/if}
-												{#if !data.canShip}
-													<p class="step-note">{data.notYet}</p>
-												{:else}
-													<ShipDialog {project} label={project.ship ? 'Ship again' : 'Ship it!'} />
-												{/if}
-											{/if}
-										{:else}
-											{@const problem =
-												stepProblem?.field === step.key
-													? stepProblem.problem
-													: failure?.field === step.key
-														? failure.problem
-														: null}
-											{#if step.key === 'thumbnail' && (preview || project.thumbnailUrl)}<span
-													class="step-preview platform-card-thumb"
-												>
-													<img src={preview ?? project.thumbnailUrl} alt="Thumbnail preview" width="600" height="400" />
-												</span>{/if}
-											<form
-												class="platform-step-form"
-												method="post"
-												enctype="multipart/form-data"
-												action="?/edit"
-												novalidate
-												use:enhance={saveStep}
-											>
-												<input type="hidden" name="field" value={step.key} />
-												<label class="visually-hidden" for="step-{step.key}">{step.label}</label>
-												{#if step.key === 'thumbnail'}
-													<input
-														id="step-{step.key}"
-														name="thumbnail"
-														type="file"
-														accept="image/*"
-														aria-invalid={problem ? 'true' : undefined}
-														aria-describedby={problem ? `${step.key}_error` : undefined}
-														onchange={() => (stepProblem = null)}
-														{@attach showPreview}
-													/>
-												{:else}
-													<input
-														id="step-{step.key}"
-														name={step.key}
-														type="url"
-														placeholder="https://"
-														value={failure?.field === step.key
-															? failure.value
-															: step.key === 'play_url'
-																? project.playUrl
-																: project.sourceUrl}
-														maxlength={PROJECT_MAX.play_url}
-														aria-invalid={problem ? 'true' : undefined}
-														aria-describedby={problem ? `${step.key}_error` : undefined}
-														oninput={() => (stepProblem = null)}
-													/>
-												{/if}
-												{#if step.key === 'thumbnail' && project.thumbnailUrl && !preview}
+											<div class="step-row">
+												<p>A website that explains it through play.</p>
+												<a class="platform-button platform-button--small platform-button--quiet" href="/tutorial">
+													Try the tutorial
+												</a>
+											</div>
+											{#each LINKS as key (key)}
+												<div class="step-field">
+													<label class="step-field-label" for="step-{key}">{SUBMISSION_FIELDS[key].label}</label>
+													{#each LINK_LINES[key] as line (line)}<p>{@html line}</p>{/each}
+													{@render stepForm(key)}
+												</div>
+											{/each}
+										{:else if step.key === 'describe'}
+											{#each TEXTS as text (text.key)}
+												<div class="step-field">
+													<p class="step-field-label">{text.label}</p>
+													<p>{text.lines[0]}</p>
 													<button
-														class="platform-button platform-button--small platform-button--quiet"
-														name="remove"
-														value="1"
-														disabled={saving === step.key}
+														type="button"
+														class={[
+															'platform-button platform-button--small',
+															{ 'platform-button--quiet': project[text.key] }
+														]}
+														onclick={() => openEditor(text.key)}
 													>
-														Remove
+														{project[text.key] ? 'Edit' : 'Add'}
+														{text.label.toLowerCase()}
 													</button>
-												{/if}
-												<button class="platform-button platform-button--small" disabled={saving === step.key}>
-													{saving === step.key ? 'Saving...' : 'Save'}
-												</button>
-											</form>
-											{#if problem}<p class="platform-field-error" id="{step.key}_error" role="alert">{problem}</p>{/if}
+												</div>
+											{/each}
+										{:else if step.key === 'ship'}
+											{#if project.ship?.decision === 'sent_back'}
+												<p class="ship-sent-back"><strong>Sent back:</strong> {project.ship.reason}</p>
+											{/if}
+											{#if !data.canShip}
+												<p class="step-note">{data.notYet}</p>
+											{:else if !readyToShip}
+												<p>Finish the steps above first.</p>
+											{:else}
+												<ShipDialog {project} label={project.ship ? 'Ship again' : 'Ship it!'} />
+											{/if}
+										{:else if step.key === 'contribution' && !data.mine}
+											{#if data.contribution?.waitingOn.length}
+												<p class="step-note">Waiting on {data.contribution.waitingOn.join(', ')}.</p>
+											{/if}
+										{:else if step.key === 'thumbnail' || step.key === 'contribution'}
+											{@render stepForm(step.key, step.label)}
+											{#if step.key === 'contribution' && data.contribution?.mine && data.contribution.waitingOn.length}
+												<p class="step-note">Waiting on {data.contribution.waitingOn.join(', ')}.</p>
+											{/if}
 										{/if}
 									</div>
 								</details>
 								{#if !open}
 									{#if step.key === 'ship'}
-										{#if project.ship && !project.ship.decision}<p class="step-note">Waiting for review.</p>
-										{:else if !data.canShip}<p class="step-note">{data.notYet}</p>{/if}
-									{:else if step.key === 'build' && !step.done}
-										<a class="platform-button platform-button--small platform-button--quiet step-open" href="/tutorial">
-											Try the tutorial
-										</a>
+										{#if !data.canShip}<p class="step-note">{data.notYet}</p>{/if}
+									{:else if step.key === 'contribution' && !step.done && (data.contribution?.mine || !data.mine)}
+										<p class="step-note">Waiting on {data.contribution?.waitingOn.join(', ')}.</p>
+									{:else if step.key === 'describe' && !step.done}
+										<button
+											type="button"
+											class="platform-button platform-button--small platform-button--quiet step-open"
+											onclick={() => openEditor(missingText[0].key)}
+										>
+											Add {missingText[0].label.toLowerCase()}
+										</button>
 									{:else if !step.done}
 										<button
 											type="button"
 											class="platform-button platform-button--small platform-button--quiet step-open"
-											onclick={() => openStep(step.key)}
+											onclick={() => openStep(step.key, step.key === 'build' ? 'play_url' : step.key)}
 										>
-											Add {step.label.toLowerCase()}
+											{step.key === 'build' ? 'Add links' : `Add ${step.label.toLowerCase()}`}
 										</button>
 									{/if}
 								{/if}
@@ -482,18 +557,25 @@
 			</ul>
 		{/if}
 		<div class="project-details">
-			<InlineEdit
-				class="project-description"
-				field="description"
-				label="Description"
-				type="textarea"
-				value={project.description}
-				editable={data.canEdit}
-				maxlength={PROJECT_MAX.description}
-				{failure}
-			>
-				{#if project.description}<p class="description">{project.description}</p>{/if}
-			</InlineEdit>
+			{#each TEXTS as text (text.key)}
+				<div class={['text-field', { filled: project[text.key] }]}>
+					<h2 class="text-heading">{text.label}</h2>
+					<InlineEdit
+						class="project-description"
+						field={text.key}
+						label={text.label}
+						type="textarea"
+						value={project[text.key]}
+						editable={data.canEdit}
+						inline
+						hint={text.lines.join(' ')}
+						maxlength={PROJECT_MAX[text.key]}
+						{failure}
+					>
+						{#if project[text.key]}<p class="description">{project[text.key]}</p>{/if}
+					</InlineEdit>
+				</div>
+			{/each}
 			<InlineEdit field="tags" label="Tags" value={project.tags.join(', ')} editable={data.canEdit} {failure}>
 				{#if project.tags.length}
 					<ul class="tags">
@@ -611,6 +693,13 @@
 						<p>{project.ship.hoursSpent} hours spent</p>
 						<p class="admin-ship-text">AI: {project.ship.aiDeclaration}</p>
 						{#if project.ship.comments}<p class="admin-ship-text">Comments: {project.ship.comments}</p>{/if}
+					{/if}
+					{#if project.authors.length > 1}
+						{#each project.authors as author (author.id)}
+							<p class="admin-ship-text">
+								{author.username}: {project.contributions.find((c) => c.userId === author.id)?.text ?? 'no answer yet'}
+							</p>
+						{/each}
 					{/if}
 					{#if project.ship?.decision === 'approved'}
 						<p>Approved: {project.ship.tokens} tokens, {project.ship.minutes} minutes</p>
@@ -822,8 +911,11 @@
 		grid-column: 2 / -1;
 		grid-row: 1;
 	}
+	/* the padding leaves room for a lifted button and its shadow inside the clip */
 	.step-details::details-content {
 		block-size: 0;
+		margin-inline: -6px;
+		padding-inline: 6px;
 		overflow: clip;
 		transition:
 			block-size 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -871,8 +963,7 @@
 		display: grid;
 		justify-items: start;
 		gap: 0.5rem;
-		/* the clip during the open animation would cut off button shadows */
-		padding: 0.25rem 6px 1rem 0;
+		padding: 0.25rem 0 1rem;
 	}
 	.step-body p {
 		line-height: 1.35;
@@ -894,7 +985,7 @@
 		gap: 0.75rem;
 		width: 100%;
 	}
-	.platform-step-form input[type='url'] {
+	.platform-step-form :is(input[type='url'], input[type='text']) {
 		flex: 1 1 16rem;
 		box-sizing: border-box;
 		min-width: 0;
@@ -1045,6 +1136,43 @@
 	.project-details :global(.project-description) {
 		font-size: 1.25rem;
 		line-height: 1.4;
+	}
+	/* room above the text for the edit box's border, which sits outside it */
+	.text-field {
+		display: grid;
+		gap: calc(0.8rem + 2px);
+	}
+	.text-heading {
+		display: none;
+		margin: 0;
+		font: 700 1.25rem / 1.4 var(--font-body);
+	}
+	.filled > .text-heading,
+	.text-field:has(:global(details[open])) > .text-heading {
+		display: block;
+	}
+	.step-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		justify-self: stretch;
+		gap: 0.5rem 1rem;
+	}
+	.step-field {
+		display: grid;
+		justify-self: stretch;
+		gap: 0.35rem;
+	}
+	.step-body > * + .step-field {
+		margin-top: 0.75rem;
+	}
+	.step-field > :is(.platform-step-form, .platform-button) {
+		justify-self: start;
+		margin-top: 0.25rem;
+	}
+	.step-field-label {
+		font-weight: 700;
 	}
 	.description {
 		margin: 0;

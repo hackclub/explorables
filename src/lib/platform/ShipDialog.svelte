@@ -7,6 +7,7 @@
 		label = 'Ship it!'
 	}: {
 		project: {
+			publicId: string;
 			title: string;
 			thumbnailUrl: string | null;
 			playUrl: string;
@@ -20,6 +21,42 @@
 	let dialog: HTMLDialogElement | undefined = $state();
 	// invoker commands need safari 26.2
 	const invokers = typeof HTMLButtonElement !== 'undefined' && 'command' in HTMLButtonElement.prototype;
+
+	const key = $derived(`ship-draft:${project.publicId}`);
+	const FIELDS = ['hours_spent', 'ai_declaration', 'comments'];
+	// storage can be blocked or full
+	const storage = {
+		read: () => {
+			try {
+				return JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, string> | null;
+			} catch {
+				return null;
+			}
+		},
+		write: (value: Record<string, string> | null) => {
+			try {
+				if (value) localStorage.setItem(key, JSON.stringify(value));
+				else localStorage.removeItem(key);
+			} catch {}
+		}
+	};
+	function restore(form: HTMLFormElement) {
+		const saved = storage.read();
+		if (!saved) return;
+		for (const name of FIELDS) {
+			const field = form.elements.namedItem(name);
+			if (
+				typeof saved[name] === 'string' &&
+				(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+			) {
+				field.value = saved[name];
+			}
+		}
+	}
+	function remember(event: Event & { currentTarget: HTMLFormElement }) {
+		const data = new FormData(event.currentTarget);
+		storage.write(Object.fromEntries(FIELDS.map((name) => [name, String(data.get(name) ?? '')])));
+	}
 </script>
 
 <button
@@ -52,10 +89,13 @@
 		method="post"
 		action="?/ship"
 		use:enhance={() =>
-			async ({ update }) => {
+			async ({ result, update }) => {
+				if (result.type === 'success') storage.write(null);
 				dialog?.close();
 				await update();
 			}}
+		oninput={remember}
+		{@attach restore}
 	>
 		<div class="platform-field">
 			<label for="ship-{id}-hours">Hours spent</label>

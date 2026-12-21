@@ -181,6 +181,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		public_id: string;
 		title: string;
 		description: string;
+		inspiration: string;
 		play_url: string;
 		source_url: string;
 		thumbnail_key: string | null;
@@ -196,6 +197,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		slack_error: string | null;
 		created_at: Date;
 		authors: Author[] | null;
+		contributions: { userId: string; text: string }[] | null;
 		likes: number;
 		favorites: number;
 		views: number;
@@ -203,6 +205,8 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		favorited: boolean;
 	}>(sql`
 		select p.*, ${AUTHORS} as authors, ${LATEST_SHIP} as ship,
+			(select json_agg(json_build_object('userId', pa.user_id, 'text', pa.contribution))
+				from project_authors pa where pa.project_id = p.id and pa.contribution is not null) as contributions,
 			(select count(*)::int from likes l where l.project_id = p.id) as likes,
 			(select count(*)::int from favorites f where f.project_id = p.id) as favorites,
 			${VIEW_COUNT} as views,
@@ -216,6 +220,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		publicId: row.public_id,
 		title: row.title,
 		description: row.description,
+		inspiration: row.inspiration,
 		playUrl: row.play_url,
 		sourceUrl: row.source_url,
 		embed: row.embed,
@@ -232,6 +237,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		slackError: row.slack_error,
 		createdAt: new Date(row.created_at),
 		authors: row.authors ?? [],
+		contributions: row.contributions ?? [],
 		likes: row.likes,
 		favorites: row.favorites,
 		views: row.views,
@@ -244,10 +250,24 @@ export type FullProject = NonNullable<Awaited<ReturnType<typeof getProject>>>;
 export const isAuthor = (project: FullProject, userId: string | undefined) =>
 	Boolean(userId && project.authors.some((author) => author.id === userId));
 
+/** teammates who haven't said what they did (nobody on a solo project) */
+export const missingContributions = (project: FullProject) =>
+	project.authors.length > 1
+		? project.authors.filter((author) => !project.contributions.some((c) => c.userId === author.id))
+		: [];
+
+export async function setContribution(projectId: number, userId: string, text: string) {
+	await db
+		.update(projectAuthors)
+		.set({ contribution: text })
+		.where(and(eq(projectAuthors.projectId, projectId), eq(projectAuthors.userId, userId)));
+}
+
 const ADDED_AT = {
 	playUrl: projects.playUrlAddedAt,
 	sourceUrl: projects.sourceUrlAddedAt,
-	description: projects.descriptionAddedAt
+	description: projects.descriptionAddedAt,
+	inspiration: projects.inspirationAddedAt
 } as const;
 
 // stamps the first time each of these is filled in

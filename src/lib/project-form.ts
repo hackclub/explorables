@@ -1,4 +1,12 @@
-export const PROJECT_MAX = { title: 80, description: 2000, play_url: 500, source_url: 500, tags: 200 } as const;
+export const PROJECT_MAX = {
+	title: 80,
+	description: 2000,
+	inspiration: 2000,
+	play_url: 500,
+	source_url: 500,
+	tags: 200
+} as const;
+export const CONTRIBUTION_MAX = 300;
 export const MAX_TAGS = 5;
 export const MAX_THUMBNAIL_BYTES = 20 * 1024 * 1024;
 /** offered until enough real tags exist to suggest instead */
@@ -22,6 +30,7 @@ export type ProjectInput = Record<ProjectField, string>;
 export type ProjectValues = {
 	title: string;
 	description: string;
+	inspiration: string;
 	playUrl: string;
 	sourceUrl: string;
 	tags: string[];
@@ -32,6 +41,7 @@ const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? 
 export const readProjectForm = (form: FormData): ProjectInput => ({
 	title: text(form.get('title')),
 	description: text(form.get('description')).replace(/\r\n/g, '\n'),
+	inspiration: text(form.get('inspiration')).replace(/\r\n/g, '\n'),
 	play_url: text(form.get('play_url')),
 	source_url: text(form.get('source_url')),
 	tags: [text(form.get('tags')), text(form.get('tags_text'))].filter(Boolean).join(', ')
@@ -82,6 +92,7 @@ export function validateProject(
 		values: {
 			title: input.title,
 			description: input.description,
+			inspiration: input.inspiration,
 			playUrl: play instanceof URL ? play.href : input.play_url,
 			sourceUrl: source instanceof URL ? source.href : input.source_url,
 			tags

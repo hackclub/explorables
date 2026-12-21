@@ -1,5 +1,11 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { PROJECT_MAX, type ProjectInput, readProjectForm, validateProject } from '#lib/project-form.ts';
+import {
+	CONTRIBUTION_MAX,
+	PROJECT_MAX,
+	type ProjectInput,
+	readProjectForm,
+	validateProject
+} from '#lib/project-form.ts';
 import { requireAccount } from '#lib/server/accounts.ts';
 import { listComments, postThread, resyncComments } from '#lib/server/comments.ts';
 import {
@@ -14,8 +20,10 @@ import {
 	clearThumbnail,
 	getProject,
 	isAuthor,
+	missingContributions,
 	reviewShip,
 	saveThumbnail,
+	setContribution,
 	setReaction,
 	shipProject,
 	similarProjects,
@@ -41,9 +49,12 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	if (!project || (!project.approvedAt && !mine && !locals.isAdmin)) error(404, 'No explorable here.');
 	const canEdit = canEditProject(project, locals.account, locals.isAdmin);
 	const code = mine && !project.approvedAt ? await inviteCodeFor(project.id) : null;
+	const team = project.authors.length > 1;
 	return {
 		project: {
 			...project,
+			// teammates don't see each other's
+			contributions: locals.isAdmin ? project.contributions : [],
 			approvedAt: project.approvedAt?.toISOString() ?? null,
 			createdAt: undefined,
 			slackChannel: undefined,
@@ -53,6 +64,13 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		verifiedViews: locals.isAdmin && project.approvedAt ? await verifiedViewCount(project.id) : null,
 		mine,
 		canEdit,
+		contribution:
+			team && canEdit
+				? {
+						mine: project.contributions.find((c) => c.userId === locals.account?.id)?.text ?? null,
+						waitingOn: missingContributions(project).map((author) => author.username)
+					}
+				: null,
 		canShip: canShip(locals),
 		notYet,
 		suggestions: canEdit ? await tagSuggestions() : [],
@@ -110,10 +128,18 @@ export const actions: Actions = {
 		if (!Object.hasOwn(PROJECT_MAX, field)) error(400, 'Unknown project field.');
 		const key = field as keyof ProjectInput;
 		const value = readProjectForm(form)[key];
-		if (shipped && !value && (key === 'play_url' || key === 'source_url')) {
+		if (shipped && !value && ['play_url', 'source_url', 'description', 'inspiration'].includes(key)) {
 			return fail(400, { field, value, problem: 'Keep a link on your shipped explorable.' });
 		}
-		const input = { title: project.title, description: '', play_url: '', source_url: '', tags: '', [key]: value };
+		const input = {
+			title: project.title,
+			description: '',
+			inspiration: '',
+			play_url: '',
+			source_url: '',
+			tags: '',
+			[key]: value
+		};
 		const { values, errors } = validateProject(input, ownHosts(url));
 		const problem = errors[key];
 		if (problem) return fail(400, { field, value, problem });
@@ -137,6 +163,12 @@ export const actions: Actions = {
 		if (!project.thumbnailUrl || !project.playUrl || !project.sourceUrl) {
 			return fail(400, { shipProblem: 'Add a play link, source link, and thumbnail before shipping.' });
 		}
+		if (!project.description) return fail(400, { shipProblem: 'Add a description before shipping.' });
+		if (!project.inspiration) return fail(400, { shipProblem: 'Add what inspired you before shipping.' });
+		const missing = missingContributions(project);
+		if (missing.length) {
+			return fail(400, { shipProblem: `Waiting on ${missing.map((author) => author.username).join(', ')}.` });
+		}
 		const form = await request.formData();
 		const hoursSpent = Number(form.get('hours_spent') || Number.NaN);
 		const text = (name: string) =>
@@ -147,6 +179,21 @@ export const actions: Actions = {
 		if (!(hoursSpent > 0 && hoursSpent <= HOURS_MAX)) return fail(400, { shipProblem: 'Add your hours spent.' });
 		if (!aiDeclaration) return fail(400, { shipProblem: 'Say how you used AI.' });
 		await shipProject(project.id, account.id, { hoursSpent, aiDeclaration, comments: text('comments') || null });
+	},
+	contribution: async ({ request, locals, url, params }) => {
+		const account = requireAccount(locals, url);
+		const project = await loadOwnProject(params.id, account, false);
+		if (project.approvedAt || (project.ship && project.ship.decision !== 'sent_back')) {
+			return fail(400, { field: 'contribution', value: '', problem: 'It already shipped.' });
+		}
+		const value = String((await request.formData()).get('contribution') ?? '')
+			.replace(/\s+/g, ' ')
+			.trim();
+		if (!value) return fail(400, { field: 'contribution', value, problem: 'Write something first.' });
+		if (value.length > CONTRIBUTION_MAX) {
+			return fail(400, { field: 'contribution', value, problem: `Too long (max ${CONTRIBUTION_MAX} characters).` });
+		}
+		await setContribution(project.id, account.id, value);
 	},
 	review: async ({ request, locals, params, url }) => {
 		if (!locals.isAdmin) error(403, 'Admins only.');

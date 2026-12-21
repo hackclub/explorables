@@ -19,7 +19,9 @@ const PNG = new Blob(
 const FIELDS = {
 	title: 'Why is toast brown?',
 	play_url: 'https://ada.github.io/toast/',
-	source_url: 'https://github.com/ada/toast'
+	source_url: 'https://github.com/ada/toast',
+	description: 'Maillard!',
+	inspiration: 'I burnt some toast.'
 };
 
 const DECLARED = { hours_spent: '6', ai_declaration: 'Copilot for the CSS.' };
@@ -76,7 +78,7 @@ const threaded = async () => {
 };
 
 async function shipDraft(browser: Browser, path: string) {
-	for (const field of ['play_url', 'source_url'] as const) {
+	for (const field of ['play_url', 'source_url', 'description', 'inspiration'] as const) {
 		expect((await browser.post(`${path}?/edit`, { field, [field]: FIELDS[field] })).status).toBe(200);
 	}
 	expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(200);

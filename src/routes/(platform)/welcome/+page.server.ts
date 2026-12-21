@@ -64,7 +64,7 @@ export const actions: Actions = {
 			.trim();
 		const problem = await usernameProblem(username);
 		const { values, errors } = validateProject(
-			{ title: talkAbout, description: '', play_url: '', source_url: '', tags: '' },
+			{ title: talkAbout, description: '', inspiration: '', play_url: '', source_url: '', tags: '' },
 			[]
 		);
 		const talkProblem =

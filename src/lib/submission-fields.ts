@@ -16,5 +16,11 @@ export const SUBMISSION_FIELDS = {
 		]
 	},
 	description: { label: 'Description', lines: ['A sentence or two on what your explorable is about.'] },
+	inspiration: {
+		label: 'Inspiration',
+		lines: [
+			"How'd you get into this topic? Maybe you watched a video about it, or it's something you've been wondering about. It's perfectly okay if you were just looking for a topic and found one somewhere."
+		]
+	},
 	thumbnail: { label: 'Thumbnail', lines: ['A screenshot of your explorable. A still image, not a video or a GIF.'] }
 } as const;

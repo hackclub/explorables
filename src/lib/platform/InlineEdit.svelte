@@ -26,6 +26,7 @@
 		trigger = `${empty ? 'Add' : 'Edit'} ${label.toLowerCase()}`,
 		maxlength,
 		type = 'text',
+		hint,
 		required,
 		failure,
 		control,
@@ -43,6 +44,7 @@
 		trigger?: string;
 		maxlength?: number;
 		type?: 'text' | 'url' | 'textarea';
+		hint?: string;
 		required?: boolean;
 		failure?: { field?: string; value?: string; problem?: string } | null;
 		control?: Snippet<[string, string, string | undefined]>;
@@ -58,6 +60,8 @@
 	let busy = $state(false);
 	const id = $props.id();
 	const errorId = $derived(problem ? `${field}_error` : undefined);
+	const describedby = $derived([hint && `${field}_hint`, errorId].filter(Boolean).join(' ') || undefined);
+	const multiline = $derived(inline && type === 'textarea');
 	const beside = $derived(Boolean(children) && !empty);
 
 	function close() {
@@ -71,7 +75,11 @@
 	{@render children?.()}
 {:else}
 	<div
-		class={['inline-edit', className, { 'inline-edit--heading': heading, 'inline-edit--inline': inline }]}
+		class={[
+			'inline-edit',
+			className,
+			{ 'inline-edit--heading': heading, 'inline-edit--inline': inline, 'inline-edit--multiline': multiline }
+		]}
 		id="edit-{field}"
 	>
 		{#if beside}<div class="inline-edit-view">{@render children?.()}</div>{/if}
@@ -126,23 +134,23 @@
 						{#if control}
 							{@render control(id, submitted ?? value, errorId)}
 						{:else if inline}
-							<!-- a one-line textarea wraps like the text it replaces, so editing doesn't move it -->
+							<!-- a textarea sized to its content wraps like the text it replaces, so editing doesn't move it -->
 							<textarea
 								{id}
-								class="inline-edit-inplace"
+								class={['inline-edit-inplace', { 'inline-edit-multiline': multiline }]}
 								name={field}
 								rows="1"
 								value={submitted ?? value}
 								{maxlength}
 								{required}
 								aria-invalid={!!problem || undefined}
-								aria-describedby={errorId}
+								aria-describedby={describedby}
 								oninput={(e) => {
 									const el = e.currentTarget;
-									if (el.value.includes('\n')) el.value = el.value.replace(/\n+/g, ' ');
+									if (!multiline && el.value.includes('\n')) el.value = el.value.replace(/\n+/g, ' ');
 								}}
 								onkeydown={(e) => {
-									if (e.key !== 'Enter') return;
+									if (e.key !== 'Enter' || (multiline && e.shiftKey)) return;
 									e.preventDefault();
 									e.currentTarget.form?.requestSubmit();
 								}}></textarea>
@@ -153,7 +161,7 @@
 								value={submitted ?? value}
 								{maxlength}
 								aria-invalid={!!problem || undefined}
-								aria-describedby={errorId}></textarea>
+								aria-describedby={describedby}></textarea>
 						{:else}
 							<input
 								{id}
@@ -166,6 +174,7 @@
 								aria-describedby={errorId}
 							/>
 						{/if}
+						{#if hint}<span class="platform-field-hint" id="{field}_hint">{hint}</span>{/if}
 						{#if problem}<span class="platform-field-error" id={errorId} role="alert">{problem}</span>{/if}
 					</div>
 					<div class="platform-actions">
@@ -320,6 +329,21 @@
 		field-sizing: content;
 		resize: none;
 		text-wrap: balance;
+	}
+	.platform-field .inline-edit-multiline {
+		text-wrap: inherit;
+	}
+	/* a paragraph keeps its full width, so the actions go below it */
+	.inline-edit--multiline .platform-field {
+		flex-basis: 100%;
+	}
+	.inline-edit--inline.inline-edit--multiline .platform-actions {
+		margin: 0.25rem 0 0;
+	}
+	/* below the textarea's border, which sits outside the text */
+	.inline-edit--inline .platform-field-hint {
+		margin-top: calc(0.75rem + 2px);
+		font: 0.9375rem / 1.5 var(--font-body);
 	}
 	.inline-edit--inline :is(.platform-actions, .platform-field-error) {
 		font: 1rem / 1.5 var(--font-body);
