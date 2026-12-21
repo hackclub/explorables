@@ -1,8 +1,19 @@
 import { type ChildProcess, execSync, spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
+import { connect } from 'node:net';
 import { MOCK_CLIENT_ID, MOCK_CLIENT_SECRET, startMockHca } from '../../scripts/mock-hca.js';
 import { MOCK_SLACK, startMockSlack } from '../../scripts/mock-slack.js';
 import { PORTS } from '../helpers/browser.ts';
+
+const listening = (port: number) =>
+	new Promise<boolean>((resolve) => {
+		const socket = connect(port, 'localhost');
+		socket.once('connect', () => {
+			socket.destroy();
+			resolve(true);
+		});
+		socket.once('error', () => resolve(false));
+	});
 
 async function serve(name: string, port: number, env: Record<string, string>): Promise<ChildProcess> {
 	mkdirSync('test-results', { recursive: true });
@@ -25,6 +36,7 @@ async function serve(name: string, port: number, env: Record<string, string>): P
 	});
 	closeSync(log);
 	for (let i = 0; i < 100; i++) {
+		if (server.exitCode !== null) throw new Error(`the ${name} server exited (see test-results/server-${name}.log)`);
 		const up = await fetch(`http://localhost:${port}/up`).then(
 			(r) => r.ok,
 			() => false
@@ -36,6 +48,11 @@ async function serve(name: string, port: number, env: Record<string, string>): P
 }
 
 export default async function setup() {
+	for (const port of Object.values(PORTS)) {
+		if (await listening(port)) {
+			throw new Error(`port ${port} is taken, probably by another test run (lsof -nP -iTCP:${port} -sTCP:LISTEN)`);
+		}
+	}
 	execSync('pnpm exec vite build', { stdio: 'ignore' });
 	const hca = await startMockHca(PORTS.hca);
 	const slack = await startMockSlack(PORTS.slack);

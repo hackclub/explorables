@@ -9,34 +9,15 @@ import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { startMockHca } from './scripts/mock-hca.js';
 import { startMockSlack } from './scripts/mock-slack.js';
+import { variables } from './src/env.ts';
 
 // set before anything reads them so every test process uses the test database and ignores .env
 if (process.env.VITEST) {
+	for (const name of Object.keys(variables)) process.env[name] = '';
 	process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres:///explorables_test';
 	process.env.ADMIN_SLACK_IDS = 'UADMIN1';
-	process.env.HACK_CLUB_AUTH_CLIENT_ID = '';
-	process.env.HACK_CLUB_AUTH_CLIENT_SECRET = '';
-	process.env.HACK_CLUB_AUTH_ISSUER = '';
-	process.env.EXTRA_HOSTS = '';
 	process.env.IP_ENCRYPTION_KEY = 'test-only-ip-encryption-key-0123456789';
-	process.env.SHIPPING_OPENS = '';
 	process.env.RATE_LIMITS = 'off';
-	process.env.AIRTABLE_TOKEN = '';
-	process.env.AIRTABLE_BASE_ID = '';
-	process.env.SITE_ORIGIN = '';
-	for (const name of [
-		'BOT_TOKEN',
-		'SIGNING_SECRET',
-		'CLIENT_ID',
-		'CLIENT_SECRET',
-		'CHANNEL',
-		'COMMENTS_CHANNEL',
-		'API_URL',
-		'SESSION_TOKEN',
-		'SESSION_COOKIE'
-	]) {
-		process.env[`SLACK_${name}`] = '';
-	}
 }
 
 // the funnel serves prod data, so anyone not on localhost types DEV_PASSWORD once and a year-long cookie remembers it
