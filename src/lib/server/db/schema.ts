@@ -386,6 +386,8 @@ export const prizeClaims = pgTable(
 		prize: text('prize').notNull(),
 		quantity: integer('quantity').notNull(),
 		tokens: integer('tokens').notNull(),
+		/** for prizes that come in sizes */
+		size: text('size'),
 		shipName: text('ship_name').notNull(),
 		addressLine1: text('address_line1').notNull(),
 		addressLine2: text('address_line2'),

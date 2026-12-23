@@ -17,10 +17,39 @@ export type Prize = {
 	/** null shows `glyph` on a plain tile */
 	image: Picture | null;
 	glyph?: string;
+	/** asks which one before claiming, and keeps the answer on the claim */
+	sizes?: readonly string[];
+	/** shown first, whatever the sort */
+	pinned?: boolean;
+	/** each size's measurements in inches, in the order of `columns` */
+	sizeChart?: { columns: readonly string[]; inches: Record<string, readonly number[]> };
 };
+
+export const SHIRT = 'tshirt';
+/** ships made before the end of Dec 28 anywhere on Earth (UTC-12) get the shirt free once approved */
+export const SHIRT_DEADLINE = new Date('2026-12-29T12:00:00Z');
 
 // 1 token is about $25-40
 export const PRIZES: Prize[] = [
+	{
+		slug: SHIRT,
+		name: 'Explorables t-shirt',
+		description: 'Free if you shipped an approved project by December 28. Costs 1 token otherwise!',
+		tokens: 1,
+		image: picture('tshirt'),
+		sizes: ['S', 'M', 'L', 'XL', '2XL'],
+		pinned: true,
+		sizeChart: {
+			columns: ['Length', 'Shoulder', 'Chest', 'Sleeve length'],
+			inches: {
+				S: [24.41, 22.44, 24.02, 9.84],
+				M: [25.2, 23.23, 24.8, 10.24],
+				L: [25.98, 24.02, 25.59, 10.63],
+				XL: [26.77, 24.8, 26.38, 11.02],
+				'2XL': [27.56, 25.59, 27.17, 11.42]
+			}
+		}
+	},
 	{
 		slug: 'magazine',
 		name: 'Hack Club magazine',

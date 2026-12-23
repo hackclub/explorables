@@ -131,6 +131,7 @@ export async function dropWelcomeDraft(username: string) {
 	await db.delete(projects).where(eq(projects.createdBy, user.id));
 }
 export const claimRows = () => sql`select prize, quantity, tokens from prize_claims order by prize`;
+export const sizeRows = () => sql`select tokens, size from prize_claims order by created_at`;
 export const viewRows = () =>
 	sql`select project_id, user_id, seconds, ip_key, ip from project_views order by created_at`;
 

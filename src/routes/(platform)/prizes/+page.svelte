@@ -23,26 +23,29 @@
 		const list = data.prizes.filter((prize) => `${prize.name} ${prize.description}`.toLowerCase().includes(needle));
 		if (sort === 'popular') list.sort((a, b) => b.popularity - a.popularity);
 		else list.sort((a, b) => (a.tokens - b.tokens) * (sort === 'cheapest' ? 1 : -1));
-		return list;
+		// pinned prizes stay on top, in their own order
+		return [...list.filter((prize) => prize.pinned), ...list.filter((prize) => !prize.pinned)];
 	});
 	const tokens = (n: number) => `${n} token${n === 1 ? '' : 's'}`;
 </script>
 
 <Head title="Prizes" />
 
-{#snippet card(prize: Prize)}
-	<article class="prize">
+{#snippet card(prize: Prize & { label: string | null; locked: boolean })}
+	<article class={['prize', { 'is-pinned': prize.pinned }]}>
 		{#if prize.image}<enhanced:img class="prize-photo" src={prize.image} alt="" sizes="7.5rem" loading="lazy" />
 		{:else}<span class="prize-glyph" aria-hidden="true">{prize.glyph}</span>{/if}
 		<div class="prize-body">
 			<h3>{prize.name}</h3>
 			{#if prize.description}<p>{prize.description}</p>{/if}
-			{#if data.tokens}
-				<a class={['prize-select', { 'is-short': prize.tokens > left }]} href="/prizes/{prize.slug}">
-					Get it ({tokens(prize.tokens)})
+			{#if data.tokens && prize.locked}
+				<span class="prize-select is-short is-locked" aria-disabled="true">{prize.label}</span>
+			{:else if data.tokens}
+				<a class={['prize-select', { 'is-short': !prize.label && prize.tokens > left }]} href="/prizes/{prize.slug}">
+					Get it ({prize.label ?? tokens(prize.tokens)})
 				</a>
 			{:else}
-				<p class="prize-cost">{tokens(prize.tokens)}</p>
+				<p class="prize-cost">{prize.label ?? tokens(prize.tokens)}</p>
 			{/if}
 		</div>
 	</article>
@@ -90,7 +93,7 @@
 <div class="platform-page-width prizes">
 	{#if shown.length}
 		<ul class="prize-grid">
-			{#each shown as prize (prize.slug)}<li>{@render card(prize)}</li>{/each}
+			{#each shown as prize (prize.slug)}<li class={{ 'is-pinned': prize.pinned }}>{@render card(prize)}</li>{/each}
 		</ul>
 	{:else}
 		<p class="platform-row-empty">No prizes match that.</p>
@@ -146,6 +149,13 @@
 		border: 2px solid var(--ink);
 		border-radius: var(--radius);
 		background: #fff;
+	}
+	.prize-grid > .is-pinned {
+		grid-column: 1 / -1;
+	}
+	.prize.is-pinned {
+		border-color: var(--magenta);
+		box-shadow: 0 0 0 2px var(--magenta);
 	}
 	.prize-photo,
 	.prize-glyph {
@@ -213,8 +223,11 @@
 	.prize-select.is-short {
 		background: rgb(225 25 112 / 45%);
 	}
+	.prize-select.is-locked {
+		cursor: not-allowed;
+	}
 	@media (hover: hover) {
-		.prize-select:hover {
+		.prize-select:not(.is-locked):hover {
 			translate: 0 -2px;
 		}
 	}

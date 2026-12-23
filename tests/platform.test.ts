@@ -18,6 +18,7 @@ import {
 	findUser,
 	makePioneer,
 	peopleCount,
+	sizeRows,
 	viewRows
 } from './helpers/db.ts';
 
@@ -938,6 +939,81 @@ describe('prizes', () => {
 			1
 		);
 		expect((await new Browser().post('/prizes/magazine', ADDRESS)).location).toBe('/login?next=%2Fprizes%2Fmagazine');
+	});
+
+	test('the shirt needs a size, is free once for ships from before the deadline, then costs a token', async () => {
+		const browser = await explorer();
+		const ada = await findUser('ada');
+		await addShip((await createProject(ada.id)).id, {
+			decision: 'approved',
+			tokens: 1,
+			createdAt: new Date('2026-12-28T20:00:00Z')
+		});
+
+		const list = await browser.get('/prizes');
+		expect(list.texts('.prize-grid > li h3')[0]).toBe('Explorables t-shirt');
+		expect(list.texts('.is-pinned .prize-select')[0]).toContain('free');
+
+		expect((await browser.post('/prizes/tshirt', ADDRESS)).status).toBe(422);
+		expect((await browser.post('/prizes/tshirt', { ...ADDRESS, size: '3XL' })).status).toBe(422);
+		expect((await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'M' })).location).toBe('/prizes?claimed=tshirt');
+		expect(await sizeRows()).toEqual([{ tokens: 0, size: 'M' }]);
+
+		// the free one is used up, so the next costs the token they still have
+		await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'L' });
+		expect(await sizeRows()).toEqual([
+			{ tokens: 0, size: 'M' },
+			{ tokens: 1, size: 'L' }
+		]);
+		expect((await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'L' })).status).toBe(409);
+	});
+
+	test("nobody gets a shirt they can't have: one free one even claimed at once, none without a token, prices are the server's", async () => {
+		const browser = await explorer();
+		expect((await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'M' })).status).toBe(409);
+		expect((await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'M', tokens: '0' })).status).toBe(409);
+		expect(await sizeRows()).toEqual([]);
+
+		const ada = await findUser('ada');
+		await addShip((await createProject(ada.id)).id, { decision: 'approved', tokens: 0 });
+		const tries = await Promise.all(
+			Array.from({ length: 5 }, () => browser.post('/prizes/tshirt', { ...ADDRESS, size: 'S' }))
+		);
+		expect(tries.filter((page) => page.location === '/prizes?claimed=tshirt')).toHaveLength(1);
+		expect(await sizeRows()).toEqual([{ tokens: 0, size: 'S' }]);
+	});
+
+	test('other prizes and the free shirt leave each other alone', async () => {
+		const browser = await explorer();
+		const ada = await findUser('ada');
+		await approve((await createProject(ada.id)).id, 2);
+
+		// all their tokens spent first, and the shirt is still free
+		await browser.post('/prizes/magazine', ADDRESS);
+		await browser.post('/prizes/pinecil', ADDRESS);
+		expect((await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'XL' })).location).toBe('/prizes?claimed=tshirt');
+		// and the shirt didn't use any, so there are none for more
+		expect((await browser.post('/prizes/esp32', ADDRESS)).status).toBe(409);
+		expect(await claimRows()).toEqual([
+			{ prize: 'magazine', quantity: 1, tokens: 1 },
+			{ prize: 'pinecil', quantity: 1, tokens: 1 },
+			{ prize: 'tshirt', quantity: 1, tokens: 0 }
+		]);
+		const list = await browser.get('/prizes');
+		expect(list.texts('.claimed')[0]).toContain('Explorables t-shirt x1');
+	});
+
+	test('ships from after the deadline pay a token for the shirt', async () => {
+		const browser = await explorer();
+		const ada = await findUser('ada');
+		await addShip((await createProject(ada.id)).id, {
+			decision: 'approved',
+			tokens: 1,
+			createdAt: new Date('2026-12-29T13:00:00Z')
+		});
+		expect((await browser.get('/prizes/tshirt')).texts('.claim-cost')[0]).toContain('Costs 1 token');
+		await browser.post('/prizes/tshirt', { ...ADDRESS, size: 'S' });
+		expect(await claimRows()).toEqual([{ prize: 'tshirt', quantity: 1, tokens: 1 }]);
 	});
 
 	test("checkout fills in Hack Club Auth's address and saves the one you ship to", async () => {

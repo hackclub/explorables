@@ -232,6 +232,13 @@
       "when": 1797886117545,
       "tag": "0032_review_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798011860709,
+      "tag": "0033_prize_sizes",
+      "breakpoints": true
     }
   ]
 }

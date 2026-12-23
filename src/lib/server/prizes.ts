@@ -5,7 +5,7 @@ import { db } from './db/index.ts';
 import type { User } from './db/schema.ts';
 import { prizeClaims } from './db/schema.ts';
 import type { HcaIdentity } from './hca.ts';
-import { PRIZES, type Prize } from './prize-list.ts';
+import { PRIZES, type Prize, SHIRT, SHIRT_DEADLINE } from './prize-list.ts';
 
 export const listPrizes = async () => PRIZES;
 export const findPrize = async (slug: string) => (await listPrizes()).find((prize) => prize.slug === slug);
@@ -19,6 +19,30 @@ const TOKENS = (userId: string) => sql`
 	where pa.user_id = ${userId} and s.decision = 'approved' and s.tokens is not null`;
 
 type Tokens = { earned: number; projects: number; spent: number };
+
+type Db = Pick<typeof db, 'execute'>;
+
+/** whether they have an approved ship from before the deadline, and whether they've had their free shirt */
+async function shirtState(userId: string, conn: Db = db) {
+	const [row] = await conn.execute<{ early: boolean; claimed: boolean }>(sql`
+		select exists (
+			select 1 from ships s join project_authors pa on pa.project_id = s.project_id
+			where pa.user_id = ${userId} and s.decision = 'approved' and s.created_at < ${SHIRT_DEADLINE.toISOString()}
+		) as early, exists (
+			select 1 from prize_claims c where c.user_id = ${userId} and c.prize = ${SHIRT} and c.tokens = 0
+		) as claimed`);
+	return row;
+}
+
+const freeShirt = async (userId: string, conn: Db = db) => {
+	const { early, claimed } = await shirtState(userId, conn);
+	return early && !claimed;
+};
+
+/** what the prize costs this user, which for the shirt can be nothing */
+export async function costOf(userId: string, prize: Prize, conn: Db = db) {
+	return prize.slug === SHIRT && (await freeShirt(userId, conn)) ? 0 : prize.tokens;
+}
 
 export async function tokensOf(userId: string) {
 	const [row] = await db.execute<Tokens>(TOKENS(userId));
@@ -56,17 +80,33 @@ export function shippingOf(account: User, login: HcaIdentity | null): Shipping {
 	return { ...EMPTY_SHIPPING, ...fromRsvp, ...known };
 }
 
+/**
+ * how the prizes list shows the shirt: until the deadline it's free for now to those who shipped in time, and locked
+ * for everyone who hasn't yet; after it, free to those it's free for. A null label shows the token cost.
+ */
+export async function shirtListing(
+	userId: string | null,
+	now = new Date()
+): Promise<{ label: string | null; locked: boolean }> {
+	const { early, claimed } = userId ? await shirtState(userId) : { early: false, claimed: false };
+	if (early && !claimed) return { label: now < SHIRT_DEADLINE ? 'free for now' : 'free', locked: false };
+	if (now < SHIRT_DEADLINE && !early) return { label: 'Ship now to claim', locked: true };
+	return { label: null, locked: false };
+}
+
 /** records one prize if the user has the tokens for it, else returns false */
-export async function claimPrize(userId: string, prize: Prize, shipping: Shipping) {
+export async function claimPrize(userId: string, prize: Prize, shipping: Shipping, size: string | null = null) {
 	const claimed = await db.transaction(async (tx) => {
 		await tx.execute(sql`select 1 from users where id = ${userId} for update`);
 		const [tokens] = await tx.execute<Tokens>(TOKENS(userId));
-		if (prize.tokens > tokens.earned - tokens.spent) return false;
+		const cost = await costOf(userId, prize, tx);
+		if (cost > tokens.earned - tokens.spent) return false;
 		await tx.insert(prizeClaims).values({
 			userId,
 			prize: prize.slug,
 			quantity: 1,
-			tokens: prize.tokens,
+			tokens: cost,
+			size,
 			shipName: shipping.ship_name ?? '',
 			addressLine1: shipping.address_line1 ?? '',
 			addressLine2: shipping.address_line2,
