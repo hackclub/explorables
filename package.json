@@ -39,7 +39,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.9",
-		"@sveltejs/adapter-node": "6.0.6",
+		"@sveltejs/adapter-node": "6.0.7",
 		"@sveltejs/enhanced-img": "1.0.1",
 		"@sveltejs/kit": "3.4.1",
 		"@sveltejs/vite-plugin-svelte": "7.3.2",
