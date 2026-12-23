@@ -45,7 +45,7 @@
 		"@sveltejs/vite-plugin-svelte": "7.3.2",
 		"@types/node": "26.6.11",
 		"drizzle-kit": "0.31.11",
-		"jose": "6.2.18",
+		"jose": "6.3.1",
 		"linkedom": "0.18.15",
 		"prettier": "3.10.1",
 		"prettier-plugin-svelte": "4.2.0",
