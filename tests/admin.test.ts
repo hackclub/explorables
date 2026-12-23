@@ -7,6 +7,7 @@ import {
 	createProject,
 	createSignup,
 	createUser,
+	findShips,
 	findSignup,
 	findUser,
 	sourceOfId
@@ -19,6 +20,37 @@ async function admin() {
 }
 
 describe('/admin', () => {
+	test('a script with ADMIN_KEY acts as the admin it belongs to, and nothing else does', async () => {
+		const ada = await createUser('ada');
+		const project = await createProject(ada.id, { title: 'Knots', approvedAt: null });
+		await addShip(project.id, { hoursSpent: 4 });
+		const review = `/projects/${project.publicId}?/review`;
+		const sendBack = { decision: 'sent_back', reason: 'The play link is broken.' };
+		const key = 'UADMIN1:test-only-admin-key-0123456789abcdef';
+		const script = new Browser();
+		const as = (authorization: string) => ({ accept: 'application/json', authorization });
+
+		const orga = await admin();
+		expect((await script.get('/admin/people', as(`Bearer ${key}`))).status).toBe(401);
+		await orga.post('/welcome', { username: 'orga', talk_about: 'knots' });
+
+		for (const wrong of ['', 'Bearer ', key, `Bearer ${key}x`, 'Bearer UADMIN1']) {
+			expect((await script.get('/admin/people', as(wrong))).status, wrong).toBe(401);
+			expect((await script.post(review, sendBack, as(wrong))).status, wrong).toBe(403);
+		}
+		expect((await findShips(project.id))[0].decision).toBeNull();
+
+		const sent = await script.post(review, sendBack, as(`Bearer ${key}`));
+		expect(JSON.parse(sent.text)).toMatchObject({ type: 'success' });
+		expect(sent.headers.getSetCookie()).toEqual([]);
+		expect((await findShips(project.id))[0]).toMatchObject({
+			decision: 'sent_back',
+			reason: 'The play link is broken.',
+			reviewedBy: (await findUser('orga')).id
+		});
+		expect((await script.get('/admin/people')).status).toBe(401);
+	});
+
 	test('logged out gets the login button; a non-admin gets a 403, pages and actions alike', async () => {
 		const browser = new Browser();
 		const page = await browser.get('/admin/people');

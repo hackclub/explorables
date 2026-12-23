@@ -17,6 +17,7 @@ if (process.env.VITEST) {
 	for (const name of Object.keys(variables)) process.env[name] = '';
 	process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres:///explorables_test';
 	process.env.ADMIN_SLACK_IDS = 'UADMIN1';
+	process.env.ADMIN_KEY = 'UADMIN1:test-only-admin-key-0123456789abcdef';
 	process.env.IP_ENCRYPTION_KEY = 'test-only-ip-encryption-key-0123456789';
 	process.env.RATE_LIMITS = 'off';
 }

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import {
 	ATTRIBUTION_COOKIE,
@@ -8,7 +9,7 @@ import {
 	readAttribution,
 	serializeAttribution
 } from '#lib/attribution.ts';
-import { findAccount } from '#lib/server/accounts.ts';
+import { findAccount, findAccountBySlackId } from '#lib/server/accounts.ts';
 import { noteActive } from '#lib/server/activity.ts';
 import { startSync } from '#lib/server/airtable.ts';
 import { fillSlackCreated } from '#lib/server/argus.ts';
@@ -20,6 +21,7 @@ import { findSession } from '#lib/server/sessions.ts';
 import { commentsConfigured, publicChannels } from '#lib/server/slack.ts';
 import { dev } from '$app/env';
 import {
+	ADMIN_KEY,
 	ADMIN_SLACK_IDS,
 	EXTRA_HOSTS,
 	HACK_CLUB_AUTH_ISSUER,
@@ -64,6 +66,15 @@ const withRuntimeSources = (policy: string) =>
 // only a project's thumbnail upload needs adapter-node's 21 MB BODY_SIZE_LIMIT (see the Dockerfile)
 const BODY_LIMIT = 1024 * 1024;
 const BIG_BODY_ROUTES = new Set(['/(platform)/projects/[id=id]']);
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
+/** the admin whose ADMIN_KEY the request carries */
+async function keyAccount(request: Request) {
+	const header = request.headers.get('authorization');
+	if (!ADMIN_KEY || !header || !timingSafeEqual(digest(header), digest(`Bearer ${ADMIN_KEY}`))) return null;
+	return findAccountBySlackId(ADMIN_KEY.split(':')[0]);
+}
 
 export const init: ServerInit = () => {
 	startSync();
@@ -111,7 +122,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.account = null;
 	const { session: sessionCookie, secure } = authCookies(url);
 	const token = cookies.get(sessionCookie);
-	if (token) {
+	const keyed = await keyAccount(request);
+	if (keyed?.hcaSub && keyed.email) {
+		event.locals.user = {
+			sub: keyed.hcaSub,
+			email: keyed.email,
+			givenName: keyed.firstName,
+			slackId: keyed.slackId,
+			shipping: null
+		};
+		event.locals.account = keyed;
+	} else if (token) {
 		try {
 			const session = await findSession(token);
 			if (session) {

@@ -18,6 +18,15 @@ export const variables = defineEnvVars({
 		description: 'Slack user IDs allowed into /admin, comma or space separated.',
 		schema: (value) => new Set(list(value).map((id) => id.toUpperCase()))
 	},
+	ADMIN_KEY: {
+		description:
+			'Lets scripts act as an admin with an authorization: Bearer header. Their Slack ID, a colon, then at least 32 random characters (openssl rand -hex 32).',
+		schema: (value) => {
+			const key = optional(value);
+			if (key && !/^U[A-Z0-9]+:\S{32,}$/.test(key)) throw new Error('ADMIN_KEY must look like U123:<32+ characters>');
+			return key;
+		}
+	},
 	R2_ACCOUNT_ID: {
 		description: 'Cloudflare account ID for the R2 bucket that holds thumbnails. Without R2, uploads go to .uploads/.',
 		schema: optional
