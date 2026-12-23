@@ -18,6 +18,7 @@ import {
 	findUser,
 	makePioneer,
 	peopleCount,
+	setHackatime,
 	sizeRows,
 	viewRows
 } from './helpers/db.ts';
@@ -313,6 +314,11 @@ describe('projects', () => {
 		const waiting = await browser.get(path);
 		expect(waiting.texts('.draft-status strong')).toEqual(['Shipped!']);
 		expect(waiting.all('.steps')).toHaveLength(0);
+		expect(waiting.all('form[action="?/edit"]')).toHaveLength(0);
+		const swapped = { field: 'play_url', play_url: 'https://example.com/other' };
+		expect((await browser.post(`${path}?/edit`, swapped)).status).toBe(403);
+		expect((await browser.postFiles(`${path}?/edit`, { field: 'thumbnail', thumbnail: PNG })).status).toBe(403);
+		expect((await findProject(project.id)).playUrl).toBe(FIELDS.play_url);
 		expect((await new Browser().get(path)).status).toBe(404);
 		await browser.post(`${path}?/ship`, DECLARED);
 		expect(await findShips(project.id)).toHaveLength(1);
@@ -341,6 +347,8 @@ describe('projects', () => {
 		expect(back.all('input[name=hours_spent]')[0].getAttribute('value')).toBe('6');
 		expect(back.texts('textarea[name=ai_declaration]')).toEqual([DECLARED.ai_declaration]);
 		expect(back.all('form[action="?/edit"]').length).toBeGreaterThan(0);
+		expect((await browser.post(`${path}?/edit`, swapped)).status).toBe(200);
+		await browser.post(`${path}?/edit`, { field: 'play_url', play_url: FIELDS.play_url });
 
 		await browser.post(`${path}?/ship`, { ...DECLARED, comments: 'Fixed the play link.' });
 		expect((await findShips(project.id)).map((ship) => [ship.decision, ship.comments])).toEqual([
@@ -392,6 +400,14 @@ describe('projects', () => {
 		expect(page.texts('.review-off')).toEqual(['Previous']);
 		expect(page.texts('.review-list a')).toEqual(['Tides']);
 		expect(page.texts('.review-list li > span:first-child')).toEqual(['Shipped: 4h claimed', 'Started']);
+
+		const [ship] = await findShips(first.id);
+		const facts = async (hackatimeSeconds: number) => {
+			await setHackatime(ship.id, hackatimeSeconds);
+			return (await admin.get(`${path}?review=true`)).texts('.review-facts span');
+		};
+		expect(await facts(60)).toEqual(['4h claimed']);
+		expect(await facts(5400)).toEqual(['4h claimed', '1.5h on Hackatime']);
 
 		const list = (query: string) =>
 			admin.get(`/admin/projects?show=review&${query}`).then((p) => p.texts('.review-title'));
@@ -505,7 +521,7 @@ describe('projects', () => {
 		]);
 		await browser.post(`${path}?/edit`, { field: 'inspiration', inspiration: FIELDS.inspiration });
 		expect((await browser.post(`${path}?/ship`, DECLARED)).status).toBe(200);
-		expect((await browser.post(`${path}?/edit`, { field: 'inspiration', inspiration: '' })).status).toBe(400);
+		expect((await browser.post(`${path}?/edit`, { field: 'inspiration', inspiration: '' })).status).toBe(403);
 		expect((await findProject((await allProjects())[0].id)).inspirationAddedAt).not.toBeNull();
 
 		const admin = new Browser();

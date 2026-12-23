@@ -111,6 +111,8 @@ export const approve = (projectId: number, tokens: number) =>
 export const findShips = (projectId: number) =>
 	db.select().from(ships).where(eq(ships.projectId, projectId)).orderBy(ships.id);
 
+export const setHackatime = (shipId: number, hackatimeSeconds: number) =>
+	db.update(ships).set({ hackatimeSeconds, hackatimeAt: new Date() }).where(eq(ships.id, shipId));
 export const findProject = async (id: number) => (await db.select().from(projects).where(eq(projects.id, id)))[0];
 export const allProjects = () => db.select().from(projects);
 export const findUser = async (username: string) =>

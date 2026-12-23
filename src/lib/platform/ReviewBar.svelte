@@ -47,7 +47,7 @@
 	const action = (name: string) => actionWith(page.url, name);
 	const link = (id: string) => linkWith(page.url, { edit: null }, `/projects/${id}`);
 	const closed = Object.fromEntries(['review', ...FILTER_PARAMS].map((key) => [key, null]));
-	const hours = (seconds: number) => `${Math.round(seconds / 360) / 10}h`;
+	const hackatimeHours = $derived(Math.round((review.hackatime?.seconds ?? 0) / 360) / 10);
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
@@ -90,8 +90,8 @@
 			</nav>
 			<p class="review-facts">
 				{#if ship?.hoursSpent != null}<span>{ship.hoursSpent}h claimed</span>{/if}
-				{#if review.hackatime}<span title={review.hackatime.projects.join(', ')}>
-						{hours(review.hackatime.seconds)} on Hackatime
+				{#if review.hackatime && hackatimeHours}<span title={review.hackatime.projects.join(', ')}>
+						{hackatimeHours}h on Hackatime
 					</span>{/if}
 			</p>
 			<div class="review-actions">

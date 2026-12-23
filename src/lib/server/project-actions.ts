@@ -32,12 +32,16 @@ export async function loadOwnProject(
 	return project;
 }
 
-/** once approved, what earned its tokens stays as it was approved (only admins change it) */
+const inReview = (project: FullProject) => Boolean(project.ship && !project.ship.decision);
+
+/** in review and once approved, only admins change it */
 export const canEditProject = (project: FullProject, account: { id: string } | null, isAdmin: boolean) =>
-	Boolean(account && (isAdmin || (isAuthor(project, account.id) && !project.approved)));
+	Boolean(account && (isAdmin || (isAuthor(project, account.id) && !project.approved && !inReview(project))));
 
 export async function loadEditableProject(publicId: string, account: { id: string }, isAdmin: boolean) {
 	const project = await loadOwnProject(publicId, account, isAdmin);
-	if (!canEditProject(project, account, isAdmin)) error(403, "It's been approved, so ask an organizer to change it.");
+	if (!canEditProject(project, account, isAdmin)) {
+		error(403, `It's ${inReview(project) ? 'in review' : 'been approved'}, so ask an organizer to change it.`);
+	}
 	return project;
 }
