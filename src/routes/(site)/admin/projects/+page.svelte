@@ -26,6 +26,7 @@
 
 <form class="review-filters" method="get">
 	<input type="hidden" name="show" value={filters.tab} />
+	{#if filters.ids.length}<input type="hidden" name="ids" value={filters.ids.join(',')} />{/if}
 	<label class="review-search">
 		<span>Search</span>
 		<input name="q" type="search" value={filters.q} />
@@ -92,6 +93,7 @@
 	</ul>
 	<p class="review-count">
 		{data.projects.length >= data.limit ? `First ${data.limit}` : data.projects.length} shown
+		{#if filters.ids.length}· <a href={linkWith(page.url, { ids: null })}>Show all</a>{/if}
 	</p>
 {/if}
 

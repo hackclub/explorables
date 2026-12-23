@@ -418,6 +418,10 @@ describe('projects', () => {
 		expect(await list(`has=${encodeURIComponent('(none)')}`)).toEqual(['Tides']);
 		expect(await list('q=tid')).toEqual(['Tides']);
 		expect(await list('q=ada')).toEqual(['Knots', 'Tides']);
+		expect(await list(`ids=${second.publicId}`)).toEqual(['Tides']);
+		expect(await list(`ids=${second.publicId},${first.publicId}`)).toEqual(['Knots', 'Tides']);
+		const picked = await admin.get(`${path}?review&show=review&ids=${first.publicId}`);
+		expect(picked.texts('.review-position')).toEqual(['1 of 1']);
 		const flagged = await admin.get(`${path}?review&show=review&lacks=broken`);
 		expect(flagged.texts('.review-nav a')).toEqual(['Next', 'Back to list']);
 		expect(flagged.texts('.review-position')).toEqual(['1 in list']);

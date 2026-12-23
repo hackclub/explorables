@@ -4,7 +4,7 @@ export const REVIEW_NOTE_MAX = 4000;
 export const UNFLAGGED = '(none)';
 
 /** the review list's filters, carried in the query while reviewing */
-export const FILTER_PARAMS = ['show', 'q', 'has', 'lacks', 'sort'] as const;
+export const FILTER_PARAMS = ['show', 'q', 'has', 'lacks', 'ids', 'sort'] as const;
 
 export type Flag = {
 	id: number;

@@ -115,7 +115,15 @@ export const sourceRows = () =>
 			(count(*) filter (where new_to_hack_club(u)))::int as newcomers
 		from users u where not u.is_test group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`);
 
-export type ProjectFilters = { tab: ProjectTab; q: string; has: string; lacks: string; sort: 'newest' | 'oldest' };
+export type ProjectFilters = {
+	tab: ProjectTab;
+	q: string;
+	has: string;
+	lacks: string;
+	/** public ids, empty for every project */
+	ids: string[];
+	sort: 'newest' | 'oldest';
+};
 
 export function readProjectFilters(params: URLSearchParams): ProjectFilters {
 	const show = params.get('show');
@@ -126,11 +134,12 @@ export function readProjectFilters(params: URLSearchParams): ProjectFilters {
 		q: params.get('q')?.trim() ?? '',
 		has: params.get('has') ?? '',
 		lacks: params.get('lacks') ?? '',
+		ids: params.get('ids')?.split(',').filter(Boolean) ?? [],
 		sort: sort === 'newest' || sort === 'oldest' ? sort : PROJECT_TABS[tab].oldestFirst ? 'oldest' : 'newest'
 	};
 }
 
-function projectQuery({ tab, q, has, lacks, sort }: ProjectFilters) {
+function projectQuery({ tab, q, has, lacks, ids, sort }: ProjectFilters) {
 	const filters = [sql`p.example_by is null`, PROJECT_TABS[tab].where];
 	if (q) {
 		const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
@@ -143,6 +152,14 @@ function projectQuery({ tab, q, has, lacks, sort }: ProjectFilters) {
 	if (has === UNFLAGGED) filters.push(sql`not exists (select 1 from project_flags f where f.project_id = p.id)`);
 	else if (has) filters.push(flagged(has));
 	if (lacks) filters.push(sql`not ${flagged(lacks)}`);
+	if (ids.length) {
+		filters.push(
+			sql`p.public_id in (${sql.join(
+				ids.map((id) => sql`${id}`),
+				sql`, `
+			)})`
+		);
+	}
 	const time = PROJECT_TABS[tab].time;
 	return {
 		where: sql.join(filters, sql` and `),
