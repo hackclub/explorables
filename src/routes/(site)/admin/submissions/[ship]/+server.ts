@@ -8,5 +8,5 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 	const ship = Number(params.ship);
 	const submission = Number.isInteger(ship) ? await findSubmission(ship) : null;
 	if (!submission) error(404, 'Not in Airtable yet.');
-	redirect(302, submission.url);
+	redirect(302, submission.url, { external: ['https://airtable.com'] });
 };
