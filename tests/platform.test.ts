@@ -322,9 +322,17 @@ describe('projects', () => {
 		expect((await new Browser().get(path)).status).toBe(404);
 		await browser.post(`${path}?/ship`, DECLARED);
 		expect(await findShips(project.id)).toHaveLength(1);
-		expect((await browser.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '3' })).status).toBe(
-			403
-		);
+		expect(
+			(
+				await browser.post(`${path}?/review`, {
+					decision: 'approved',
+					hours: '1',
+					tokens: '3',
+					technical_features: 'A slider',
+					justification: 'Hackatime'
+				})
+			).status
+		).toBe(403);
 
 		const admin = new Browser();
 		await admin.logInAsAdmin();
@@ -359,9 +367,40 @@ describe('projects', () => {
 			`AI: ${DECLARED.ai_declaration}`,
 			'Comments: Fixed the play link.'
 		]);
-		expect((await admin.post(`${path}?/review`, { decision: 'approved', minutes: 'x', tokens: '3' })).status).toBe(400);
-		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '90', tokens: '3' });
-		expect((await findShips(project.id)).at(-1)).toMatchObject({ decision: 'approved', minutes: 90, tokens: 3 });
+		expect(
+			(
+				await admin.post(`${path}?/review`, {
+					decision: 'approved',
+					hours: 'x',
+					tokens: '3',
+					technical_features: 'A slider',
+					justification: 'Hackatime'
+				})
+			).status
+		).toBe(400);
+		const unjustified = {
+			decision: 'approved',
+			hours: '1.5',
+			tokens: '3',
+			technical_features: 'A slider',
+			justification: ' '
+		};
+		expect((await admin.post(`${path}?/review`, unjustified)).status).toBe(400);
+		await admin.post(`${path}?/review`, {
+			decision: 'approved',
+			hours: '1.5',
+			tokens: '3',
+			technical_features: 'A slider',
+			justification: 'Hackatime'
+		});
+		expect((await findShips(project.id)).at(-1)).toMatchObject({
+			decision: 'approved',
+			hours: 1.5,
+			tokens: 3,
+			technicalFeatures: 'A slider',
+			justification: 'Hackatime',
+			deflation: null
+		});
 		expect((await findProject(project.id)).approvedAt).not.toBeNull();
 		const visitor = await new Browser().get(path);
 		expect(visitor.status).toBe(200);
@@ -496,7 +535,13 @@ describe('projects', () => {
 		await admin.logInAsAdmin();
 		await admin.post('/welcome', { username: 'organizer', talk_about: 'knots' });
 		await dropWelcomeDraft('organizer');
-		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
+		await admin.post(`${path}?/review`, {
+			decision: 'approved',
+			hours: '1',
+			tokens: '1',
+			technical_features: 'A slider',
+			justification: 'Hackatime'
+		});
 		const [project] = await allProjects();
 		expect(project.approvedAt).not.toBeNull();
 		expect(project.thumbnailKey).toMatch(/^thumbnails\/[2-9a-hjkmnp-z]{8}-[0-9a-f]{12}\.webp$/);
@@ -530,7 +575,13 @@ describe('projects', () => {
 
 		const admin = new Browser();
 		await admin.logInAsAdmin();
-		await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
+		await admin.post(`${path}?/review`, {
+			decision: 'approved',
+			hours: '1',
+			tokens: '1',
+			technical_features: 'A slider',
+			justification: 'Hackatime'
+		});
 		const page = await new Browser().get(path);
 		expect(page.texts('.text-heading, .description')).toEqual([
 			'Description',

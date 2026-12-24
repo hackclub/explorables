@@ -1,17 +1,21 @@
 import { createHash } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { sourcePath } from '#lib/sources.ts';
 import { dev } from '$app/env';
 import { AIRTABLE_BASE_ID, AIRTABLE_TOKEN, SITE_ORIGIN } from '$app/env/private';
 import { db } from './db/index.ts';
+import { projects, ships, users } from './db/schema.ts';
+import { shippingOf } from './prizes.ts';
+import { objectUrl, slackImageKey } from './storage.ts';
 
-type Kind = 'text' | 'date' | 'number';
+type Kind = 'text' | 'date' | 'number' | 'link' | 'image';
 type Value = string | number | null;
 type Row = Record<string, Value>;
 
 // the sync owns these tables and only these columns in them
 const PEOPLE = {
 	table: 'People',
+	key: 'Email',
 	columns: {
 		Email: 'text',
 		'First Name': 'text',
@@ -35,10 +39,11 @@ const PEOPLE = {
 		'Pioneer At': 'date',
 		'Tokens Earned': 'number'
 	}
-} as const satisfies { table: string; columns: Record<string, Kind> };
+} as const satisfies Table;
 
 const TEACHERS = {
 	table: 'Teachers',
+	key: 'Email',
 	columns: {
 		Email: 'text',
 		'First Name': 'text',
@@ -48,9 +53,45 @@ const TEACHERS = {
 		Ref: 'text',
 		'Workshop Signup At': 'date'
 	}
-} as const satisfies { table: string; columns: Record<string, Kind> };
+} as const satisfies Table;
 
-type Table = typeof PEOPLE | typeof TEACHERS;
+// approved ships, in the Unified database's own submission table. rows are never deleted, and left alone once submitted
+const SUBMISSIONS = {
+	table: 'YSWS Project Submission',
+	key: 'Ship ID',
+	lockedBy: ['Automation - Submit to Unified YSWS', 'Automation - First Submitted At'],
+	columns: {
+		'Ship ID': 'number',
+		'Project Title': 'text',
+		'Review URL': 'text',
+		'Approved At': 'date',
+		Person: 'link',
+		'Code URL': 'text',
+		'Playable URL': 'text',
+		Screenshot: 'image',
+		Description: 'text',
+		'First Name': 'text',
+		'Last Name': 'text',
+		Email: 'text',
+		Birthday: 'text',
+		'GitHub Username': 'text',
+		'Address (Line 1)': 'text',
+		'Address (Line 2)': 'text',
+		City: 'text',
+		'State / Province': 'text',
+		'ZIP / Postal Code': 'text',
+		Country: 'text',
+		'Optional - Override Hours Spent': 'number',
+		'Justification - Hackatime Project Name(s) + Date Range(s)': 'text',
+		'Justification - Submitter Hackatime ID': 'text',
+		'Justification - Specific Technical Features': 'text',
+		'Justification - Deflation Justification': 'text',
+		'Justification - Alternate Tracking Method': 'text',
+		'Justification - Additional Justification': 'text'
+	}
+} as const satisfies Table;
+
+type Table = { table: string; key: string; lockedBy?: readonly string[]; columns: Record<string, Kind> };
 
 const SITE = SITE_ORIGIN ?? 'https://explorables.hackclub.com';
 const LOCK_ID = 727_000_002;
@@ -170,16 +211,77 @@ async function teacherRows(): Promise<Row[]> {
 	}));
 }
 
+const HACKATIME_FROM = '12/7/2026';
+const slashDate = (at: Date) => `${at.getUTCMonth() + 1}/${at.getUTCDate()}/${at.getUTCFullYear()}`;
+
+/** one row per approved ship, under whoever shipped it, with Person as their email until People's record ids are known */
+async function submissionRows(): Promise<Row[]> {
+	const approved = await db
+		.select({ ship: ships, project: projects, user: users })
+		.from(ships)
+		.innerJoin(projects, eq(projects.id, ships.projectId))
+		.innerJoin(users, eq(users.id, ships.shippedBy))
+		.where(and(eq(ships.decision, 'approved'), isNotNull(ships.hours), eq(users.isTest, false)))
+		.orderBy(ships.id);
+	return approved.map(({ ship, project, user }) => {
+		const address = shippingOf(user);
+		const tracked = ship.hackatimeSeconds ? (ship.hackatimeProjects ?? []) : [];
+		return {
+			'Ship ID': ship.id,
+			'Project Title': text(project.title),
+			'Review URL': `${SITE}/projects/${project.publicId}?review`,
+			'Approved At': date(ship.reviewedAt),
+			Person: user.email?.toLowerCase() ?? null,
+			'Code URL': text(project.sourceUrl),
+			'Playable URL': text(project.playUrl),
+			Screenshot: project.thumbnailKey && new URL(objectUrl(slackImageKey(project.thumbnailKey)), SITE).href,
+			Description: text(project.description),
+			'First Name': text(user.firstName),
+			'Last Name': text(user.lastName),
+			Email: user.email,
+			Birthday: user.birthdate,
+			'GitHub Username': project.sourceUrl.match(/^https?:\/\/(?:www\.)?github\.com\/([^/?#]+)/i)?.[1] ?? null,
+			'Address (Line 1)': text(address.address_line1),
+			'Address (Line 2)': text(address.address_line2),
+			City: text(address.city),
+			'State / Province': text(address.state),
+			'ZIP / Postal Code': text(address.postal_code),
+			Country: text(address.country),
+			'Optional - Override Hours Spent': ship.hours,
+			// the window scripts/hackatime.js measured
+			'Justification - Hackatime Project Name(s) + Date Range(s)':
+				tracked.map((name) => `${name} ${HACKATIME_FROM}-${slashDate(ship.createdAt)}`).join(', ') || null,
+			'Justification - Submitter Hackatime ID': tracked.length && user.hackatimeId ? String(user.hackatimeId) : null,
+			'Justification - Specific Technical Features': ship.technicalFeatures,
+			'Justification - Deflation Justification': ship.deflation,
+			'Justification - Alternate Tracking Method': tracked.length ? null : ship.justification,
+			'Justification - Additional Justification': tracked.length ? ship.justification : null
+		};
+	});
+}
+
 type Fetch = typeof fetch;
 type AirtableRecord = { id: string; fields: Record<string, unknown> };
 type Counts = { created: number; updated: number; deleted: number; unchanged: number };
-type SyncResult = { people: Counts; teachers: Counts; missingEmail: string[] };
+type SyncResult = { people: Counts; teachers: Counts; submissions: Counts; missingEmail: string[] };
 
 const normalize = (kind: Kind, value: unknown): Value => {
 	if (value === undefined || value === null || value === '') return null;
 	if (kind === 'date') return date(String(value));
 	if (kind === 'number') return Number(value);
-	return String(value);
+	if (kind === 'link') return Array.isArray(value) ? (value[0] ?? null) : String(value);
+	// airtable serves its own copy, so only the file name can be compared
+	if (kind === 'image') return Array.isArray(value) ? (value[0]?.filename ?? null) : fileName(String(value));
+	return String(value).trim() || null;
+};
+
+const fileName = (url: string) => url.slice(url.lastIndexOf('/') + 1);
+
+const cell = (kind: Kind, value: Value) => {
+	if (value === null) return null;
+	if (kind === 'link') return [value];
+	if (kind === 'image') return [{ url: value, filename: fileName(String(value)) }];
+	return value;
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -214,74 +316,85 @@ const chunks = <T>(items: T[], size = 10) =>
 
 async function syncTable(
 	call: ReturnType<typeof client>,
-	{ table, columns }: Table,
+	{ table, key, lockedBy, columns }: Table,
 	rows: Row[],
 	dryRun: boolean
-): Promise<Counts> {
-	const names = Object.keys(columns) as (keyof typeof columns)[];
+): Promise<{ counts: Counts; ids: Map<string, string> }> {
+	const names = Object.keys(columns);
+	const keyOf = (value: unknown) =>
+		String(value ?? '')
+			.trim()
+			.toLowerCase();
+	const cells = (row: Row, only = names) =>
+		Object.fromEntries(only.map((name) => [name, cell(columns[name], row[name])]));
 	const existing: AirtableRecord[] = [];
 	let offset: string | undefined;
 	do {
 		const query = new URLSearchParams({ pageSize: '100' });
-		for (const name of names) query.append('fields[]', name);
+		for (const name of [...names, ...(lockedBy ?? [])]) query.append('fields[]', name);
 		if (offset) query.set('offset', offset);
 		const page = (await call(table, { query })) as { records: AirtableRecord[]; offset?: string };
 		existing.push(...page.records);
 		offset = page.offset;
 	} while (offset);
 
-	const wanted = new Map(rows.map((row) => [String(row.Email), row]));
-	const seen = new Set<string>();
-	const updates: { id: string; fields: Row }[] = [];
+	const wanted = new Map(rows.map((row) => [keyOf(row[key]), row]));
+	const ids = new Map<string, string>();
+	const updates: { id: string; fields: Record<string, unknown> }[] = [];
 	const deletes: string[] = [];
 	let unchanged = 0;
 	for (const record of existing) {
-		const email = String(record.fields.Email ?? '')
-			.trim()
-			.toLowerCase();
-		const row = wanted.get(email);
-		if (!row || seen.has(email)) {
-			deletes.push(record.id);
+		const id = keyOf(record.fields[key]);
+		const row = wanted.get(id);
+		if (!row || ids.has(id)) {
+			if (!lockedBy) deletes.push(record.id);
 			continue;
 		}
-		seen.add(email);
-		const changed = Object.fromEntries(
-			names
-				.filter((name) => normalize(columns[name], record.fields[name]) !== normalize(columns[name], row[name]))
-				.map((name) => [name, row[name]])
-		);
-		if (Object.keys(changed).length) updates.push({ id: record.id, fields: changed });
+		ids.set(id, record.id);
+		const changed = lockedBy?.some((name) => record.fields[name])
+			? []
+			: names.filter((name) => normalize(columns[name], record.fields[name]) !== normalize(columns[name], row[name]));
+		if (changed.length) updates.push({ id: record.id, fields: cells(row, changed) });
 		else unchanged++;
 	}
-	const creates = rows.filter((row) => !seen.has(String(row.Email)));
+	const creates = rows.filter((row) => !ids.has(keyOf(row[key])));
 	const counts = { created: creates.length, updated: updates.length, deleted: deletes.length, unchanged };
-	if (dryRun) return counts;
+	if (dryRun) return { counts, ids };
 	// a wrong base or a local database would otherwise wipe the real rows
 	if (existing.length >= 20 && deletes.length > existing.length / 4) {
 		throw new Error(`Refusing to delete ${deletes.length} of ${existing.length} rows in ${table}.`);
 	}
 
-	for (const batch of chunks(creates))
-		await call(table, { method: 'POST', body: { records: batch.map((fields) => ({ fields })) } });
+	for (const batch of chunks(creates)) {
+		const created = (await call(table, {
+			method: 'POST',
+			body: { records: batch.map((row) => ({ fields: cells(row) })) }
+		})) as { records: AirtableRecord[] };
+		for (const record of created.records) ids.set(keyOf(record.fields[key]), record.id);
+	}
 	for (const batch of chunks(updates)) await call(table, { method: 'PATCH', body: { records: batch } });
 	for (const batch of chunks(deletes)) {
 		const query = new URLSearchParams();
 		for (const id of batch) query.append('records[]', id);
 		await call(table, { method: 'DELETE', query });
 	}
-	return counts;
+	return { counts, ids };
 }
 
 export const airtableConfigured = () => Boolean(AIRTABLE_TOKEN && AIRTABLE_BASE_ID);
 
 async function wantedRows() {
-	const [{ rows, missingEmail }, teachers] = await Promise.all([peopleRows(), teacherRows()]);
-	return { rows, teachers, missingEmail };
+	const [{ rows, missingEmail }, teachers, submissions] = await Promise.all([
+		peopleRows(),
+		teacherRows(),
+		submissionRows()
+	]);
+	return { rows, teachers, submissions, missingEmail };
 }
 
 const fingerprint = (wanted: Awaited<ReturnType<typeof wantedRows>>) =>
 	createHash('sha256')
-		.update(JSON.stringify([wanted.rows, wanted.teachers]))
+		.update(JSON.stringify([wanted.rows, wanted.teachers, wanted.submissions]))
 		.digest('hex');
 
 export async function syncAirtable(
@@ -298,10 +411,14 @@ export async function syncAirtable(
 			sql`select pg_try_advisory_xact_lock(${LOCK_ID}) as locked`
 		);
 		if (!locked) return null;
-		const { rows, teachers, missingEmail } = wanted ?? (await wantedRows());
+		const { rows, teachers, submissions, missingEmail } = wanted ?? (await wantedRows());
+		const dryRun = Boolean(options.dryRun);
+		const people = await syncTable(call, PEOPLE, rows, dryRun);
+		const linked = submissions.map((row) => ({ ...row, Person: people.ids.get(String(row.Person)) ?? null }));
 		return {
-			people: await syncTable(call, PEOPLE, rows, Boolean(options.dryRun)),
-			teachers: await syncTable(call, TEACHERS, teachers, Boolean(options.dryRun)),
+			people: people.counts,
+			teachers: (await syncTable(call, TEACHERS, teachers, dryRun)).counts,
+			submissions: (await syncTable(call, SUBMISSIONS, linked, dryRun)).counts,
 			missingEmail
 		};
 	});
@@ -332,10 +449,12 @@ async function check() {
 		if (!result) return;
 		synced = { fingerprint: now, at: Date.now() };
 		status = { at, result, problem: null };
-		const { people, teachers } = result;
-		if (people.created + people.updated + people.deleted + teachers.created + teachers.updated + teachers.deleted) {
+		const { people, teachers, submissions } = result;
+		if ([people, teachers, submissions].some((c) => c.created + c.updated + c.deleted)) {
 			const counts = (c: Counts) => `+${c.created} ~${c.updated} -${c.deleted} =${c.unchanged}`;
-			console.log(`airtable sync: people ${counts(people)}, teachers ${counts(teachers)}`);
+			console.log(
+				`airtable sync: people ${counts(people)}, teachers ${counts(teachers)}, submissions ${counts(submissions)}`
+			);
 		}
 	} catch (problem) {
 		console.error('syncing Airtable failed', problem);

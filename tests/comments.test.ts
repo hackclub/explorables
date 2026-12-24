@@ -94,7 +94,13 @@ async function shipDraft(browser: Browser, path: string) {
 	expect(await slackCalls('chat.postMessage')).toEqual([]);
 	const admin = new Browser();
 	await admin.logInAsAdmin();
-	await admin.post(`${path}?/review`, { decision: 'approved', minutes: '60', tokens: '1' });
+	await admin.post(`${path}?/review`, {
+		decision: 'approved',
+		hours: '1',
+		tokens: '1',
+		technical_features: 'A slider',
+		justification: 'Hackatime'
+	});
 }
 
 describe('sending back', () => {

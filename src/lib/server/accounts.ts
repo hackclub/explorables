@@ -68,7 +68,15 @@ export async function freeUsername(base: string): Promise<string> {
 
 type Identity = Pick<
 	HcaIdentity,
-	'sub' | 'slackId' | 'email' | 'givenName' | 'familyName' | 'birthdate' | 'verificationStatus' | 'yswsEligible'
+	| 'sub'
+	| 'slackId'
+	| 'email'
+	| 'givenName'
+	| 'familyName'
+	| 'birthdate'
+	| 'verificationStatus'
+	| 'yswsEligible'
+	| 'shipping'
 >;
 
 const attributionColumns = (a: Attribution) => ({
@@ -122,6 +130,7 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 			birthdate: identity.birthdate,
 			verificationStatus: identity.verificationStatus,
 			yswsEligible: identity.yswsEligible,
+			hcaShipping: identity.shipping,
 			firstLoginAt: now,
 			emailVerifiedAt: now,
 			...attributionColumns(attribution)
@@ -139,6 +148,7 @@ export async function recordLogin(identity: Identity, attribution: Attribution =
 				birthdate: sql`coalesce(excluded.birthdate, ${users.birthdate})`,
 				verificationStatus: sql`coalesce(excluded.verification_status, ${users.verificationStatus})`,
 				yswsEligible: sql`coalesce(excluded.ysws_eligible, ${users.yswsEligible})`,
+				hcaShipping: sql`coalesce(excluded.hca_shipping, ${users.hcaShipping})`,
 				// ref, utm and first visit are written only on insert or rsvp claim
 				updatedAt: new Date()
 			}
@@ -188,7 +198,7 @@ const SHIPPING_COLUMNS = {
 	phone: 'phone'
 } as const;
 
-export const accountShipping = (account: User): Shipping =>
+export const accountShipping = (account: Person): Shipping =>
 	Object.fromEntries(SHIPPING_FIELDS.map((field) => [field, account[SHIPPING_COLUMNS[field]]])) as Shipping;
 
 export async function saveShipping(userId: string, shipping: Shipping) {

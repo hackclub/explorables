@@ -55,7 +55,7 @@ export const sessions = pgTable(
 		email: text('email').notNull(),
 		givenName: text('given_name'),
 		slackId: text('slack_id'),
-		/** what Hack Club Auth knew about where to ship at login, in our field names */
+		// replaced by users.hca_shipping; dropped in a later migration, once no running server reads it
 		shipping: jsonb('shipping').$type<Shipping>(),
 		createdAt: timestamptz('created_at').notNull().defaultNow(),
 		expiresAt: timestamptz('expires_at').notNull()
@@ -71,6 +71,8 @@ export const users = pgTable(
 		// null until they log in with Hack Club Auth
 		hcaSub: text('hca_sub'),
 		slackId: text('slack_id'),
+		/** linked by slack id, by scripts/hackatime.js */
+		hackatimeId: integer('hackatime_id'),
 		// trimmed and lowercased, Hack Club Auth's at each login
 		email: text('email'),
 		emailVerifiedAt: timestamptz('email_verified_at'),
@@ -123,6 +125,8 @@ export const users = pgTable(
 		postalCode: text('postal_code'),
 		country: text('country'),
 		phone: text('phone'),
+		/** the name, address and phone on their Hack Club Auth account at their latest login, in our field names */
+		hcaShipping: jsonb('hca_shipping').$type<Shipping>(),
 		// the attribution cookie's ref at first login (the earlier of this and rsvp_ref is credited)
 		ref: text('ref'),
 		// replaced by source_override; dropped in a later migration, once no running server reads it
@@ -333,7 +337,14 @@ export const ships = pgTable(
 		comments: text('comments'),
 		// null until reviewed
 		decision: text('decision', { enum: ['approved', 'sent_back'] }),
+		// replaced by hours; dropped in a later migration, once no running server reads it
 		minutes: integer('minutes'),
+		/** hours of work the reviewer approved, with the technical features and reasoning the Unified database asks for */
+		hours: real('hours'),
+		technicalFeatures: text('technical_features'),
+		justification: text('justification'),
+		/** why fewer hours were approved than were tracked or claimed */
+		deflation: text('deflation'),
 		tokens: integer('tokens'),
 		reason: text('reason'),
 		reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),

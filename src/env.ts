@@ -80,7 +80,8 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	AIRTABLE_BASE_ID: {
-		description: 'The Airtable base (app...) whose People and Teachers tables the sync keeps current.',
+		description:
+			'The Airtable base (app...) whose People, Teachers and YSWS Project Submission tables the sync keeps current.',
 		schema: optional
 	},
 	PLATFORM: {

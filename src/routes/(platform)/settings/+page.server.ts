@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			postal_code: account.rsvpPostalCode,
 			country: account.rsvpCountry
 		},
-		shipping: shippingOf(account, locals.user),
+		shipping: shippingOf(account),
 		slack: connectConfigured() ? { connected: Boolean(account.slackToken) } : null
 	};
 };

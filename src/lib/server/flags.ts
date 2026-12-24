@@ -103,7 +103,7 @@ export async function histories(projectIds: number[]): Promise<Map<number, Histo
 					case when s.hours_spent is null then null else s.hours_spent || 'h claimed' end from ships s
 				union all select s.project_id, s.reviewed_at,
 					case s.decision when 'approved' then 'Approved' else 'Sent back' end,
-					concat_ws(', ', case when s.decision = 'approved' then s.tokens || ' tokens' else s.reason end,
+					concat_ws(', ', case when s.decision = 'approved' then concat(s.hours, 'h, ', s.tokens, ' tokens') else s.reason end,
 						'by ' || (select u.username from users u where u.id = s.reviewed_by))
 				from ships s where s.decision is not null
 			) events

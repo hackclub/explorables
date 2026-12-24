@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
+import { EMPTY_SHIPPING } from '#lib/signup-form.ts';
 import { addShip, createProject, createSignup, createUser } from '../../../tests/helpers/db.ts';
 import { syncAirtable } from './airtable.ts';
 import { db } from './db/index.ts';
-import { users, workshopSignups } from './db/schema.ts';
+import { ships, users, workshopSignups } from './db/schema.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -35,7 +36,9 @@ function fakeAirtable() {
 			return Response.json({ records: all.slice(start, start + size), offset });
 		}
 		if (method === 'POST') {
-			for (const { fields } of body.records) records.set(`rec${next++}`, { ...fields });
+			const created = body.records.map(({ fields }: { fields: Fields }) => ({ id: `rec${next++}`, fields }));
+			for (const { id, fields } of created) records.set(id, { ...fields });
+			return Response.json({ records: created });
 		} else if (method === 'PATCH') {
 			for (const { id, fields } of body.records) records.set(id, { ...records.get(id), ...fields });
 		} else if (method === 'DELETE') {
@@ -161,7 +164,7 @@ describe('the Airtable sync', () => {
 		const result = await syncAirtable(options(fake));
 
 		expect(result?.people).toEqual({ created: 0, updated: 0, deleted: 0, unchanged: 1 });
-		expect(fake.calls).toEqual(['GET People', 'GET Teachers']);
+		expect(fake.calls).toEqual(['GET People', 'GET Teachers', 'GET YSWS Project Submission']);
 	});
 
 	test('updates changed columns, deletes rows marked as tests, and leaves other columns alone', async () => {
@@ -211,7 +214,111 @@ describe('the Airtable sync', () => {
 		const result = await syncAirtable({ ...options(fake), dryRun: true });
 
 		expect(result?.people.created).toBe(1);
-		expect(fake.calls).toEqual(['GET People', 'GET Teachers']);
+		expect(fake.calls).toEqual(['GET People', 'GET Teachers', 'GET YSWS Project Submission']);
+	});
+
+	test('files an approved ship for the Unified database, linked to its person', async () => {
+		const ada = await createUser('ada', {
+			email: 'Ada@example.com',
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			birthdate: '2010-01-02',
+			hackatimeId: 61,
+			hcaShipping: { ...EMPTY_SHIPPING, address_line1: '1 Main St', city: 'Shelburne', country: 'US' }
+		});
+		const project = await createProject(ada.id, {
+			publicId: 'skyblue1',
+			sourceUrl: 'https://github.com/ada/sky',
+			thumbnailKey: 'thumbnails/sky.webp'
+		});
+		const ship = await addShip(project.id, {
+			decision: 'approved',
+			hours: 7.7,
+			technicalFeatures: 'A prism',
+			reviewedAt: at('2026-12-23T01:00:00Z'),
+			shippedBy: ada.id,
+			justification: 'Steady commits',
+			deflation: 'Rounded down',
+			hackatimeProjects: ['sky', 'sky-2'],
+			hackatimeSeconds: 28_000,
+			createdAt: at('2026-12-21T10:00:00Z')
+		});
+		const waiting = await createProject(ada.id, { approvedAt: null });
+		await addShip(waiting.id, { shippedBy: ada.id });
+
+		const fake = fakeAirtable();
+		await syncAirtable(options(fake));
+
+		const [personId] = fake.table('People').keys();
+		expect(fake.rows('YSWS Project Submission')).toEqual([
+			{
+				'Ship ID': ship.id,
+				'Project Title': 'Why is the sky blue?',
+				'Review URL': 'https://explorables.hackclub.com/projects/skyblue1?review',
+				'Approved At': '2026-12-23T01:00:00.000Z',
+				Person: [personId],
+				'Code URL': 'https://github.com/ada/sky',
+				'Playable URL': 'https://ada.github.io/sky/',
+				Screenshot: [{ url: 'https://explorables.hackclub.com/uploads/thumbnails/sky.jpg', filename: 'sky.jpg' }],
+				Description: null,
+				'First Name': 'Ada',
+				'Last Name': 'Lovelace',
+				Email: 'Ada@example.com',
+				Birthday: '2010-01-02',
+				'GitHub Username': 'ada',
+				'Address (Line 1)': '1 Main St',
+				'Address (Line 2)': null,
+				City: 'Shelburne',
+				'State / Province': null,
+				'ZIP / Postal Code': null,
+				Country: 'US',
+				'Optional - Override Hours Spent': 7.7,
+				'Justification - Hackatime Project Name(s) + Date Range(s)':
+					'sky 12/7/2026-12/21/2026, sky-2 12/7/2026-12/21/2026',
+				'Justification - Submitter Hackatime ID': '61',
+				'Justification - Specific Technical Features': 'A prism',
+				'Justification - Deflation Justification': 'Rounded down',
+				'Justification - Alternate Tracking Method': null,
+				'Justification - Additional Justification': 'Steady commits'
+			}
+		]);
+		expect((await syncAirtable(options(fake)))?.submissions).toEqual({
+			created: 0,
+			updated: 0,
+			deleted: 0,
+			unchanged: 1
+		});
+	});
+
+	test('leaves submitted and hand-added submissions alone, and never deletes one', async () => {
+		const ada = await createUser('ada', { email: 'ada@example.com' });
+		const project = await createProject(ada.id);
+		const ship = await addShip(project.id, {
+			decision: 'approved',
+			hours: 2,
+			justification: 'Timed it',
+			shippedBy: ada.id
+		});
+		const fake = fakeAirtable();
+		await syncAirtable(options(fake));
+		const [row] = fake.rows('YSWS Project Submission');
+		expect(row).toMatchObject({ 'Justification - Alternate Tracking Method': 'Timed it' });
+		fake.table('YSWS Project Submission').set('byhand', { 'Code URL': 'https://github.com/x/y' });
+
+		await db.update(ships).set({ hours: 3 }).where(eq(ships.id, ship.id));
+		expect((await syncAirtable(options(fake)))?.submissions.updated).toBe(1);
+
+		for (const locked of ['Automation - Submit to Unified YSWS', 'Automation - First Submitted At']) {
+			const [submitted] = fake.table('YSWS Project Submission').values();
+			submitted[locked] = true;
+			await db.update(ships).set({ hours: 4 }).where(eq(ships.id, ship.id));
+			expect((await syncAirtable(options(fake)))?.submissions.updated).toBe(0);
+			delete submitted[locked];
+		}
+
+		await db.update(ships).set({ decision: null }).where(eq(ships.id, ship.id));
+		expect((await syncAirtable(options(fake)))?.submissions.deleted).toBe(0);
+		expect(fake.rows('YSWS Project Submission')).toHaveLength(2);
 	});
 
 	test('refuses to delete most of a table', async () => {

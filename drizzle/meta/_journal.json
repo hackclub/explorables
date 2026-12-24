@@ -239,6 +239,13 @@
       "when": 1798011860709,
       "tag": "0033_prize_sizes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798083419394,
+      "tag": "0034_approved_hours_and_hca_shipping",
+      "breakpoints": true
     }
   ]
 }

@@ -107,7 +107,7 @@ export async function addShip(projectId: number, overrides?: Partial<typeof ship
 	return ship;
 }
 export const approve = (projectId: number, tokens: number) =>
-	addShip(projectId, { decision: 'approved', tokens, minutes: 60, reviewedAt: new Date() });
+	addShip(projectId, { decision: 'approved', tokens, hours: 1, reviewedAt: new Date() });
 export const findShips = (projectId: number) =>
 	db.select().from(ships).where(eq(ships.projectId, projectId)).orderBy(ships.id);
 

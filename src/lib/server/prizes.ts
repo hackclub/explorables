@@ -2,9 +2,8 @@ import { sql } from 'drizzle-orm';
 import { EMPTY_SHIPPING, type Shipping } from '#lib/signup-form.ts';
 import { accountShipping, saveShipping } from './accounts.ts';
 import { db } from './db/index.ts';
-import type { User } from './db/schema.ts';
+import type { Person } from './db/schema.ts';
 import { prizeClaims } from './db/schema.ts';
-import type { HcaIdentity } from './hca.ts';
 import { PRIZES, type Prize, SHIRT, SHIRT_DEADLINE } from './prize-list.ts';
 
 export const listPrizes = async () => PRIZES;
@@ -63,7 +62,7 @@ export async function claimsOf(userId: string) {
 }
 
 /** the account's saved shipping, else Hack Club Auth's over the RSVP's address */
-export function shippingOf(account: User, login: HcaIdentity | null): Shipping {
+export function shippingOf(account: Person): Shipping {
 	const saved = accountShipping(account);
 	if (saved.address_line1) return saved;
 	const fromRsvp = account.rsvpAddressLine1
@@ -76,7 +75,7 @@ export function shippingOf(account: User, login: HcaIdentity | null): Shipping {
 				country: account.rsvpCountry
 			}
 		: {};
-	const known = Object.fromEntries(Object.entries(login?.shipping ?? {}).filter(([, value]) => value));
+	const known = Object.fromEntries(Object.entries(account.hcaShipping ?? {}).filter(([, value]) => value));
 	return { ...EMPTY_SHIPPING, ...fromRsvp, ...known };
 }
 

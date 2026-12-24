@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { FILTER_PARAMS, type Flag, type HistoryEvent, REVIEW_NOTE_MAX } from '#lib/flags.ts';
 	import { actionWith, linkWith } from '#lib/links.ts';
-	import { MINUTES_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
+	import { HOURS_MAX, JUSTIFICATION_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
 	import FlagBox from './FlagBox.svelte';
 	import PopMenu from './PopMenu.svelte';
 	import type { SubmitFunction } from '$app/forms';
@@ -12,7 +12,7 @@
 	type Ship = {
 		decision: 'approved' | 'sent_back' | null;
 		reason: string | null;
-		minutes: number | null;
+		hours: number | null;
 		tokens: number | null;
 		hoursSpent: number | null;
 		aiDeclaration: string | null;
@@ -96,7 +96,7 @@
 			</p>
 			<div class="review-actions">
 				{#if ship?.decision === 'approved'}
-					<span>Approved: {ship.tokens} tokens, {ship.minutes} min</span>
+					<span>Approved: {ship.hours}h, {ship.tokens} tokens</span>
 				{:else if ship?.decision === 'sent_back'}
 					<span>Sent back</span>
 					<form method="post" action={action('undoSendBack')} use:enhance={keep}>
@@ -104,12 +104,24 @@
 					</form>
 				{:else if ship}
 					<PopMenu label="Approve" class="review-pop-button" open={Boolean(problem.review)}>
-						<form class="review-form" method="post" action={action('review')} use:enhance={keep}>
+						<form class="review-form review-approve" method="post" action={action('review')} use:enhance={keep}>
 							<input type="hidden" name="decision" value="approved" />
 							<label>
-								Minutes of content <input name="minutes" type="number" min="0" max={MINUTES_MAX} required />
+								Hours <input name="hours" type="number" min="0.01" max={HOURS_MAX} step="0.01" required />
 							</label>
 							<label>Tokens <input name="tokens" type="number" min="0" max={TOKENS_MAX} value="1" required /></label>
+							<label>
+								Technical features
+								<textarea name="technical_features" maxlength={JUSTIFICATION_MAX} rows="4" required></textarea>
+							</label>
+							<label>
+								Why these hours
+								<textarea name="justification" maxlength={JUSTIFICATION_MAX} rows="4" required></textarea>
+							</label>
+							<label>
+								Why fewer than tracked
+								<textarea name="deflation" maxlength={JUSTIFICATION_MAX} rows="2"></textarea>
+							</label>
 							<button>Approve</button>
 							{#if problem.review}<p class="review-problem" role="alert">{problem.review}</p>{/if}
 						</form>
@@ -300,11 +312,24 @@
 		width: 16rem;
 		padding: 0.25rem;
 	}
+	.review-actions :global(.pop-panel:has(.review-approve)) {
+		max-width: none;
+	}
+	.review-approve {
+		grid-template-columns: 1fr 1fr;
+		width: min(26rem, 85vw);
+	}
+	.review-approve > :not(label:has(input)) {
+		grid-column: 1 / -1;
+	}
 	.review-bar label {
 		display: grid;
 		gap: 0.15rem;
 		margin: 0;
 		font-weight: 700;
+	}
+	.review-form input {
+		width: 100%;
 	}
 	.review-form :is(input, textarea, button),
 	.review-note textarea {

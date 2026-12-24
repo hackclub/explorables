@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
-import { readSignupForm, validateSignup } from '#lib/signup-form.ts';
+import { EMPTY_SHIPPING, readSignupForm, validateSignup } from '#lib/signup-form.ts';
 import { findSignup, createSignup as insertSignup, PROJECT, statsSignups } from '../../../tests/helpers/db.ts';
 import { recordLogin } from './accounts.ts';
 import { setTest } from './admin.ts';
@@ -61,6 +61,16 @@ describe('signups', () => {
 		expect(
 			(await recordLogin({ sub: 'hca-2', slackId: null, email: 'ada@example.com', givenName: 'Ada' })).id
 		).not.toBe(signup.id);
+	});
+
+	test('a login keeps the address Hack Club Auth has, and one without it changes nothing', async () => {
+		const identity = { sub: 'hca-1', slackId: null, email: 'ada@example.com', givenName: 'Ada' };
+		const shipping = { ...EMPTY_SHIPPING, ship_name: 'Ada', address_line1: '15 Falls Rd' };
+		expect((await recordLogin({ ...identity, shipping })).hcaShipping).toEqual(shipping);
+		expect((await recordLogin(identity)).hcaShipping).toEqual(shipping);
+		expect((await recordLogin({ ...identity, shipping: null })).hcaShipping).toEqual(shipping);
+		const moved = { ...shipping, address_line1: '1 Main St' };
+		expect((await recordLogin({ ...identity, shipping: moved })).hcaShipping).toEqual(moved);
 	});
 
 	test("a stranger's RSVP never writes to a row someone has logged in to", async () => {

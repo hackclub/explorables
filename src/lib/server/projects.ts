@@ -166,7 +166,7 @@ type LatestShip = {
 	id: number;
 	decision: Ship['decision'];
 	reason: string | null;
-	minutes: number | null;
+	hours: number | null;
 	tokens: number | null;
 	hoursSpent: number | null;
 	aiDeclaration: string | null;
@@ -174,7 +174,7 @@ type LatestShip = {
 	at: string;
 };
 const LATEST_SHIP = sql`(
-	select json_build_object('id', s.id, 'decision', s.decision, 'reason', s.reason, 'minutes', s.minutes, 'tokens', s.tokens,
+	select json_build_object('id', s.id, 'decision', s.decision, 'reason', s.reason, 'hours', s.hours, 'tokens', s.tokens,
 		'hoursSpent', s.hours_spent, 'aiDeclaration', s.ai_declaration, 'comments', s.comments, 'at', s.created_at)
 	from ships s where s.project_id = p.id order by s.created_at desc, s.id desc limit 1)`;
 
@@ -320,7 +320,14 @@ export async function shipProject(
 }
 
 export type Review =
-	| { decision: 'approved'; minutes: number; tokens: number }
+	| {
+			decision: 'approved';
+			hours: number;
+			tokens: number;
+			technicalFeatures: string;
+			justification: string;
+			deflation: string | null;
+	  }
 	| { decision: 'sent_back'; reason: string };
 
 /** reviews the project's latest ship once, making it public if approved (false if it was already reviewed) */
@@ -330,7 +337,10 @@ export async function reviewShip(shipId: number, review: Review, reviewerId: str
 			.update(ships)
 			.set({
 				decision: review.decision,
-				minutes: review.decision === 'approved' ? review.minutes : null,
+				hours: review.decision === 'approved' ? review.hours : null,
+				technicalFeatures: review.decision === 'approved' ? review.technicalFeatures : null,
+				justification: review.decision === 'approved' ? review.justification : null,
+				deflation: review.decision === 'approved' ? review.deflation : null,
 				tokens: review.decision === 'approved' ? review.tokens : null,
 				reason: review.decision === 'sent_back' ? review.reason : null,
 				reviewedBy: reviewerId,

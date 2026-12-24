@@ -128,16 +128,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 			sub: keyed.hcaSub,
 			email: keyed.email,
 			givenName: keyed.firstName,
-			slackId: keyed.slackId,
-			shipping: null
+			slackId: keyed.slackId
 		};
 		event.locals.account = keyed;
 	} else if (token) {
 		try {
 			const session = await findSession(token);
 			if (session) {
-				const { hcaSub: sub, email, givenName, slackId, shipping } = session;
-				event.locals.user = { sub, email, givenName, slackId, shipping };
+				const { hcaSub: sub, email, givenName, slackId } = session;
+				event.locals.user = { sub, email, givenName, slackId };
 				event.locals.account = await findAccount(sub);
 				// a login, or a retry for a slack account that wasn't ready before
 				if (noteActive(sub)) void addToChannel(SLACK_CHANNEL, slackId);

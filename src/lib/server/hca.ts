@@ -14,12 +14,12 @@ export type HcaIdentity = {
 	email: string;
 	givenName: string | null;
 	slackId: string | null;
-	shipping: Shipping | null;
 	// only at login (sessions don't keep these)
 	familyName?: string | null;
 	birthdate?: string | null;
 	verificationStatus?: string | null;
 	yswsEligible?: boolean | null;
+	shipping?: Shipping | null;
 };
 
 export const hcaConfigured = () => Boolean(HACK_CLUB_AUTH_CLIENT_ID && HACK_CLUB_AUTH_CLIENT_SECRET);

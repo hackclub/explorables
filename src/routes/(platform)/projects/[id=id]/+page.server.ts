@@ -49,7 +49,14 @@ import { commentsConfigured, connectConfigured } from '#lib/server/slack.ts';
 import { inviteCodeFor, leaveTeam, removeFromTeam, resetInvite, TEAM_MAX } from '#lib/server/teams.ts';
 import { REFRESH, refreshThreadSoon } from '#lib/server/thread-card.ts';
 import { verifiedViewCount } from '#lib/server/views.ts';
-import { canShip as canShipAs, HOURS_MAX, MINUTES_MAX, REASON_MAX, SHIP_TEXT_MAX, TOKENS_MAX } from '#lib/shipping.ts';
+import {
+	canShip as canShipAs,
+	HOURS_MAX,
+	JUSTIFICATION_MAX,
+	REASON_MAX,
+	SHIP_TEXT_MAX,
+	TOKENS_MAX
+} from '#lib/shipping.ts';
 import { SHIPPING_OPENS } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -248,10 +255,6 @@ export const actions: Actions = {
 		const project = await getProject(params.id, null);
 		if (!project?.ship || project.ship.decision) error(404, 'Nothing to review.');
 		const form = await request.formData();
-		const number = (name: string, max: number) => {
-			const value = Number(form.get(name));
-			return Number.isInteger(value) && value >= 0 && value <= max ? value : null;
-		};
 		if (form.get('decision') === 'sent_back') {
 			const reason = String(form.get('reason') ?? '')
 				.trim()
@@ -260,12 +263,25 @@ export const actions: Actions = {
 			await reviewShip(project.ship.id, { decision: 'sent_back', reason }, locals.account?.id ?? null, url.origin);
 			return;
 		}
-		const minutes = number('minutes', MINUTES_MAX);
-		const tokens = number('tokens', TOKENS_MAX);
-		if (minutes === null || tokens === null) return fail(400, { review: 'Minutes and tokens are whole numbers.' });
+		const hours = Number(form.get('hours'));
+		const tokens = Number(form.get('tokens'));
+		const [technicalFeatures, justification, deflation] = ['technical_features', 'justification', 'deflation'].map(
+			(name) =>
+				String(form.get(name) ?? '')
+					.replace(/\r\n/g, '\n')
+					.trim()
+		);
+		if (!(hours > 0 && hours <= HOURS_MAX)) return fail(400, { review: 'Add the hours.' });
+		if (!(Number.isInteger(tokens) && tokens >= 0 && tokens <= TOKENS_MAX)) {
+			return fail(400, { review: 'Tokens are a whole number.' });
+		}
+		if (!technicalFeatures || !justification) return fail(400, { review: 'Add the features and why these hours.' });
+		if ([technicalFeatures, justification, deflation].some((text) => text.length > JUSTIFICATION_MAX)) {
+			return fail(400, { review: 'That is too long.' });
+		}
 		await reviewShip(
 			project.ship.id,
-			{ decision: 'approved', minutes, tokens },
+			{ decision: 'approved', hours, tokens, technicalFeatures, justification, deflation: deflation || null },
 			locals.account?.id ?? null,
 			url.origin
 		);
