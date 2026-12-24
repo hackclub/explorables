@@ -20,7 +20,9 @@ async function hackatime(path, query) {
 	return response.json();
 }
 
-// too many lookups of people hackatime doesn't have block every request for 10 minutes, so shippers go first and later runs reach the rest
+// orchard blocks an address from every site it hosts after too many 404s
+const MISSES_MAX = 20;
+
 async function linkPeople() {
 	const people = await sql`
 		select u.id, u.slack_id from users u where u.slack_id is not null and u.hackatime_id is null
@@ -29,20 +31,20 @@ async function linkPeople() {
 		order by exists (select 1 from project_authors pa join ships s on s.project_id = pa.project_id
 			where pa.user_id = u.id) desc, random()`;
 	let linked = 0;
-	let checked = 0;
+	let misses = 0;
 	for (const person of people) {
+		if (misses === MISSES_MAX) break;
 		try {
 			const { user_id } = await hackatime(`/api/v1/users/lookup_slack_uid/${person.slack_id}`, {});
 			await sql`update users set hackatime_id = ${user_id} where id = ${person.id}`;
 			linked++;
 		} catch (error) {
-			if (error.status === 429) break;
 			if (error.status !== 404) throw error;
+			misses++;
 		}
-		checked++;
 	}
 	console.log(
-		`linked ${linked}, checked ${checked} of ${people.length} ${publicId ? 'authors' : 'people'} without a Hackatime ID`
+		`linked ${linked}, ${misses} not on Hackatime, of ${people.length} ${publicId ? 'authors' : 'people'} without a Hackatime ID`
 	);
 }
 

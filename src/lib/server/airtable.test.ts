@@ -290,7 +290,7 @@ describe('the Airtable sync', () => {
 		});
 	});
 
-	test('leaves submitted and hand-added submissions alone, and never deletes one', async () => {
+	test('leaves submitted and hand-added submissions alone, and deletes ones no longer approved', async () => {
 		const ada = await createUser('ada', { email: 'ada@example.com' });
 		const project = await createProject(ada.id);
 		const ship = await addShip(project.id, {
@@ -308,7 +308,11 @@ describe('the Airtable sync', () => {
 		await db.update(ships).set({ hours: 3 }).where(eq(ships.id, ship.id));
 		expect((await syncAirtable(options(fake)))?.submissions.updated).toBe(1);
 
-		for (const locked of ['Automation - Submit to Unified YSWS', 'Automation - First Submitted At']) {
+		for (const locked of [
+			'Automation - Submit to Unified YSWS',
+			'Automation - First Submitted At',
+			'Automation - YSWS Record ID'
+		]) {
 			const [submitted] = fake.table('YSWS Project Submission').values();
 			submitted[locked] = true;
 			await db.update(ships).set({ hours: 4 }).where(eq(ships.id, ship.id));
@@ -317,8 +321,12 @@ describe('the Airtable sync', () => {
 		}
 
 		await db.update(ships).set({ decision: null }).where(eq(ships.id, ship.id));
+		const [submitted] = fake.table('YSWS Project Submission').values();
+		submitted['Automation - Submit to Unified YSWS'] = true;
 		expect((await syncAirtable(options(fake)))?.submissions.deleted).toBe(0);
-		expect(fake.rows('YSWS Project Submission')).toHaveLength(2);
+		delete submitted['Automation - Submit to Unified YSWS'];
+		expect((await syncAirtable(options(fake)))?.submissions.deleted).toBe(1);
+		expect(fake.rows('YSWS Project Submission')).toEqual([{ 'Code URL': 'https://github.com/x/y' }]);
 	});
 
 	test('refuses to delete most of a table', async () => {

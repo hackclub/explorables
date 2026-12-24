@@ -4,12 +4,12 @@
 	import { page } from '$app/state';
 	import { FILTER_PARAMS, type Flag, type HistoryEvent, REVIEW_NOTE_MAX } from '#lib/flags.ts';
 	import { actionWith, linkWith } from '#lib/links.ts';
-	import { HOURS_MAX, JUSTIFICATION_MAX, REASON_MAX, TOKENS_MAX } from '#lib/shipping.ts';
 	import FlagBox from './FlagBox.svelte';
-	import PopMenu from './PopMenu.svelte';
+	import ReviewDialog from './ReviewDialog.svelte';
 	import type { SubmitFunction } from '$app/forms';
 
 	type Ship = {
+		id: number;
 		decision: 'approved' | 'sent_back' | null;
 		reason: string | null;
 		hours: number | null;
@@ -20,6 +20,7 @@
 	};
 	let {
 		review,
+		publicId,
 		title,
 		playUrl,
 		sourceUrl,
@@ -36,18 +37,23 @@
 			hackatime: { projects: string[]; seconds: number; at: string } | null;
 			nav: { previous: string | null; next: string | null; position: number | null; total: number };
 		};
+		publicId: string;
 		title: string;
 		playUrl: string;
 		sourceUrl: string;
 		ship: Ship | null;
 		authors: { username: string; contribution: string | null }[];
-		problem: { flag?: string; review?: string; undo?: string };
+		problem: { flag?: string; undo?: string };
 	} = $props();
 
 	const action = (name: string) => actionWith(page.url, name);
 	const link = (id: string) => linkWith(page.url, { edit: null }, `/projects/${id}`);
 	const closed = Object.fromEntries(['review', ...FILTER_PARAMS].map((key) => [key, null]));
 	const hackatimeHours = $derived(Math.round((review.hackatime?.seconds ?? 0) / 360) / 10);
+	const facts = $derived([
+		...(ship?.hoursSpent != null ? [`${ship.hoursSpent}h claimed`] : []),
+		...(hackatimeHours ? [`${hackatimeHours}h on Hackatime`] : [])
+	]);
 	const keep: SubmitFunction =
 		() =>
 		({ update }) =>
@@ -96,45 +102,27 @@
 			</p>
 			<div class="review-actions">
 				{#if ship?.decision === 'approved'}
-					<span>Approved: {ship.hours}h, {ship.tokens} tokens</span>
+					<span>Approved: {ship.hours}h, {ship.tokens} {ship.tokens === 1 ? 'token' : 'tokens'}</span>
+					<a class="review-airtable" href="/admin/submissions/{ship.id}" target="_blank" rel="noopener">Airtable</a>
+					<form method="post" action={action('undoApproval')} use:enhance={keep}>
+						<button class="review-undo">Undo</button>
+					</form>
 				{:else if ship?.decision === 'sent_back'}
 					<span>Sent back</span>
 					<form method="post" action={action('undoSendBack')} use:enhance={keep}>
 						<button class="review-undo">Undo</button>
 					</form>
 				{:else if ship}
-					<PopMenu label="Approve" class="review-pop-button" open={Boolean(problem.review)}>
-						<form class="review-form review-approve" method="post" action={action('review')} use:enhance={keep}>
-							<input type="hidden" name="decision" value="approved" />
-							<label>
-								Hours <input name="hours" type="number" min="0.01" max={HOURS_MAX} step="0.01" required />
-							</label>
-							<label>Tokens <input name="tokens" type="number" min="0" max={TOKENS_MAX} value="1" required /></label>
-							<label>
-								Technical features
-								<textarea name="technical_features" maxlength={JUSTIFICATION_MAX} rows="4" required></textarea>
-							</label>
-							<label>
-								Why these hours
-								<textarea name="justification" maxlength={JUSTIFICATION_MAX} rows="4" required></textarea>
-							</label>
-							<label>
-								Why fewer than tracked
-								<textarea name="deflation" maxlength={JUSTIFICATION_MAX} rows="2"></textarea>
-							</label>
-							<button>Approve</button>
-							{#if problem.review}<p class="review-problem" role="alert">{problem.review}</p>{/if}
-						</form>
-					</PopMenu>
-					<PopMenu label="Send back" class="review-pop-button">
-						<form class="review-form" method="post" action={action('review')} use:enhance={keep}>
-							<input type="hidden" name="decision" value="sent_back" />
-							<label>
-								Why, shown to them <textarea name="reason" maxlength={REASON_MAX} rows="4" required></textarea>
-							</label>
-							<button>Send back</button>
-						</form>
-					</PopMenu>
+					{#each ['approved', 'sent_back'] as const as decision (decision)}
+						<ReviewDialog
+							{decision}
+							{publicId}
+							{title}
+							facts={facts.join(', ')}
+							tracked={Boolean(review.hackatime?.seconds && review.hackatime.projects.length)}
+							action={action('review')}
+						/>
+					{/each}
 				{:else}
 					<span>Not shipped</span>
 				{/if}
@@ -257,7 +245,8 @@
 		margin: 0;
 	}
 	.review-nav a,
-	.review-off {
+	.review-off,
+	.review-airtable {
 		color: #fff;
 		font-weight: 700;
 	}
@@ -272,13 +261,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin-left: auto;
-	}
-	.review-actions :global(.review-pop-button) {
-		height: 1.75rem;
-		padding: 0 0.75rem;
-		background: #fff;
-		color: var(--ink);
-		line-height: 1;
 	}
 	.review-actions form {
 		margin: 0;
@@ -306,32 +288,12 @@
 	.review-close:hover {
 		background: rgb(255 255 255 / 20%);
 	}
-	.review-form {
-		display: grid;
-		gap: 0.4rem;
-		width: 16rem;
-		padding: 0.25rem;
-	}
-	.review-actions :global(.pop-panel:has(.review-approve)) {
-		max-width: none;
-	}
-	.review-approve {
-		grid-template-columns: 1fr 1fr;
-		width: min(26rem, 85vw);
-	}
-	.review-approve > :not(label:has(input)) {
-		grid-column: 1 / -1;
-	}
-	.review-bar label {
+	.review-note label {
 		display: grid;
 		gap: 0.15rem;
 		margin: 0;
 		font-weight: 700;
 	}
-	.review-form input {
-		width: 100%;
-	}
-	.review-form :is(input, textarea, button),
 	.review-note textarea {
 		padding: 0.3rem 0.5rem;
 		border: 1px solid #8aa3bd;
@@ -339,10 +301,6 @@
 		background: #fff;
 		font: inherit;
 		font-weight: 400;
-	}
-	.review-form button {
-		font-weight: 700;
-		cursor: pointer;
 	}
 	.review-problem {
 		margin: 0.25rem 0 0;

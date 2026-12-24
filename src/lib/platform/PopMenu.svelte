@@ -1,12 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let {
-		label,
-		open = false,
-		class: className,
-		children
-	}: { label: string; open?: boolean; class?: string; children: Snippet } = $props();
+	let { label, open = false, children }: { label: string; open?: boolean; children: Snippet } = $props();
 	const id = $props.id();
 	let panel: HTMLDivElement | undefined = $state();
 	$effect(() => {
@@ -14,7 +9,7 @@
 	});
 </script>
 
-<button class={['pop-button', className]} popovertarget="pop-{id}" style:anchor-name="--pop-{id}" type="button">
+<button class="pop-button" popovertarget="pop-{id}" style:anchor-name="--pop-{id}" type="button">
 	{label}
 	<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true">
 		<path

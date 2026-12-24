@@ -55,11 +55,11 @@ const TEACHERS = {
 	}
 } as const satisfies Table;
 
-// approved ships, in the Unified database's own submission table. rows are never deleted, and left alone once submitted
+// approved ships, in the Unified database's own submission table. rows are left alone once submitted or without a ship id
 const SUBMISSIONS = {
 	table: 'YSWS Project Submission',
 	key: 'Ship ID',
-	lockedBy: ['Automation - Submit to Unified YSWS', 'Automation - First Submitted At'],
+	lockedBy: ['Automation - Submit to Unified YSWS', 'Automation - First Submitted At', 'Automation - YSWS Record ID'],
 	columns: {
 		'Ship ID': 'number',
 		'Project Title': 'text',
@@ -345,13 +345,14 @@ async function syncTable(
 	let unchanged = 0;
 	for (const record of existing) {
 		const id = keyOf(record.fields[key]);
+		const locked = lockedBy?.some((name) => record.fields[name]);
 		const row = wanted.get(id);
 		if (!row || ids.has(id)) {
-			if (!lockedBy) deletes.push(record.id);
+			if (!lockedBy || (id && !row && !locked)) deletes.push(record.id);
 			continue;
 		}
 		ids.set(id, record.id);
-		const changed = lockedBy?.some((name) => record.fields[name])
+		const changed = locked
 			? []
 			: names.filter((name) => normalize(columns[name], record.fields[name]) !== normalize(columns[name], row[name]));
 		if (changed.length) updates.push({ id: record.id, fields: cells(row, changed) });
@@ -422,6 +423,20 @@ export async function syncAirtable(
 			missingEmail
 		};
 	});
+}
+
+/** a ship's Airtable record, locked once it's been sent to Unified, or null before the sync has added it */
+export async function findSubmission(shipId: number): Promise<{ url: string; locked: boolean } | null> {
+	if (!AIRTABLE_BASE_ID || !AIRTABLE_TOKEN) return null;
+	const query = new URLSearchParams({ filterByFormula: `{${SUBMISSIONS.key}} = ${shipId}` });
+	for (const name of SUBMISSIONS.lockedBy) query.append('fields[]', name);
+	const call = client(AIRTABLE_BASE_ID, AIRTABLE_TOKEN, fetch, 'https://api.airtable.com');
+	const { records } = (await call(SUBMISSIONS.table, { query })) as { records: AirtableRecord[] };
+	if (!records[0]) return null;
+	return {
+		url: `https://airtable.com/${AIRTABLE_BASE_ID}/tblnglSFuU0orzv5p/viwBOjzvnqGcoPZyl/${records[0].id}`,
+		locked: records.some(({ fields }) => SUBMISSIONS.lockedBy.some((name) => fields[name]))
+	};
 }
 
 type SyncStatus = { at: string; result: SyncResult | null; problem: string | null } | null;

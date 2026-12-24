@@ -3,9 +3,11 @@ import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { type ProjectValues, STARTER_TAGS } from '#lib/project-form.ts';
 import { dev } from '$app/env';
 import { SLACK_BOT_TOKEN, SLACK_COMMENTS_CHANNEL } from '$app/env/private';
-import { postThread } from './comments.ts';
+import { findSubmission } from './airtable.ts';
+import { postThread, removeThread } from './comments.ts';
 import { db } from './db/index.ts';
 import { favorites, likes, projectAuthors, projects, type Ship, type SlackMessageRef, ships } from './db/schema.ts';
+import { tokensOf } from './prizes.ts';
 import { newPublicId } from './public-id.ts';
 import { SlackError, slack } from './slack.ts';
 import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpeg } from './storage.ts';
@@ -374,10 +376,12 @@ const slackEscape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, 
 async function tellSentBack(shipId: number, projectId: number, reason: string, origin: string) {
 	if (!SLACK_BOT_TOKEN || (dev && !SLACK_COMMENTS_CHANNEL)) return;
 	const rows = await db
-		.execute<{ title: string; public_id: string; slack_id: string; username: string }>(sql`
+		.execute<{ title: string; public_id: string; slack_id: string; username: string }>(
+			sql`
 			select p.title, p.public_id, u.slack_id, u.username from projects p
 			join project_authors pa on pa.project_id = p.id join users u on u.id = pa.user_id
-			where p.id = ${projectId} and u.slack_id is not null`)
+			where p.id = ${projectId} and u.slack_id is not null`
+		)
 		.catch((error) => {
 			console.error('finding who to tell about a send-back failed', error);
 			return [];
@@ -431,6 +435,52 @@ export async function undoSendBack(shipId: number): Promise<false | { undeleted:
 		});
 	}
 	return { undeleted };
+}
+
+/** puts an approved ship back in review and takes back its tokens, returning what went wrong. the sync deletes its Airtable record */
+export async function undoApproval(shipId: number): Promise<string | null> {
+	let submission: Awaited<ReturnType<typeof findSubmission>>;
+	try {
+		submission = await findSubmission(shipId);
+	} catch (error) {
+		console.error('checking a submission in Airtable failed', error);
+		return "Couldn't check Airtable.";
+	}
+	if (submission?.locked) return "It's already been sent to Unified.";
+	const undone = await db.transaction(async (tx) => {
+		const [ship] = await tx.execute<{ project_id: number; tokens: number | null }>(sql`
+			select s.project_id, s.tokens from ships s where s.id = ${shipId} and s.decision = 'approved'
+				and s.id = (select l.id from ships l where l.project_id = s.project_id order by l.created_at desc, l.id desc limit 1)
+			for update`);
+		if (!ship) return 'Nothing to undo.';
+		const authors = await tx.execute<{ id: string }>(sql`
+			select u.id from users u join project_authors pa on pa.user_id = u.id
+			where pa.project_id = ${ship.project_id} order by u.id for update of u`);
+		for (const { id } of authors) {
+			if ((await tokensOf(id, tx)).left < (ship.tokens ?? 0)) return 'The tokens were already spent.';
+		}
+		await tx
+			.update(ships)
+			.set({
+				decision: null,
+				hours: null,
+				technicalFeatures: null,
+				justification: null,
+				deflation: null,
+				tokens: null,
+				reviewedBy: null,
+				reviewedAt: null
+			})
+			.where(eq(ships.id, shipId));
+		await tx.execute(sql`
+			update projects p set approved_at = null, updated_at = now() where p.id = ${ship.project_id} and p.example_by is null
+				and not exists (select 1 from ships s where s.project_id = p.id and s.decision = 'approved')`);
+		return ship;
+	});
+	if (typeof undone === 'string') return undone;
+	return (await removeThread(undone.project_id))
+		? null
+		: "It's back in review, but the Slack post couldn't be deleted.";
 }
 
 export async function saveThumbnail(

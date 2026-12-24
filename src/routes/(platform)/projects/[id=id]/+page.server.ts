@@ -42,6 +42,7 @@ import {
 	shipProject,
 	similarProjects,
 	tagSuggestions,
+	undoApproval,
 	undoSendBack,
 	updateProject
 } from '#lib/server/projects.ts';
@@ -275,7 +276,7 @@ export const actions: Actions = {
 		if (!(Number.isInteger(tokens) && tokens >= 0 && tokens <= TOKENS_MAX)) {
 			return fail(400, { review: 'Tokens are a whole number.' });
 		}
-		if (!technicalFeatures || !justification) return fail(400, { review: 'Add the features and why these hours.' });
+		if (!technicalFeatures || !justification) return fail(400, { review: 'Fill in the justifications.' });
 		if ([technicalFeatures, justification, deflation].some((text) => text.length > JUSTIFICATION_MAX)) {
 			return fail(400, { review: 'That is too long.' });
 		}
@@ -285,6 +286,12 @@ export const actions: Actions = {
 			locals.account?.id ?? null,
 			url.origin
 		);
+	},
+	undoApproval: async ({ locals, params }) => {
+		if (!locals.isAdmin) error(403, 'Admins only.');
+		const project = await getProject(params.id, null);
+		const problem = project?.ship ? await undoApproval(project.ship.id) : 'Nothing to undo.';
+		if (problem) return fail(400, { undoProblem: problem });
 	},
 	undoSendBack: async ({ locals, params }) => {
 		if (!locals.isAdmin) error(403, 'Admins only.');

@@ -43,8 +43,8 @@ export async function costOf(userId: string, prize: Prize, conn: Db = db) {
 	return prize.slug === SHIRT && (await freeShirt(userId, conn)) ? 0 : prize.tokens;
 }
 
-export async function tokensOf(userId: string) {
-	const [row] = await db.execute<Tokens>(TOKENS(userId));
+export async function tokensOf(userId: string, conn: Db = db) {
+	const [row] = await conn.execute<Tokens>(TOKENS(userId));
 	return { ...row, left: row.earned - row.spent };
 }
 

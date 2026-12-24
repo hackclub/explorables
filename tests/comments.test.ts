@@ -1,6 +1,8 @@
 import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { MOCK_SLACK } from '../scripts/mock-slack.js';
+import { db } from '../src/lib/server/db/index.ts';
+import { prizeClaims } from '../src/lib/server/db/schema.ts';
 import { Browser, PORTS } from './helpers/browser.ts';
 import {
 	allProjects,
@@ -139,6 +141,53 @@ describe('sending back', () => {
 		await admin.post(`${path}?/review`, { decision: 'sent_back', reason: 'Again.' });
 		await browser.post(`${path}?/ship`, DECLARED);
 		expect((await admin.post(`${path}?review=true&/undoSendBack`, {})).status).toBe(400);
+	});
+});
+
+describe('undoing an approval', () => {
+	test('it goes back in review, without its tokens or Slack thread', async () => {
+		const browser = await explorer('ada', 'UADA');
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		await shipDraft(browser, path);
+		const [project] = await allProjects();
+		expect(project.slackThreadTs).not.toBeNull();
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		expect((await browser.post(`${path}?/undoApproval`, {})).status).toBe(403);
+		expect((await admin.get(`${path}?review=true`)).texts('.review-undo')).toEqual(['Undo']);
+
+		expect((await admin.post(`${path}?review=true&/undoApproval`, {})).status).toBe(200);
+		const [ship] = await findShips(project.id);
+		expect(ship).toMatchObject({ decision: null, hours: null, tokens: null, justification: null, reviewedAt: null });
+		const [undone] = await allProjects();
+		expect(undone).toMatchObject({ approvedAt: null, slackThreadTs: null });
+		expect((await slackCalls('chat.delete'))[0].args).toMatchObject({ channel: CHANNEL, ts: project.slackThreadTs });
+		expect((await admin.post(`${path}?review=true&/undoApproval`, {})).status).toBe(400);
+	});
+
+	test('not once the tokens are spent', async () => {
+		const browser = await explorer('ada', 'UADA');
+		const path = (await browser.post('/projects/new', { title: FIELDS.title })).location ?? '';
+		await shipDraft(browser, path);
+		const [project] = await allProjects();
+		const [ship] = await findShips(project.id);
+		await db.insert(prizeClaims).values({
+			userId: ship.shippedBy ?? '',
+			prize: 'stickers',
+			quantity: 1,
+			tokens: 1,
+			shipName: 'Ada',
+			addressLine1: '1 Main St',
+			city: 'Shelburne',
+			state: 'VT',
+			postalCode: '05482',
+			country: 'US',
+			phone: ''
+		});
+		const admin = new Browser();
+		await admin.logInAsAdmin();
+		expect((await admin.post(`${path}?review=true&/undoApproval`, {})).status).toBe(400);
+		expect((await findShips(project.id))[0].decision).toBe('approved');
 	});
 });
 

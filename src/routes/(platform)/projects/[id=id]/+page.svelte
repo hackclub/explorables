@@ -368,6 +368,7 @@
 		{#key project.id}
 			<ReviewBar
 				review={data.review}
+				publicId={project.publicId}
 				title={project.title}
 				playUrl={project.playUrl}
 				sourceUrl={project.sourceUrl}
@@ -376,7 +377,7 @@
 					username: author.username,
 					contribution: project.contributions.find((c) => c.userId === author.id)?.text ?? null
 				}))}
-				problem={{ flag: form?.flagProblem, review: form?.review, undo: form?.undoProblem }}
+				problem={{ flag: form?.flagProblem, undo: form?.undoProblem }}
 			/>
 		{/key}
 	</div>

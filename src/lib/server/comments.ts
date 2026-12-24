@@ -67,6 +67,25 @@ export async function postThread(projectId: number, origin: string) {
 	}
 }
 
+/** deletes an unapproved project's thread unless someone has commented, false if Slack wouldn't */
+export async function removeThread(projectId: number) {
+	const [thread] = await db.execute<{ channel: string; ts: string }>(sql`
+		select p.slack_channel as channel, p.slack_thread_ts as ts from projects p
+		where p.id = ${projectId} and p.approved_at is null and p.slack_thread_ts is not null
+			and not exists (select 1 from comments c where c.project_id = p.id and c.deleted_at is null)`);
+	if (!thread) return true;
+	try {
+		await slack('chat.delete', thread);
+	} catch (error) {
+		if (!(error instanceof SlackError && error.code === 'message_not_found')) {
+			console.error('deleting a comments thread failed', error);
+			return false;
+		}
+	}
+	await db.update(projects).set({ slackChannel: null, slackThreadTs: null }).where(eq(projects.id, projectId));
+	return true;
+}
+
 const mentionedUsers = (message: { text: string; blocks: unknown[] | null }) => {
 	const ids = new Set<string>();
 	for (const match of message.text.matchAll(/<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g)) ids.add(match[1]);
