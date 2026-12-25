@@ -17,7 +17,7 @@
 <div class="platform-page-width mine">
 	{#if data.projects.length}
 		<ul class="platform-grid">
-			{#each data.projects as project (project.id)}<li><ProjectCard {project} /></li>{/each}
+			{#each data.projects as project (project.id)}<li><ProjectCard {project} showStatus /></li>{/each}
 		</ul>
 	{:else}
 		<p class="platform-row-empty">Nothing yet.</p>
