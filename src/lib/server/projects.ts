@@ -14,6 +14,7 @@ import { IMAGE_TYPES, type ImageType, objectUrl, putObject, slackImageKey, toJpe
 import { VIEW_COUNT } from './views.ts';
 
 export type Author = { id: string; username: string; slackId: string | null };
+export type ProjectStatus = 'draft' | 'pending' | 'sent_back' | 'approved';
 export type ProjectCard = {
 	id: number;
 	publicId: string;
@@ -22,6 +23,7 @@ export type ProjectCard = {
 	authors: Author[];
 	exampleBy: string | null;
 	approved: boolean;
+	status: ProjectStatus;
 };
 
 type CardRow = {
@@ -32,6 +34,7 @@ type CardRow = {
 	authors: Author[] | null;
 	example_by: string | null;
 	approved: boolean;
+	status: ProjectStatus;
 };
 
 const toCard = (row: CardRow): ProjectCard => ({
@@ -41,7 +44,8 @@ const toCard = (row: CardRow): ProjectCard => ({
 	thumbnailUrl: row.thumbnail_key ? objectUrl(row.thumbnail_key) : null,
 	authors: row.authors ?? [],
 	exampleBy: row.example_by,
-	approved: row.approved
+	approved: row.approved,
+	status: row.status
 });
 
 export const AUTHORS = sql`(
@@ -53,9 +57,24 @@ const SCORE = sql`(
 	(select count(*) from likes l where l.project_id = p.id) + (select count(*) from favorites f where f.project_id = p.id)
 )`;
 
+const PROJECT_STATUS = sql`case
+	when p.approved_at is not null then 'approved'
+	else coalesce(
+		(select case
+			when s.decision = 'sent_back' then 'sent_back'
+			else 'pending'
+		end
+		from ships s
+		where s.project_id = p.id
+		order by s.created_at desc, s.id desc limit 1),
+		'draft'
+	)
+end`;
+
 async function cards(where: SQL, order: SQL, limit: number, offset = 0): Promise<ProjectCard[]> {
 	const rows = await db.execute<CardRow>(sql`
-		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.example_by, p.approved_at is not null as approved
+		select p.id, p.public_id, p.title, p.thumbnail_key, ${AUTHORS} as authors, p.example_by, p.approved_at is not null as approved,
+		${PROJECT_STATUS} as status
 		from projects p
 		where ${where}
 		order by ${order}
@@ -108,7 +127,9 @@ export async function countProjects({ q, tag }: { q: string; tag: string } = { q
 
 export const draftsBy = (userId: string, limit = 2) =>
 	cards(
-		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId}) and not ${APPROVED}`,
+		sql`exists (select 1 from project_authors pa where pa.project_id = p.id and pa.user_id = ${userId})
+			and not ${APPROVED}
+			and not exists (select 1 from ships s where s.project_id = p.id)`,
 		sql`p.created_at desc`,
 		limit
 	);
@@ -197,6 +218,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		example_by: string | null;
 		featured_at: Date | null;
 		ship: LatestShip | null;
+		status: ProjectStatus;
 		slack_channel: string | null;
 		slack_thread_ts: string | null;
 		slack_error: string | null;
@@ -210,6 +232,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		favorited: boolean;
 	}>(sql`
 		select p.*, ${AUTHORS} as authors, ${LATEST_SHIP} as ship,
+			${PROJECT_STATUS} as status,
 			(select json_agg(json_build_object('userId', pa.user_id, 'text', pa.contribution))
 				from project_authors pa where pa.project_id = p.id and pa.contribution is not null) as contributions,
 			(select count(*)::int from likes l where l.project_id = p.id) as likes,
@@ -237,6 +260,7 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		featured: Boolean(row.featured_at),
 		ship: row.ship,
 		approved: row.ship?.decision === 'approved',
+		status: row.status,
 		slackChannel: row.slack_channel,
 		slackThreadTs: row.slack_thread_ts,
 		slackError: row.slack_error,

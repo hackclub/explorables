@@ -9,7 +9,8 @@
 		empty = 'Nothing here yet.',
 		id,
 		after,
-		emptyAction
+		emptyAction,
+		showStatus = false
 	}: {
 		title: string;
 		projects: Card[];
@@ -17,6 +18,7 @@
 		id: string;
 		after?: Snippet;
 		emptyAction?: Snippet;
+		showStatus?: boolean;
 	} = $props();
 
 	let track: HTMLUListElement | undefined = $state();
@@ -60,7 +62,7 @@
 				<span class="visually-hidden">Scroll {title} left</span>
 			</button>
 			<ul class="platform-row-track" bind:this={track} onscroll={update}>
-				{#each projects as project (project.id)}<li><ProjectCard {project} /></li>{/each}
+				{#each projects as project (project.id)}<li><ProjectCard {project} {showStatus} /></li>{/each}
 			</ul>
 			<button
 				class="platform-row-arrow platform-row-arrow--right"
