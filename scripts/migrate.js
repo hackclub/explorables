@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
@@ -13,7 +14,7 @@ const sql = postgres(url, { max: 1, onnotice: () => {} });
 
 try {
 	await sql`select pg_advisory_lock(${LOCK_ID})`;
-	await migrate(drizzle(sql), { migrationsFolder: new URL('../drizzle', import.meta.url).pathname });
+	await migrate(drizzle(sql), { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
 	console.log('migrate: up to date');
 } catch (error) {
 	console.error('migrate: failed', error);
