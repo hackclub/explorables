@@ -30,6 +30,7 @@
 		required,
 		failure,
 		control,
+		editActions,
 		children,
 		class: className
 	}: {
@@ -48,6 +49,7 @@
 		required?: boolean;
 		failure?: { field?: string; value?: string; problem?: string } | null;
 		control?: Snippet<[string, string, string | undefined]>;
+		editActions?: Snippet<[boolean]>;
 		children?: Snippet;
 		class?: string;
 	} = $props();
@@ -178,6 +180,7 @@
 						{#if problem}<span class="platform-field-error" id={errorId} role="alert">{problem}</span>{/if}
 					</div>
 					<div class="platform-actions">
+						{@render editActions?.(busy)}
 						<button class="platform-text-button inline-edit-cancel" type="button" disabled={busy} onclick={close}>
 							Cancel
 						</button>

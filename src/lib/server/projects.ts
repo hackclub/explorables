@@ -237,6 +237,14 @@ export async function getProject(publicId: string, viewerId: string | null) {
 		featured: Boolean(row.featured_at),
 		ship: row.ship,
 		approved: row.ship?.decision === 'approved',
+		canDeleteDraft:
+			viewerId !== null &&
+			row.created_by === viewerId &&
+			row.approved_at === null &&
+			row.example_by === null &&
+			row.ship === null &&
+			row.authors?.length === 1 &&
+			row.authors[0]?.id === viewerId,
 		slackChannel: row.slack_channel,
 		slackThreadTs: row.slack_thread_ts,
 		slackError: row.slack_error,
@@ -302,6 +310,36 @@ export async function updateProject(id: number, values: Partial<ProjectValues> &
 		.update(projects)
 		.set({ ...values, ...addedAt(values), updatedAt: new Date() })
 		.where(eq(projects.id, id));
+}
+
+export async function deleteDraft(publicId: string, userId: string) {
+	return db.transaction(async (tx) => {
+		const [project] = await tx.execute<{ id: number }>(sql`
+			select id from projects
+			where public_id = ${publicId}
+				and created_by = ${userId}
+				and approved_at is null
+				and example_by is null
+			for update`);
+		if (!project) return false;
+
+		const deleted = await tx.execute<{ id: number }>(sql`
+			delete from projects p
+			where p.id = ${project.id}
+				and exists (
+					select 1 from project_authors pa
+					where pa.project_id = p.id and pa.user_id = ${userId}
+				)
+				and not exists (
+					select 1 from project_authors pa
+					where pa.project_id = p.id and pa.user_id <> ${userId}
+				)
+				and not exists (select 1 from ships s where s.project_id = p.id)
+				and not exists (select 1 from project_flags f where f.project_id = p.id)
+				and not exists (select 1 from review_notes n where n.project_id = p.id)
+			returning p.id`);
+		return deleted.length > 0;
+	});
 }
 
 /** sends a draft (or a sent-back one) for review, false if it's already waiting or public */

@@ -53,6 +53,7 @@ export async function joinTeam(code: string, userId: string) {
 		const [project] = await tx.execute<{ id: number }>(sql`select id from projects where invite_code = ${code}`);
 		if (!project) return 'missing';
 		const draft = await lockDraft(tx, project.id);
+		if (!draft) return 'missing';
 		const [member] = await tx.execute(
 			sql`select 1 from project_authors where project_id = ${project.id} and user_id = ${userId}`
 		);
