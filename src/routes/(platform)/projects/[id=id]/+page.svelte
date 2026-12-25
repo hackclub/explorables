@@ -397,7 +397,34 @@
 			{failure}
 		>
 			<h1>{project.title}</h1>
+			{#snippet editActions(busy)}
+				{#if data.canEdit && project.canDeleteDraft}
+					<button
+						class="platform-text-button delete-draft-button"
+						type="submit"
+						form="delete-draft-form"
+						disabled={busy}
+					>
+						Delete draft
+					</button>
+				{/if}
+			{/snippet}
 		</InlineEdit>
+		{#if data.canEdit && project.canDeleteDraft}
+			<form
+				id="delete-draft-form"
+				method="post"
+				action="/projects/delete-draft"
+				hidden
+				onsubmit={(event) => {
+					if (!window.confirm('Permanently delete this draft? This cannot be undone.')) {
+						event.preventDefault();
+					}
+				}}
+			>
+				<input type="hidden" name="publicId" value={project.publicId} />
+			</form>
+		{/if}
 		{#if data.mine && project.approved && !data.canEdit}
 			<p class="approved-note">
 				It's been approved, so it stays as it is. Ask an organizer if something needs to change.
@@ -761,6 +788,10 @@
 </div>
 
 <style>
+	.delete-draft-button {
+		color: var(--magenta);
+		white-space: nowrap;
+	}
 	.project-top {
 		padding-bottom: 1.5rem;
 	}
